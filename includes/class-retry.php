@@ -32,7 +32,7 @@ class Retry {
 
 	private const TABLE = 'convoca_publisher_retry_queue';
 
-	private const TABLE_VERSION = 2;
+	private const TABLE_VERSION = 3;
 
 	private const TABLE_VERSION_OPTION = 'convoca_publisher_retry_table_version';
 
@@ -82,9 +82,36 @@ class Retry {
 		}
 
 		global $wpdb;
+		$table = $wpdb->prefix . self::TABLE;
+
+		// Antes de crear el índice único hay que quitar duplicados históricos; si no,
+		// dbDelta no puede aplicar la restricción (issue #33). Se conserva la fila más antigua.
+		$existe = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
+		if ( $existe === $table ) {
+			$wpdb->query(
+				"DELETE a FROM {$table} a INNER JOIN {$table} b
+				ON a.post_id = b.post_id AND a.channel = b.channel AND a.status = b.status AND a.id > b.id"
+			);
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( self::schema() );
+
+		update_option( self::TABLE_VERSION_OPTION, self::TABLE_VERSION, false );
+	}
+
+	/**
+	 * SQL de la tabla, con la clave única que impide duplicados por entrada, cuenta y estado.
+	 *
+	 * @return string
+	 */
+	public static function schema(): string {
+		global $wpdb;
+
 		$table   = $wpdb->prefix . self::TABLE;
 		$charset = $wpdb->get_charset_collate();
-		$sql     = "CREATE TABLE {$table} (
+
+		return "CREATE TABLE {$table} (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             post_id BIGINT(20) UNSIGNED NOT NULL,
             channel VARCHAR(50) NOT NULL,
@@ -96,15 +123,11 @@ class Retry {
             next_attempt DATETIME NULL,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY  (id),
+            UNIQUE KEY uniq_post_channel_status (post_id, channel, status),
             KEY idx_next (next_attempt),
             KEY idx_status (status),
             KEY idx_post (post_id)
         ) {$charset};";
-
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $sql );
-
-		update_option( self::TABLE_VERSION_OPTION, self::TABLE_VERSION, false );
 	}
 
 	/**
@@ -219,7 +242,7 @@ class Retry {
 			}
 		}
 
-		$wpdb->insert(
+		$insertado = $wpdb->insert(
 			$tabla,
 			array(
 				'post_id'      => $post_id,
@@ -231,6 +254,36 @@ class Retry {
 				'next_attempt' => gmdate( 'Y-m-d H:i:s', self::get_next_attempt_time( $attempt ) ),
 			)
 		);
+
+		// La clave única decide la carrera: si otro trabajador insertó primero, se
+		// actualiza esa fila en vez de crear una segunda (issue #33).
+		if ( false === $insertado ) {
+			$existente = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT id FROM {$tabla} WHERE post_id = %d AND channel = %s AND status = %s LIMIT 1",
+					$post_id,
+					$channel,
+					$status
+				)
+			);
+
+			if ( $existente > 0 ) {
+				$wpdb->update(
+					$tabla,
+					array(
+						'payload'    => $payload,
+						'error_text' => '',
+					),
+					array( 'id' => $existente ),
+					array( '%s', '%s' ),
+					array( '%d' )
+				);
+
+				return $existente;
+			}
+
+			return 0;
+		}
 
 		return (int) $wpdb->insert_id;
 	}
