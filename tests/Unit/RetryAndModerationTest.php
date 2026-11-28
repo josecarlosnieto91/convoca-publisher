@@ -141,6 +141,18 @@ class RetryAndModerationTest extends TestCase
         $this->assertNotEmpty($inserts[0]['data']['next_attempt']);
     }
 
+    public function testSiLaClaveUnicaRechazaLaInsercionSeActualizaLaFilaExistente(): void
+    {
+        $GLOBALS['_cp_test_insert_fail'] = true;
+        $GLOBALS['_cp_test_db']['var']   = 7;
+
+        $id = Retry::enqueue(5, 'telegram', 'mensaje nuevo', 0, Retry::STATUS_PROPOSAL);
+
+        $this->assertSame(7, $id, 'se reutiliza la fila que ya existía');
+        $this->assertSame([], $GLOBALS['_cp_test_db']['inserts'] ?? [], 'no se crea una segunda fila');
+        $this->assertSame('mensaje nuevo', $GLOBALS['_cp_test_db']['updates'][0]['data']['payload']);
+    }
+
     public function testEnqueueReviewInsertsPendingReviewRow(): void
     {
         Retry::enqueue_review(7, 'facebook', 'msg');

@@ -106,11 +106,18 @@ final class RetryProcesoTest extends TestCase
 
     public function test_la_tabla_no_se_crea_dos_veces(): void
     {
-        $GLOBALS['_cp_test_options']['convoca_publisher_retry_table_version'] = 2;
+        $GLOBALS['_cp_test_options']['convoca_publisher_retry_table_version'] = 3;
 
         Retry::create_table();
 
         $this->assertArrayNotHasKey('calls', $GLOBALS['_cp_test_db'], 'con la versión al día no se toca la base de datos');
+    }
+
+    public function test_el_schema_tiene_clave_unica_por_entrada_cuenta_y_estado(): void
+    {
+        $sql = Retry::schema();
+
+        $this->assertStringContainsString('UNIQUE KEY uniq_post_channel_status (post_id, channel, status)', $sql);
     }
 
     // ── proceso de la cola ──────────────────────────────────────────────────────────────────

@@ -1,3 +1,10 @@
+## [1.24.6] — 2026-11-28
+
+### Corregido
+
+- **Un reintento por entrada, cuenta y estado.** Índice único en la tabla y migración que limpia
+  duplicados; si dos `enqueue()` compiten, la clave decide y el segundo actualiza la fila existente.
+
 ## [1.24.5] — 2026-11-28
 
 ### Corregido

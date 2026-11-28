@@ -617,6 +617,7 @@ function cp_test_reset(): void
     $GLOBALS['_cp_test_titles']    = [];
     $GLOBALS['_cp_test_db']        = ['rows' => [], 'inserts' => [], 'results' => []];
     $GLOBALS['_cp_test_locks']     = [];
+    unset($GLOBALS['_cp_test_insert_fail']);
     $GLOBALS['_cp_test_screen_id'] = '';
     $GLOBALS['_cp_test_http']       = [];
     $GLOBALS['_cp_test_http_queue'] = [];
@@ -687,6 +688,9 @@ class wpdb
     public function insert(string $table, array $data, array|string $format = null): int|false
     {
         $GLOBALS['_cp_test_db']['calls'][] = 'insert';
+        if (!empty($GLOBALS['_cp_test_insert_fail'])) {
+            return false;
+        }
         $this->insert_id++;
         $row = $data;
         $row['id'] = $this->insert_id;
