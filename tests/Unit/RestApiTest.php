@@ -12,6 +12,8 @@
 
 namespace ConvocaPublisher\Tests\Unit;
 
+use ConvocaPublisher\Policy;
+use ConvocaPublisher\Publisher;
 use ConvocaPublisher\Rest;
 use ConvocaPublisher\Tests\Support\FakeChannel;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +22,7 @@ final class RestApiTest extends TestCase
 {
     protected function setUp(): void
     {
+        \cp_test_reset();
         $GLOBALS['_cp_rest_routes'] = [];
         unset($GLOBALS['_cp_publisher_stub']);
 
@@ -186,6 +189,49 @@ final class RestApiTest extends TestCase
         $this->assertFalse((bool) ($datos['success'] ?? false));
     }
 
+    public function test_publicar_con_filtro_solo_envia_las_cuentas_pedidas(): void
+    {
+        $telegram = new FakeChannel('tg', 'telegram');
+        $facebook = new FakeChannel('fb', 'facebook');
+        $this->inyectarCanales(['tg' => $telegram, 'fb' => $facebook]);
+
+        $respuesta = Rest::publish_post(new \WP_REST_Request([
+            'post_id'  => 10,
+            'channels' => ['tg'],
+        ]));
+
+        $this->assertSame(200, $respuesta->get_status());
+        $this->assertCount(1, $telegram->sent, 'la cuenta pedida recibe la entrada');
+        $this->assertCount(0, $facebook->sent, 'la no pedida no recibe nada');
+        $this->assertArrayHasKey('tg', Publisher::sent_map(10), 'queda la marca de enviado');
+    }
+
+    public function test_el_filtro_no_reenvia_en_la_siguiente_pasada(): void
+    {
+        $telegram = new FakeChannel('tg', 'telegram');
+        $this->inyectarCanales(['tg' => $telegram]);
+
+        Rest::publish_post(new \WP_REST_Request(['post_id' => 10, 'channels' => ['tg']]));
+        $segunda = Rest::publish_post(new \WP_REST_Request(['post_id' => 10, 'channels' => ['tg']]));
+
+        $this->assertCount(1, $telegram->sent, 'el segundo pase no puede duplicar');
+        $this->assertSame('enviada', $segunda->get_data()['results']['tg']['skipped'] ?? null);
+    }
+
+    public function test_el_filtro_respeta_las_cuentas_manuales(): void
+    {
+        update_option(Policy::MODE_OPTION, Policy::MODE_QUEUE);
+        update_option(Policy::POLICY_OPTION, ['fb' => Policy::MANUAL]);
+
+        $facebook = new FakeChannel('fb', 'facebook');
+        $this->inyectarCanales(['fb' => $facebook]);
+
+        $respuesta = Rest::publish_post(new \WP_REST_Request(['post_id' => 10, 'channels' => ['fb']]));
+
+        $this->assertCount(0, $facebook->sent, 'manual no sale por REST');
+        $this->assertSame(Policy::MANUAL, $respuesta->get_data()['results']['fb']['skipped'] ?? null);
+    }
+
     public function test_publicar_un_borrador_se_rechaza(): void
     {
         $this->inyectarCanales(['fb' => new FakeChannel('fb', 'facebook', 'Facebook')]);
@@ -288,7 +334,8 @@ final class RestApiTest extends TestCase
         $resultados = $respuesta->get_data()['results'];
 
         $this->assertSame(200, $respuesta->get_status());
-        $this->assertSame(['fb'], array_keys($resultados), 'un canal no disponible no debe intentar publicar');
+        $enviados = array_values( array_filter( array_keys( $resultados ), static fn( $k ) => '_warnings' !== $k ) );
+        $this->assertSame(['fb'], $enviados, 'un canal no disponible no debe intentar publicar');
         $this->assertCount(1, $disponible->sent, 'el canal disponible tiene que recibir el mensaje');
         $this->assertCount(0, $caido->sent);
     }
@@ -312,7 +359,7 @@ final class RestApiTest extends TestCase
         $this->assertStringNotContainsString('{title}', $mensaje, 'no puede quedar ningún marcador sin sustituir');
     }
 
-    public function test_la_plantilla_por_defecto_no_lleva_hashtags(): void
+    public function test_la_plantilla_de_fabrica_de_facebook_lleva_hashtags(): void
     {
         $canal = new FakeChannel('fb', 'facebook', 'Facebook');
         $this->inyectarCanales(['fb' => $canal]);
@@ -321,7 +368,8 @@ final class RestApiTest extends TestCase
 
         $mensaje = $canal->sent[0]['message'];
         $this->assertStringContainsString('Fiesta del socio', $mensaje);
-        $this->assertStringNotContainsString('#', $mensaje, 'la plantilla por defecto es título y url');
+        $this->assertStringContainsString('#fiestamayor', $mensaje, 'la plantilla de fábrica de Facebook incluye hashtags');
+        $this->assertStringContainsString('#socio2026', $mensaje);
     }
 
     public function test_sin_filtro_delega_en_el_publicador(): void
