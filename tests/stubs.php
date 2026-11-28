@@ -616,6 +616,7 @@ function cp_test_reset(): void
     $GLOBALS['_cp_test_posts']     = [];
     $GLOBALS['_cp_test_titles']    = [];
     $GLOBALS['_cp_test_db']        = ['rows' => [], 'inserts' => [], 'results' => []];
+    $GLOBALS['_cp_test_locks']     = [];
     $GLOBALS['_cp_test_screen_id'] = '';
     $GLOBALS['_cp_test_http']       = [];
     $GLOBALS['_cp_test_http_queue'] = [];
@@ -710,12 +711,25 @@ class wpdb
     }
 
     public function get_var(string $query = null, int $x = 0, int $y = 0): mixed
-    {
-        $GLOBALS['_cp_test_db']['calls'][] = 'get_var';
+{
+    $GLOBALS['_cp_test_db']['calls'][] = 'get_var';
 
-        // Contadores de la cola: la prueba decide qué devuelve cada consulta.
-        return $GLOBALS['_cp_test_db']['var'] ?? null;
+    // Cerrojos asesores de MySQL: el doble los modela para probar dos trabajadores.
+    if (null !== $query && preg_match("/GET_LOCK\\('([^']+)'/", $query, $m)) {
+        if (!empty($GLOBALS['_cp_test_locks'][$m[1]])) {
+            return '0';
+        }
+        $GLOBALS['_cp_test_locks'][$m[1]] = true;
+        return '1';
     }
+    if (null !== $query && preg_match("/RELEASE_LOCK\\('([^']+)'/", $query, $m)) {
+        unset($GLOBALS['_cp_test_locks'][$m[1]]);
+        return '1';
+    }
+
+    // Contadores de la cola: la prueba decide qué devuelve cada consulta.
+    return $GLOBALS['_cp_test_db']['var'] ?? null;
+}
 
     public function update(string $table, array $data, array $where, array|string $format = null, array|string $where_format = null): int|false
     {
@@ -1055,4 +1069,9 @@ if (!function_exists('wp_get_image_editor')) {
     {
         return $GLOBALS['_cp_test_image_editor'] ?? new WP_Error('sin_editor', 'no hay editor');
     }
+}
+
+function esc_sql(string $text): string
+{
+    return addslashes($text);
 }

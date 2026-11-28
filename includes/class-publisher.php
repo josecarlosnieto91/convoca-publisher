@@ -364,34 +364,48 @@ class Publisher {
 				continue;
 			}
 
-			$result                 = $channel->publish( $post_id, $message, $url, $image_url );
-			$results[ $channel_id ] = array_merge( $result, $avisos );
-			$sent_any               = true;
-
-			if ( ! empty( $result['success'] ) ) {
-				self::mark_sent( $post_id, $channel_id, (string) ( $result['post_id'] ?? '' ) );
+			// Cerrojo por entrada y cuenta: dos trabajadores no pueden enviar a la vez
+			// la misma publicación a la misma red (issue #32).
+			if ( ! $this->claim( $post_id, $channel_id ) ) {
+				$results[ $channel_id ] = array(
+					'success' => false,
+					'skipped' => 'en_curso',
+				);
+				continue;
 			}
 
-			$this->log_publish(
-				array(
-					'post_id'   => $post_id,
-					'title'     => $post->post_title,
-					'channel'   => $channel_id,
-					'permalink' => $url,
-					'success'   => $result['success'],
-					'time'      => current_time( 'mysql' ),
-					// Un envío puede salir bien en una red y mal en otra (el muro se publica y
-					// Instagram falla): el aviso va con la respuesta para que el historial lo cuente.
-					'response'  => trim(
-						(string) ( $result['post_id'] ?? $result['error'] ?? '' )
-						. ( '' !== (string) ( $result['notice'] ?? '' ) ? ' — ' . (string) ( $result['notice'] ?? '' ) : '' )
-					),
-				)
-			);
+			try {
+				$result                 = $channel->publish( $post_id, $message, $url, $image_url );
+				$results[ $channel_id ] = array_merge( $result, $avisos );
+				$sent_any               = true;
 
-			// D14 — Si la red falla, encolar reintento con backoff.
-			if ( empty( $result['success'] ) ) {
-				Retry::enqueue( $post_id, $channel_id, $message, 0 );
+				if ( ! empty( $result['success'] ) ) {
+					self::mark_sent( $post_id, $channel_id, (string) ( $result['post_id'] ?? '' ) );
+				}
+
+				$this->log_publish(
+					array(
+						'post_id'   => $post_id,
+						'title'     => $post->post_title,
+						'channel'   => $channel_id,
+						'permalink' => $url,
+						'success'   => $result['success'],
+						'time'      => current_time( 'mysql' ),
+						// Un envío puede salir bien en una red y mal en otra (el muro se publica y
+						// Instagram falla): el aviso va con la respuesta para que el historial lo cuente.
+						'response'  => trim(
+							(string) ( $result['post_id'] ?? $result['error'] ?? '' )
+							. ( '' !== (string) ( $result['notice'] ?? '' ) ? ' — ' . (string) ( $result['notice'] ?? '' ) : '' )
+						),
+					)
+				);
+
+				// D14 — Si la red falla, encolar reintento con backoff.
+				if ( empty( $result['success'] ) ) {
+					Retry::enqueue( $post_id, $channel_id, $message, 0 );
+				}
+			} finally {
+				$this->release( $post_id, $channel_id );
 			}
 		}
 
@@ -413,6 +427,37 @@ class Publisher {
 		}
 
 		return $results;
+	}
+
+	/**
+	 * Cerrojo asesor de MySQL por entrada y cuenta.
+	 *
+	 * GET_LOCK es atómico entre procesos; si otro trabajador lo tiene, este sigue sin enviar
+	 * y lo deja marcado como `en_curso` (issue #32). Se libera siempre al terminar el envío.
+	 *
+	 * @param int    $post_id    Entrada.
+	 * @param string $channel_id Cuenta.
+	 */
+	private function claim( int $post_id, string $channel_id ): bool {
+		global $wpdb;
+
+		$name = 'convoca_publisher_' . md5( $post_id . '|' . $channel_id );
+		$got  = $wpdb->get_var( "SELECT GET_LOCK('" . $name . "', 0)" );
+
+		return '1' === (string) $got;
+	}
+
+	/**
+	 * Suelta el cerrojo de la entrada y cuenta.
+	 *
+	 * @param int    $post_id    Entrada.
+	 * @param string $channel_id Cuenta.
+	 */
+	private function release( int $post_id, string $channel_id ): void {
+		global $wpdb;
+
+		$name = 'convoca_publisher_' . md5( $post_id . '|' . $channel_id );
+		$wpdb->get_var( "SELECT RELEASE_LOCK('" . $name . "')" );
 	}
 
 	/**
