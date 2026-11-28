@@ -698,11 +698,11 @@ class Admin {
 						<?php
 						echo '' !== $canal_de_pruebas
 							? esc_html__( '🚀 Publicar solo en el canal de pruebas', 'convoca-publisher' )
-							: esc_html__( '🚀 Publicar en redes', 'convoca-publisher' );
+							: esc_html__( '🔎 Simular publicación', 'convoca-publisher' );
 						?>
 					</button>
 					<?php if ( '' === $canal_de_pruebas ) : ?>
-						<span class="description"><?php echo esc_html__( 'Sin canal de pruebas, esto publica en las redes configuradas.', 'convoca-publisher' ); ?></span>
+						<span class="description"><?php echo esc_html__( 'Sin canal de pruebas, esto solo simula: no publica en ninguna red.', 'convoca-publisher' ); ?></span>
 					<?php endif; ?>
 				</p>
 			</form>
@@ -718,11 +718,13 @@ class Admin {
 						// las redes reales sin querer.
 						$results = '' !== $canal_de_pruebas
 							? array( $canal_de_pruebas => $publisher->publish_test( $post_id, $canal_de_pruebas ) )
-							: $publisher->publish_post( $post_id, true );
+							: $publisher->preview_post( $post_id );
 						foreach ( $results as $channel_id => $result ) {
 							$icon = $result['success'] ? '✅' : '❌';
 							echo '<p>' . esc_html( $icon ) . ' <strong>' . esc_html( $channel_id ) . '</strong>: ';
-							if ( $result['success'] ) {
+							if ( ! empty( $result['dry_run'] ) ) {
+								echo esc_html( (string) ( $result['message'] ?? __( 'Simulación: no se publica.', 'convoca-publisher' ) ) );
+							} elseif ( $result['success'] ) {
 								echo esc_html__( 'Publicado! ID: ', 'convoca-publisher' ) . esc_html( $result['post_id'] ?? '' );
 							} else {
 								echo esc_html( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) );

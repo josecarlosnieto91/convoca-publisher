@@ -416,6 +416,54 @@ class Publisher {
 	}
 
 	/**
+	 * Simular el envío normal sin publicar en ninguna red (issue #30).
+	 *
+	 * Se usa cuando la pantalla de pruebas no tiene un canal configurado: antes publicaba
+	 * en todas las cuentas reales, que es justo lo que una prueba no debe hacer.
+	 *
+	 * @param int $post_id Entrada a simular.
+	 * @return array<string, mixed>
+	 */
+	public function preview_post( int $post_id ): array {
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post || 'post' !== $post->post_type ) {
+			return array();
+		}
+
+		$results = array();
+		foreach ( Queue::accounts_for_post( $post_id, $this->channels ) as $channel_id => $channel ) {
+			$channel_id = (string) $channel_id;
+			$policy     = Policy::policy_for( $channel_id );
+
+			if ( Policy::MANUAL === $policy ) {
+				$results[ $channel_id ] = array(
+					'success' => false,
+					'skipped' => Policy::MANUAL,
+					'dry_run' => true,
+					'message' => sprintf(
+						/* translators: %s: channel name */
+						__( 'Simulación: %s está en modo manual y no se enviaría.', 'convoca-publisher' ),
+						$channel->get_name()
+					),
+				);
+				continue;
+			}
+
+			$results[ $channel_id ] = array(
+				'success' => true,
+				'dry_run' => true,
+				'message' => sprintf(
+					/* translators: %s: channel name */
+					__( 'Simulación: se publicaría en %s.', 'convoca-publisher' ),
+					$channel->get_name()
+				),
+			);
+		}
+
+		return $results;
+	}
+
+	/**
 	 * Publica en UN canal y solo en él, para probar la integración sin tocar las demás.
 	 *
 	 * Es una publicación de verdad: si el canal elegido es el del centro social, en él queda.
