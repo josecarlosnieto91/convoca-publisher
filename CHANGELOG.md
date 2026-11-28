@@ -1,3 +1,11 @@
+## [1.24.5] — 2026-11-28
+
+### Corregido
+
+- **Dos trabajadores ya no publican la misma entrada dos veces.** Cerrojo `GET_LOCK` por entrada y
+  cuenta alrededor del envío; el segundo trabajador lo deja como `en_curso`. El cron deja de forzar
+  el reenvío.
+
 ## [1.24.4] — 2026-11-28
 
 ### Corregido

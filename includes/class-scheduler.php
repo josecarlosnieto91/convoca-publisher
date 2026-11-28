@@ -124,7 +124,7 @@ class Scheduler {
 			return;
 		}
 
-		$resultado  = $publisher->publish_post( $elegido['post_id'], true );
+		$resultado  = $publisher->publish_post( $elegido['post_id'] );
 		$hubo_exito = false;
 
 		foreach ( $resultado as $cuenta => $envio ) {

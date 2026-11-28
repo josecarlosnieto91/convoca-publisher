@@ -99,4 +99,37 @@ final class TestPublishChannelTest extends TestCase
     }
 
 
+
+    public function testDosTrabajadoresSoloPublicanUnaVez(): void
+    {
+        $canal = new class implements \ConvocaPublisher\Channels\ChannelInterface {
+            public int $calls = 0;
+            public array $segunda = [];
+
+            public function get_id(): string { return 'lock'; }
+            public function get_channel_id(): string { return 'telegram'; }
+            public function get_name(): string { return 'Telegram'; }
+            public function is_available(): bool { return true; }
+
+            public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
+            {
+                ++$this->calls;
+                if (1 === $this->calls) {
+                    $this->segunda = Publisher::instance()->publish_to_accounts($post_id, ['lock']);
+                }
+                return ['success' => true, 'post_id' => 'ok'];
+            }
+
+            public function get_settings_fields(): array { return []; }
+            public function validate_settings(array $settings): array { return $settings; }
+            public function verify_connection(): array { return ['success' => true, 'message' => 'ok']; }
+        };
+
+        Publisher::init(['lock' => $canal]);
+        Publisher::instance()->publish_post(5);
+
+        $this->assertSame(1, $canal->calls, 'la red recibe una sola llamada');
+        $this->assertSame('en_curso', $canal->segunda['lock']['skipped'] ?? null, 'el segundo trabajador no espera ni duplica');
+    }
+
 }
