@@ -206,32 +206,13 @@ class Rest {
 		}
 
 		if ( ! empty( $channels_filter ) ) {
-			$results = array();
-			foreach ( $channels_filter as $channel_id ) {
-				$channels = convoca_publisher()->get_channels();
-				$channel  = $channels[ $channel_id ] ?? null;
-				if ( $channel && $channel->is_available() ) {
-					$url       = get_permalink( $post );
-					$hashtags  = self::get_hashtags( $post );
-					$image_url = '';
-					$thumb_id  = get_post_thumbnail_id( $post );
-					if ( $thumb_id ) {
-						$image     = wp_get_attachment_image_src( $thumb_id, 'large' );
-						$image_url = $image ? $image[0] : '';
-					}
+			// El filtro solo elige cuentas; el envío pasa por el mismo camino que el resto:
+			// políticas, límite diario, registro, historial y cola (issue #31).
+			$results = $publisher->publish_to_accounts(
+				$post_id,
+				array_values( array_map( 'strval', (array) $channels_filter ) )
+			);
 
-					$tkey     = 'convoca_publisher_' . $channel->get_id() . '_template';
-					$template = get_option( $tkey, get_option( 'convoca_publisher_message_template', '{title} — {url}' ) );
-					$message  = str_replace(
-						array( '{title}', '{url}', '{excerpt}', '{hashtags}', '{date}', '{author}' ),
-						array( $post->post_title, $url, wp_trim_words( $post->post_excerpt ?: $post->post_title, 20 ), $hashtags, (string) get_the_date( '', $post ), get_the_author_meta( 'display_name', (int) $post->post_author ) ),
-						$template
-					);
-
-					$result                 = $channel->publish( $post_id, $message, $url, $image_url );
-					$results[ $channel_id ] = $result;
-				}
-			}
 			return new \WP_REST_Response(
 				array(
 					'success' => true,
@@ -240,31 +221,12 @@ class Rest {
 			);
 		}
 
-		$results = $publisher->publish_post( $post_id, true );
+		$results = $publisher->publish_post( $post_id );
 		return new \WP_REST_Response(
 			array(
 				'success' => true,
 				'results' => $results,
 			)
 		);
-	}
-
-	private static function get_hashtags( \WP_Post $post ): string {
-		$tags = wp_get_post_tags( $post->ID, array( 'fields' => 'names' ) );
-		if ( ! is_array( $tags ) ) {
-			return '';
-		}
-		if ( empty( $tags ) ) {
-			return '';
-		}
-		$tags     = array_slice( $tags, 0, 5 );
-		$hashtags = array_map(
-			function ( string $tag ): string {
-				$tag = sanitize_title( $tag );
-				return '#' . str_replace( array( '-', '_', ' ' ), '', $tag );
-			},
-			$tags
-		);
-		return implode( ' ', $hashtags );
 	}
 }

@@ -1,3 +1,10 @@
+## [1.24.4] — 2026-11-28
+
+### Corregido
+
+- **El filtro `channels` del REST ya no publica a mano.** Pasa por el camino normal: políticas,
+  límite diario, registro por cuenta, historial y cola; una segunda pasada no reenvía.
+
 ## [1.24.3] — 2026-11-28
 
 ### Corregido
