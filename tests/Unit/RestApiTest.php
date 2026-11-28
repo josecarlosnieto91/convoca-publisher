@@ -162,6 +162,19 @@ final class RestApiTest extends TestCase
         $this->assertTrue((bool) $datos['success']);
     }
 
+    public function test_probar_un_canal_no_publica_en_los_demas(): void
+    {
+        $pruebas = new FakeChannel('tg', 'telegram', 'Telegram de pruebas');
+        $real    = new FakeChannel('fb', 'facebook', 'Facebook real');
+        $this->inyectarCanales(['tg' => $pruebas, 'fb' => $real]);
+
+        $respuesta = Rest::test_channel(new \WP_REST_Request(['channel' => 'tg', 'post_id' => 10]));
+
+        $this->assertSame(200, $respuesta->get_status());
+        $this->assertCount(1, $pruebas->sent, 'solo se manda al canal pedido');
+        $this->assertCount(0, $real->sent, 'la otra cuenta no recibe nada');
+    }
+
     public function test_probar_un_canal_que_falla_devuelve_500(): void
     {
         $this->inyectarCanales(['fb' => new FakeChannel('fb', 'facebook', 'Facebook', false, 'token caducado')]);

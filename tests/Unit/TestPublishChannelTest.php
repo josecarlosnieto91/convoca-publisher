@@ -64,4 +64,39 @@ final class TestPublishChannelTest extends TestCase
         $this->assertStringContainsString('Taller de huerto', $pruebas->sent[0]['message'], 'El mensaje es el de la entrada, con sus variables sustituidas.');
         $this->assertStringContainsString('http', $pruebas->sent[0]['url'], 'Y va su enlace.');
     }
+
+    public function testLaSimulacionNoPublicaEnNingunaCuenta(): void
+    {
+        $pruebas = new FakeChannel('tg-pruebas', 'telegram');
+        $real    = new FakeChannel('fb-real', 'facebook');
+
+        Publisher::init(['tg-pruebas' => $pruebas, 'fb-real' => $real]);
+
+        $resultados = Publisher::instance()->preview_post(7);
+
+        $this->assertNotEmpty($resultados);
+        foreach ($resultados as $resultado) {
+            $this->assertTrue($resultado['dry_run']);
+        }
+        $this->assertSame([], $pruebas->sent);
+        $this->assertSame([], $real->sent, 'simular no puede publicar en una cuenta real');
+    }
+
+
+    public function testLaSimulacionMarcaLasCuentasManualesSinEnviar(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_account_policy'] = ['fb-real' => 'manual'];
+        $real = new FakeChannel('fb-real', 'facebook');
+
+        Publisher::init(['fb-real' => $real]);
+
+        $resultados = Publisher::instance()->preview_post(7);
+
+        $this->assertFalse($resultados['fb-real']['success']);
+        $this->assertSame('manual', $resultados['fb-real']['skipped']);
+        $this->assertTrue($resultados['fb-real']['dry_run']);
+        $this->assertSame([], $real->sent);
+    }
+
+
 }

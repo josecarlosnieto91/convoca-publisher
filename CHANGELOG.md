@@ -1,3 +1,10 @@
+## [1.24.3] — 2026-11-28
+
+### Corregido
+
+- **La prueba de un canal ya no publica en los demás.** El REST llama a `publish_test()` y no al
+  publicador completo; la pantalla sin canal de pruebas hace una simulación y no envía nada.
+
 ## [1.24.2] — 2026-11-24
 
 ### Corregido

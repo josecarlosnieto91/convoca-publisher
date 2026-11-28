@@ -120,11 +120,9 @@ class Rest {
 			);
 		}
 
-		$results = $publisher->publish_post( $post_id, true );
-		$result  = $results[ $channel_id ] ?? array(
-			'success' => false,
-			'error'   => __( 'Canal no procesado.', 'convoca-publisher' ),
-		);
+		// Probar un canal no puede publicar en los demás: se llama al envío aislado,
+		// no al publicador completo (issue #30).
+		$result = $publisher->publish_test( $post_id, $channel_id );
 
 		return new \WP_REST_Response( $result, ! empty( $result['success'] ) ? 200 : 500 );
 	}

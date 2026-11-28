@@ -100,12 +100,13 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringContainsString('data-cp-reset', $html, 'Y su botón de volver a la de fábrica.');
         }
 
-        public function testSinCanalDePruebasSeAvisaDeQuePublicaraEnLasRedesReales(): void
+        public function testSinCanalDePruebasSeAvisaDeQueSoloSimula(): void
         {
             $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'test']);
 
             $this->assertStringContainsString('convoca_publisher_test_channel', $html, 'Se puede elegir el canal de pruebas.');
-            $this->assertStringContainsString('Sin canal de pruebas, esto publica en las redes configuradas', $html, 'Y se avisa de lo que va a pasar.');
+            $this->assertStringContainsString('Sin canal de pruebas, esto solo simula: no publica en ninguna red', $html, 'Y se avisa de que no publica.');
+            $this->assertStringContainsString('Simular publicación', $html);
         }
 
         public function testConCanalDePruebasElBotonDiceQueSoloVaAhi(): void
