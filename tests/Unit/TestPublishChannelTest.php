@@ -82,4 +82,21 @@ final class TestPublishChannelTest extends TestCase
         $this->assertSame([], $real->sent, 'simular no puede publicar en una cuenta real');
     }
 
+
+    public function testLaSimulacionMarcaLasCuentasManualesSinEnviar(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_account_policy'] = ['fb-real' => 'manual'];
+        $real = new FakeChannel('fb-real', 'facebook');
+
+        Publisher::init(['fb-real' => $real]);
+
+        $resultados = Publisher::instance()->preview_post(7);
+
+        $this->assertFalse($resultados['fb-real']['success']);
+        $this->assertSame('manual', $resultados['fb-real']['skipped']);
+        $this->assertTrue($resultados['fb-real']['dry_run']);
+        $this->assertSame([], $real->sent);
+    }
+
+
 }
