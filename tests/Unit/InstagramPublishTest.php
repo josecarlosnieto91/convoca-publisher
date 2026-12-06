@@ -48,6 +48,51 @@ final class InstagramPublishTest extends TestCase
         ));
     }
 
+    /**
+     * Reintentar no duplica el muro: el segundo intento no vuelve a llamar a `/feed`.
+     *
+     * Auditoría 2026-12 (publisher#94): si Instagram fallaba, el envío daba éxito y un reintento
+     * publicaba otra vez en Facebook.
+     */
+    public function testReintentarNoDuplicaElMuro(): void
+    {
+        $this->encolar(['id' => 'FB1']);
+
+        $canal     = new Facebook();
+        $primero   = $canal->publish(7, 'Hola', 'https://ejemplo.test/a');
+        $segundo   = $canal->publish(7, 'Hola', 'https://ejemplo.test/a');
+
+        $this->assertSame('FB1', $primero['post_id']);
+        $this->assertSame('FB1', $segundo['post_id'], 'el id se reutiliza');
+
+        $muros = $this->llamadas('/feed');
+        $this->assertCount(1, $muros, 'solo se publica una vez en el muro');
+    }
+
+    /**
+     * Si Instagram falló, el reintento lo vuelve a intentar sin repetir el muro.
+     */
+    public function testElReintentoVuelveAProbarInstagramSinRepetirElMuro(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_instagram_business_id'] = 'IG_ID';
+        $this->encolar(['id' => 'FB1']);             // muro
+        $this->encolar(['error' => ['message' => 'no']], 400); // contenedor falla
+
+        $canal   = new Facebook();
+        $primero = $canal->publish(7, 'Hola', 'https://ejemplo.test/a', 'https://ejemplo.test/i.jpg');
+
+        $this->assertTrue($primero['success']);
+        $this->assertNotEmpty($primero['notice'], 'el fallo de Instagram se cuenta');
+
+        $this->encolar(['id' => 'CONT1']);  // contenedor, ahora bien
+        $this->encolar(['id' => 'IG1']);    // publicación
+
+        $segundo = $canal->publish(7, 'Hola', 'https://ejemplo.test/a', 'https://ejemplo.test/i.jpg');
+
+        $this->assertSame('facebook+instagram', $segundo['networks'] ?? '', 'Instagram se reintenta y sale');
+        $this->assertCount(1, $this->llamadas('/feed'), 'el muro no se repite');
+    }
+
     public function testPublicaEnInstagramConContenedorYPublicacion(): void
     {
         $GLOBALS['_cp_test_options']['convoca_publisher_instagram_business_id'] = 'IG_ID';

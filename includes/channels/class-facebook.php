@@ -46,6 +46,12 @@ class Facebook implements ChannelInterface {
 			);
 		}
 
+		// Idempotencia por entrada y página: si el muro ya se publicó, reintentar (porque falló
+		// Instagram o porque el cron repitió) no puede volver a llamar a `/feed`. Antes se
+		// duplicaba la publicación (auditoría 2026-12, publisher#94).
+		$clave_muro = '_convoca_publisher_fb_' . md5( (string) $page_id ) . '_post_id';
+		$muro_id    = (string) get_post_meta( $post_id, $clave_muro, true );
+
 		$api_url = "https://graph.facebook.com/v22.0/{$page_id}/feed";
 
 		$data = array(
@@ -58,30 +64,37 @@ class Facebook implements ChannelInterface {
 			$data['picture'] = $image_url;
 		}
 
-		$response = wp_remote_post(
-			$api_url,
-			array(
-				'body'    => $data,
-				'timeout' => 30,
-			)
-		);
-
-		if ( is_wp_error( $response ) ) {
-			return array(
-				'success' => false,
-				'error'   => $response->get_error_message(),
+		if ( '' === $muro_id ) {
+			$response = wp_remote_post(
+				$api_url,
+				array(
+					'body'    => $data,
+					'timeout' => 30,
+				)
 			);
-		}
 
-		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
-		$http_code = wp_remote_retrieve_response_code( $response );
+			if ( is_wp_error( $response ) ) {
+				return array(
+					'success' => false,
+					'error'   => $response->get_error_message(),
+				);
+			}
 
-		if ( $http_code < 200 || $http_code >= 300 || ! isset( $body['id'] ) ) {
-			$error_msg = $body['error']['message'] ?? __( 'Meta no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
-			return array(
-				'success' => false,
-				'error'   => $error_msg,
-			);
+			$body      = json_decode( wp_remote_retrieve_body( $response ), true );
+			$http_code = wp_remote_retrieve_response_code( $response );
+
+			if ( $http_code < 200 || $http_code >= 300 || ! isset( $body['id'] ) ) {
+				$error_msg = $body['error']['message'] ?? __( 'Meta no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+				return array(
+					'success' => false,
+					'error'   => $error_msg,
+				);
+			}
+
+			$muro_id = (string) $body['id'];
+			update_post_meta( $post_id, $clave_muro, $muro_id );
+		} else {
+			$body = array( 'id' => $muro_id );
 		}
 
 		// El muro ya está publicado. Instagram va DESPUÉS y por su cuenta: si falla, esto
@@ -90,10 +103,16 @@ class Facebook implements ChannelInterface {
 		$redes = 'facebook';
 		$aviso = '';
 
-		if ( $this->instagram_linked() ) {
+		$ya_instagram = '' !== (string) get_post_meta( $post_id, '_convoca_publisher_ig_post_id', true );
+
+		if ( $this->instagram_linked() && $ya_instagram ) {
+			// Ya se publicó en Instagram en un intento anterior: no se repite.
+			$redes .= '+instagram';
+		} elseif ( $this->instagram_linked() ) {
 			$instagram = $this->publish_instagram( $message, $image_url );
 
 			if ( ! empty( $instagram['success'] ) ) {
+				update_post_meta( $post_id, '_convoca_publisher_ig_post_id', '1' );
 				$redes .= '+instagram';
 			} else {
 				$aviso = sprintf(

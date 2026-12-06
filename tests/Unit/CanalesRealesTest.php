@@ -27,6 +27,9 @@ final class CanalesRealesTest extends TestCase
     {
         $GLOBALS['_cp_test_options'] = [];
         $GLOBALS['_cp_test_http_queue'] = [];
+        // Cada prueba, su estado: sin esto, el id de muro que guarda una prueba se cuela en la
+        // siguiente (publicación idempotente, publisher#94) y la red «falla» sin llamarse.
+        $GLOBALS['_cp_test_postmeta'] = [];
     }
 
     protected function tearDown(): void
