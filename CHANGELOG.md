@@ -1,3 +1,32 @@
+## [1.24.29] — 2026-12-06
+
+### Corregido
+
+- **`$cuenta[0]` sobre una clave que no es texto (#71, #50).** Cuatro sitios comprobaban si la clave
+  de un resultado era interna mirando su primer carácter. Con una clave numérica —los ids de cuenta
+  pueden acabar siéndolo— `$cuenta[0]` da `null` con aviso en PHP 8, y no detecta `_warnings`. Con una
+  cadena vacía, otro tanto. Ahora `Respuestas::es_interna()`.
+- **La migración no marca la versión si la limpieza falla (#74).** Se limpiaban los ganchos heredados
+  y se apuntaba la versión pasara lo que pasara: si alguno seguía programado, ya no se reintentaba
+  nunca. Ahora, si queda alguno, no se marca y se vuelve a intentar. Y la opción va sin `autoload`.
+- **Reprogramar valida la fecha (#51).** `createFromFormat` normaliza en silencio: `2030-02-31T10:00`
+  se convertía en marzo sin avisar. Ahora se compara con lo escrito y se rechazan los días que no
+  existen. Y una fecha de un día pasado se rechaza **con aviso**: antes se aceptaba, el envío caía en
+  el siguiente cron y se publicaba solo. Además, una fecha ilegible ya no deja el botón sin respuesta
+  visible.
+- **Las constantes de versión mínima dicen lo mismo que la cabecera (#58).** Decían PHP 8.0 y WP 6.0
+  mientras la cabecera pide 8.2 y 6.4: la comprobación de activación dejaba arrancar el plugin en
+  versiones donde no funciona. Ahora hay una prueba que lee la cabecera y falla si se desincronizan.
+- **Las clases propias se cargan después de la guarda del núcleo (#59).** Antes se cargaban las 17
+  clases antes de comprobar que `Convoca\Core` está: una clase que hereda del núcleo reventaba con
+  «class not found» en vez de verse el aviso.
+- **`</td>` de más en la pestaña Probar (#55).** El navegador lo perdona y lo esconde; ahora una prueba
+  vigila que no haya cierres de celda duplicados en las pantallas del panel.
+
+### Pruebas
+
+13 casos nuevos. 678 pruebas, 1988 aserciones.
+
 ## [1.24.28] — 2026-12-06
 
 ### Corregido

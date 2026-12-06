@@ -62,10 +62,24 @@ final class Manejador_Cola {
 	public static function reprogramar( string $ref, string $dia, string $cuando ): array {
 		$sello = self::parse_when( $dia, $cuando );
 
+		// Antes se devolvía `ok=false` con el aviso vacío: el botón no hacía nada y el usuario se
+		// quedaba mirando la pantalla sin saber por qué (publisher#51).
 		if ( $sello <= 0 ) {
 			return array(
 				'ok'    => false,
-				'aviso' => '',
+				'aviso' => __( 'La fecha no es válida: revisa el día y la hora.', 'convoca-publisher' ),
+			);
+		}
+
+		// Un día pasado mandaba el envío al siguiente cron, es decir, se publicaba solo y sin que
+		// nadie lo hubiera decidido. Se permite cualquier hora de hoy (arrastrar al día de hoy es
+		// normal y el cron ya lo recoge) pero no un día anterior.
+		$inicio_hoy = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->getTimestamp();
+
+		if ( $sello < $inicio_hoy ) {
+			return array(
+				'ok'    => false,
+				'aviso' => __( 'Esa fecha ya ha pasado: el envío saldría en la siguiente pasada de la cola.', 'convoca-publisher' ),
 			);
 		}
 
@@ -149,7 +163,7 @@ final class Manejador_Cola {
 			$salio     = false;
 
 			foreach ( $resultado as $cuenta => $envio ) {
-				if ( '_' !== $cuenta[0] && ! empty( $envio['success'] ) ) {
+				if ( ! Respuestas::es_interna( $cuenta ) && ! empty( $envio['success'] ) ) {
 					$salio = true;
 				}
 			}
@@ -198,18 +212,47 @@ final class Manejador_Cola {
 		$tz = wp_timezone();
 
 		if ( '' !== $cuando ) {
-			$fecha = \DateTimeImmutable::createFromFormat( 'Y-m-d\TH:i', $cuando, $tz );
-
-			return $fecha instanceof \DateTimeImmutable ? $fecha->getTimestamp() : 0;
+			return self::a_sello( 'Y-m-d\TH:i', $cuando, $tz );
 		}
 
 		if ( '' !== $dia ) {
-			$fecha = \DateTimeImmutable::createFromFormat( 'Y-m-d H:i', $dia . ' 09:00', $tz );
-
-			return $fecha instanceof \DateTimeImmutable ? $fecha->getTimestamp() : 0;
+			return self::a_sello( 'Y-m-d H:i', $dia . ' 09:00', $tz );
 		}
 
 		return 0;
+	}
+
+	/**
+	 * Una fecha escrita por una persona, a sello de tiempo.
+	 *
+	 * `createFromFormat` **normaliza en silencio**: `2026-02-31T10:00` se convierte en el 3 de marzo
+	 * sin avisar, y el usuario ve un envío que sale un día que no ha elegido. Se compara con lo
+	 * escrito y, si no coincide, la fecha no vale (publisher#51).
+	 *
+	 * @param string                  $formato Formato.
+	 * @param string                  $texto   Texto recibido.
+	 * @param \DateTimeZone $tz      Zona del sitio.
+	 * @return int Sello de tiempo, o 0 si no es una fecha real.
+	 */
+	private static function a_sello( string $formato, string $texto, \DateTimeZone $tz ): int {
+		$fecha = \DateTimeImmutable::createFromFormat( '!' . $formato, $texto, $tz );
+
+		if ( ! $fecha instanceof \DateTimeImmutable ) {
+			return 0;
+		}
+
+		$errores = \DateTimeImmutable::getLastErrors();
+
+		if ( is_array( $errores ) && ( $errores['warning_count'] > 0 || $errores['error_count'] > 0 ) ) {
+			return 0;
+		}
+
+		// La comparación es la que caza el 31 de febrero: `createFromFormat` no da error, da marzo.
+		if ( $fecha->format( $formato ) !== $texto ) {
+			return 0;
+		}
+
+		return $fecha->getTimestamp();
 	}
 
 	/**

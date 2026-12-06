@@ -55,8 +55,17 @@ class ArranqueTest extends TestCase {
 	public function test_las_constantes_del_arranque(): void {
 		$this->cargar();
 
-		$this->assertSame( '8.0', CONVOCA_PUBLISHER_MIN_PHP );
-		$this->assertSame( '6.0', CONVOCA_PUBLISHER_MIN_WP );
+		// Y coinciden con la cabecera del plugin: si la cabecera sube y esto no, la comprobación de
+		// activación deja pasar versiones en las que el plugin no funciona (publisher#58).
+		// Se lee el fichero a pelo: `get_file_data` en el arnés no interpreta la cabecera, y una
+		// prueba que se apoya en un doble vacío no comprueba nada.
+		$cabecera = (string) file_get_contents( dirname( __DIR__, 2 ) . '/convoca-publisher.php' );
+
+		$this->assertSame( 1, preg_match( '/^\s*\*\s*Requires PHP:\s*(\S+)/m', $cabecera, $php ), 'la cabecera dice la versión de PHP' );
+		$this->assertSame( 1, preg_match( '/^\s*\*\s*Requires at least:\s*(\S+)/m', $cabecera, $wp ), 'y la de WordPress' );
+
+		$this->assertSame( $php[1], CONVOCA_PUBLISHER_MIN_PHP, 'las dos tienen que decir lo mismo' );
+		$this->assertSame( $wp[1], CONVOCA_PUBLISHER_MIN_WP );
 		$this->assertStringEndsWith( '/', CONVOCA_PUBLISHER_PLUGIN_DIR, 'la ruta lleva barra final: se concatena con nombres de fichero' );
 		$this->assertNotSame( '', CONVOCA_PUBLISHER_PLUGIN_URL );
 		$this->assertNotSame( '', CONVOCA_PUBLISHER_VERSION, 'la versión es el cache-buster de los assets: no puede quedar vacía' );
@@ -167,7 +176,7 @@ class ArranqueTest extends TestCase {
 			call_user_func( $GLOBALS['_cp_test_activacion'] );
 			$this->fail( 'con WordPress por debajo del mínimo tiene que cortar' );
 		} catch ( \RuntimeException $e ) {
-			$this->assertStringContainsString( '6.0', $e->getMessage() );
+			$this->assertStringContainsString( CONVOCA_PUBLISHER_MIN_WP, $e->getMessage() );
 		}
 
 		$this->assertContains( 'convoca-publisher/convoca-publisher.php', (array) $GLOBALS['_cp_test_desactivados'] );

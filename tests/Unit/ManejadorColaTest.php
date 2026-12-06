@@ -101,9 +101,13 @@ namespace ConvocaPublisher\Tests {
         public function test_reprogramar_mueve_el_envio(): void
         {
             $this->programar(61, 1_800_050_000);
-            $esperado = Manejador_Cola::parse_when('', '2026-12-01T10:00');
 
-            $resultado = Manejador_Cola::reprogramar('schedule:61', '', '2026-12-01T10:00');
+            // Una fecha futura de verdad: desde publisher#51 reprogamar al pasado se rechaza, así
+            // que una fecha fija de 2026 dejaría de servir en cuanto pase el calendario. Se calcula.
+            $manana   = gmdate('Y-m-d', time() + 2 * DAY_IN_SECONDS) . 'T10:00';
+            $esperado = Manejador_Cola::parse_when('', $manana);
+
+            $resultado = Manejador_Cola::reprogramar('schedule:61', '', $manana);
 
             $this->assertTrue($resultado['ok']);
             $this->assertSame('Envío reprogramado.', $resultado['aviso']);
@@ -120,7 +124,9 @@ namespace ConvocaPublisher\Tests {
             $resultado = Manejador_Cola::reprogramar('schedule:62', '', 'mañana por la tarde');
 
             $this->assertFalse($resultado['ok']);
-            $this->assertSame('', $resultado['aviso'], 'antes tampoco decía nada');
+            // Antes el aviso venía vacío y el botón no hacía nada visible: el usuario se quedaba
+            // mirando la pantalla sin saber qué había pasado (publisher#51).
+            $this->assertNotSame('', $resultado['aviso'], 'ahora dice que la fecha no vale');
             $this->assertSame(1_800_050_500, $this->sello(62), 'el envío sigue donde estaba');
         }
 

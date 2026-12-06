@@ -142,7 +142,7 @@ class Scheduler {
 		$hubo_exito = false;
 
 		foreach ( $resultado as $cuenta => $envio ) {
-			if ( '_' !== $cuenta[0] && ! empty( $envio['success'] ) ) {
+			if ( ! Respuestas::es_interna( $cuenta ) && ! empty( $envio['success'] ) ) {
 				$hubo_exito = true;
 			}
 		}
@@ -207,7 +207,7 @@ class Scheduler {
 		$fallidas = array();
 
 		foreach ( $resultados as $cuenta => $envio ) {
-			if ( '_' !== $cuenta[0] && empty( $envio['success'] ) ) {
+			if ( ! Respuestas::es_interna( $cuenta ) && empty( $envio['success'] ) ) {
 				$fallidas[] = (string) $cuenta;
 			}
 		}

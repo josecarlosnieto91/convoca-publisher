@@ -803,7 +803,6 @@ class Admin {
 								<p class="description"><?php echo esc_html__( 'No hay entradas publicadas que probar todavía: publica una y vuelve a esta pestaña.', 'convoca-publisher' ); ?></p>
 							<?php endif; ?>
 						</td>
-						</td>
 					</tr>
 				</table>
 				<p class="sp-test-publish">

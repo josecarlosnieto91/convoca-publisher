@@ -67,7 +67,7 @@ class Notifications {
 
 		if ( is_array( $resultados ) ) {
 			foreach ( $resultados as $cuenta => $envio ) {
-				if ( '_' === $cuenta[0] || ! empty( $envio['success'] ) ) {
+				if ( Respuestas::es_interna( $cuenta ) || ! empty( $envio['success'] ) ) {
 					continue;
 				}
 

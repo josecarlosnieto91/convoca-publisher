@@ -4,7 +4,7 @@
  * Plugin Name:       Convoca Publisher
  * Plugin URI:        https://getconvoca.app
  * Description:       Publish WordPress posts to social media channels with customizable templates.
- * Version: 1.24.28
+ * Version: 1.24.29
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -40,10 +40,6 @@ if ( file_exists( $composer_autoload ) ) {
  * Cargarlas por glob cuesta 17 `require_once` de ficheros pequeños y quita el problema de raíz:
  * lo que hay en `includes/` queda cargado sin depender de ningún paso de construcción.
  */
-foreach ( glob( __DIR__ . '/includes/class-*.php' ) ?: array() as $convoca_publisher_class_file ) {
-	require_once $convoca_publisher_class_file;
-}
-
 // Load translations.
 add_action(
 	'init',
@@ -81,6 +77,17 @@ if ( ! class_exists( '\Convoca\Core\Utils' ) ) {
 	return;
 }
 
+/*
+ * ── Las clases propias ──────────────────────────────────────────────────────────
+ *
+ * Por glob y **detrás de la guarda del núcleo**: antes se cargaban las 17 clases antes de
+ * comprobar que `Convoca\Core` está, así que una clase que hereda del núcleo reventaba con
+ * «class not found» en vez de verse el aviso (publisher#59).
+ */
+foreach ( glob( __DIR__ . '/includes/class-*.php' ) ?: array() as $convoca_publisher_class_file ) {
+	require_once $convoca_publisher_class_file;
+}
+
 // Cache-buster de los assets y version del endpoint REST. Debe seguir la version
 // del plugin: si se queda fija, la CDN sirve JS/CSS viejos para esa misma URL.
 $convoca_publisher_header = get_file_data( __FILE__, array( 'Version' => 'Version' ), 'plugin' );
@@ -96,10 +103,13 @@ if ( ! defined( 'CONVOCA_PUBLISHER_PLUGIN_URL' ) ) {
 	define( 'CONVOCA_PUBLISHER_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 }
 if ( ! defined( 'CONVOCA_PUBLISHER_MIN_PHP' ) ) {
-	define( 'CONVOCA_PUBLISHER_MIN_PHP', '8.0' );
+	// Tiene que decir lo mismo que la cabecera (`Requires PHP: 8.2`). Con 8.0 el plugin arrancaba y
+	// reventaba después, en la primera función que usa algo de 8.1 o 8.2 (publisher#58).
+	define( 'CONVOCA_PUBLISHER_MIN_PHP', '8.2' );
 }
 if ( ! defined( 'CONVOCA_PUBLISHER_MIN_WP' ) ) {
-	define( 'CONVOCA_PUBLISHER_MIN_WP', '6.0' );
+	// Igual que `Requires at least: 6.4` (publisher#58).
+	define( 'CONVOCA_PUBLISHER_MIN_WP', '6.4' );
 }
 
 // Comprobación de requisitos al activar

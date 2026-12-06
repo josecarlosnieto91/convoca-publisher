@@ -30,6 +30,21 @@ final class Respuestas {
 		return '';
 	}
 
+
+	/**
+	 * Si una clave del resultado es interna y no una cuenta.
+	 *
+	 * Los resultados por cuenta llevan claves internas que empiezan por `_` (`_warnings`). Se
+	 * comprobaba con `$cuenta[0]`, que revienta si la clave es un entero —los ids de cuenta pueden
+	 * acabar siendo numéricos— o una cadena vacía (publisher#71, #50).
+	 *
+	 * @param mixed $clave Clave del array de resultados.
+	 * @return bool
+	 */
+	public static function es_interna( $clave ): bool {
+		return str_starts_with( (string) $clave, '_' );
+	}
+
 	/**
 	 * El mensaje de error de una respuesta, ya limpio.
 	 *

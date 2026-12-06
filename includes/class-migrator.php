@@ -98,6 +98,16 @@ class Migrator {
 			wp_clear_scheduled_hook( $gancho );
 		}
 
-		update_option( self::VERSION_OPTION, $actual );
+		// Si alguno sigue programado, la limpieza no ha funcionado y marcar la versión la cerraría
+		// para siempre: no se marca y se reintenta en el siguiente `init` (publisher#74).
+		foreach ( self::GANCHOS_HEREDADOS as $gancho ) {
+			if ( false !== wp_next_scheduled( $gancho ) ) {
+				return;
+			}
+		}
+
+		// Sin autoload: se lee una vez por petición en `init` y no hace falta en cada carga
+		// (publisher#74).
+		update_option( self::VERSION_OPTION, $actual, false );
 	}
 }
