@@ -1,3 +1,23 @@
+## [1.24.25] — 2026-12-06
+
+### Corregido
+
+- **El enrutado dice por qué una entrada se queda sin destino (#92).** Cuando la regla de una
+  categoría apuntaba a una cuenta que ya se había borrado, la entrada no se proponía a nadie y la
+  nota decía «no coincide con ninguna regla» — falso, y mandaba al editor a revisar la categoría
+  cuando el problema estaba en los ajustes. Ahora distingue los tres casos: no coincide, la cuenta ya
+  no existe (revisa el enrutado) o las cuentas no tienen credenciales. Y los IDs se guardan como
+  texto limpio, sin descartar un id por su forma.
+- **Probar un canal exige poder editar la entrada (#89).** `manage_options` daba derecho a probar con
+  cualquier entrada, incluido un borrador privado de otro autor, y el contenido de esa entrada se
+  enviaba de verdad. Ahora `check_permission` exige `edit_post` cuando la petición trae un `post_id`,
+  y `test_channel` responde 403 sin tocar el canal.
+
+### Pruebas
+
+6 casos nuevos. Uno de ellos me pilló un error: había escrito `assertFalse` donde tocaba `assertTrue`
+en el caso sin `post_id`, y falló. 655 pruebas, 1938 aserciones.
+
 ## [1.24.24] — 2026-12-06
 
 ### Corregido

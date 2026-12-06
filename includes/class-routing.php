@@ -39,7 +39,22 @@ final class Routing {
 				continue;
 			}
 
-			$ids = array_values( array_filter( array_map( 'strval', (array) $accounts ) ) );
+			// Los IDs de cuenta del plugin son texto libre (`facebook`, `l1`, …), así que solo se
+			// descartan los valores que no pueden serlo; que la cuenta exista o no se comprueba contra
+			// las cuentas reales, no contra su forma (publisher#92).
+			$ids = array();
+			foreach ( (array) $accounts as $cuenta ) {
+				if ( ! is_scalar( $cuenta ) ) {
+					continue;
+				}
+
+				$id = trim( (string) $cuenta );
+
+				if ( '' !== $id && '0' !== $id ) {
+					$ids[] = $id;
+				}
+			}
+			$ids = array_values( array_unique( $ids ) );
 			if ( array() !== $ids ) {
 				$rules[ $key ] = $ids;
 			}
@@ -100,10 +115,39 @@ final class Routing {
 	 * Explicación para el editor cuando una entrada no va a ninguna cuenta.
 	 */
 	public static function no_match_note( int $post_id ): string {
-		if ( array() === self::rules() ) {
+		$rules = self::rules();
+
+		if ( array() === $rules ) {
 			return '';
 		}
 
-		return __( 'Esta entrada no coincide con ninguna regla de categoría o etiqueta: no se propone a ninguna cuenta.', 'convoca-publisher' );
+		$keys  = self::post_keys( $post_id );
+		$cruce = array_intersect( array_keys( $rules ), $keys );
+
+		if ( array() === $cruce ) {
+			return __( 'Esta entrada no coincide con ninguna regla de categoría o etiqueta: no se propone a ninguna cuenta.', 'convoca-publisher' );
+		}
+
+		// Coincide con una regla: si aun así no hay destino, el motivo no es la entrada. Antes salía
+		// el mismo texto de «no coincide», que mandaba al editor a revisar la categoría cuando el
+		// problema estaba en una cuenta que ya no existe (publisher#92).
+		$existentes = array();
+		foreach ( convoca_publisher()->get_channels() as $cuenta ) {
+			$existentes[ $cuenta->get_id() ] = true;
+		}
+
+		$apuntadas = array();
+		foreach ( $cruce as $clave ) {
+			$apuntadas = array_merge( $apuntadas, (array) $rules[ $clave ] );
+		}
+
+		$muertas   = array_diff( array_unique( $apuntadas ), array_keys( $existentes ) );
+		$sin_clave = array_diff( array_unique( $apuntadas ), $muertas );
+
+		if ( array() === $sin_clave ) {
+			return __( 'La regla de esta categoría o etiqueta apunta a cuentas que ya no existen: revisa el enrutado en los ajustes.', 'convoca-publisher' );
+		}
+
+		return __( 'Las cuentas de esta regla no tienen las credenciales puestas: no se propone ninguna.', 'convoca-publisher' );
 	}
 }

@@ -24,6 +24,9 @@ final class RestApiTest extends TestCase
     {
         \cp_test_reset();
         $GLOBALS['_cp_rest_routes'] = [];
+        // El mapa de capacidades es de la prueba que lo usa: si se queda puesto, la siguiente
+        // hereda permisos que no ha pedido.
+        unset($GLOBALS['_cp_test_caps'], $GLOBALS['_cp_test_can_manage']);
         unset($GLOBALS['_cp_publisher_stub']);
 
         // Entradas: la 10 publicada, la 11 en borrador, la 404 inexistente.
@@ -116,6 +119,47 @@ final class RestApiTest extends TestCase
 
         $GLOBALS['_cp_test_can_manage'] = true;
         $this->assertTrue(Rest::check_permission(new \WP_REST_Request()), 'con manage_options se pasa');
+    }
+
+    /**
+     * publisher#89 — `manage_options` no da derecho a leer el contenido de cualquier entrada.
+     */
+    public function test_probar_un_post_exige_poder_editarlo(): void
+    {
+        $GLOBALS['_cp_test_caps'] = ['manage_options' => true, 'edit_post' => false];
+
+        $this->assertTrue(
+            Rest::check_permission(new \WP_REST_Request()),
+            'sin post_id basta manage_options: es la configuración del plugin'
+        );
+
+        $this->assertFalse(
+            Rest::check_permission(new \WP_REST_Request(['post_id' => 7])),
+            'con post_id y sin edit_post, no'
+        );
+
+        $GLOBALS['_cp_test_caps']['edit_post'] = true;
+
+        $this->assertTrue(
+            Rest::check_permission(new \WP_REST_Request(['post_id' => 7])),
+            'con edit_post, sí'
+        );
+    }
+
+    /**
+     * Y probar el canal sobre una entrada ajena se rechaza con 403, no con un envío.
+     */
+    public function test_probar_un_canal_en_un_post_ajeno_da_403(): void
+    {
+        $GLOBALS['_cp_test_caps'] = ['manage_options' => true, 'edit_post' => false];
+
+        $this->inyectarCanales(['fb' => new FakeChannel('fb', 'facebook', 'Facebook')]);
+
+        $respuesta = Rest::test_channel(new \WP_REST_Request(['channel' => 'fb', 'post_id' => 10]));
+
+        $this->assertSame(403, $respuesta->get_status());
+        $this->assertFalse($respuesta->get_data()['success']);
+        $this->assertStringContainsString('permisos', $respuesta->get_data()['error']);
     }
 
     public function test_el_estado_cuenta_los_canales_y_su_version(): void

@@ -80,7 +80,16 @@ class Rest {
 	}
 
 	public static function check_permission( \WP_REST_Request $request ): bool {
-		return current_user_can( 'manage_options' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+
+		// `manage_options` deja tocar la configuración del plugin, pero no da derecho a leer y publicar
+		// el contenido de cualquier entrada: un borrador privado de otro autor también se podía probar.
+		// Se exige la capacidad **de esa entrada** (publisher#89).
+		$post_id = (int) $request->get_param( 'post_id' );
+
+		return 0 === $post_id || current_user_can( 'edit_post', $post_id );
 	}
 
 	public static function test_channel( \WP_REST_Request $request ): \WP_REST_Response {
@@ -106,6 +115,18 @@ class Rest {
 					'error'   => __( 'Post no encontrado.', 'convoca-publisher' ),
 				),
 				404
+			);
+		}
+
+		// Probar el canal envía **el contenido de esa entrada**: hay que poder editarla, no solo
+		// administrar el plugin (publisher#89).
+		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
+			return new \WP_REST_Response(
+				array(
+					'success' => false,
+					'error'   => __( 'No tienes permisos sobre esta entrada.', 'convoca-publisher' ),
+				),
+				403
 			);
 		}
 
