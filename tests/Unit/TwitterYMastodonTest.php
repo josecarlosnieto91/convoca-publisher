@@ -178,6 +178,25 @@ final class TwitterYMastodonTest extends TestCase
         $this->assertFalse($resultado['success']);
     }
 
+    /**
+     * Una imagen con URL interna no se descarga: la imagen viene del editor y sin validar era un
+     * SSRF contra la red del servidor (publisher#112).
+     */
+    public function test_mastodon_no_descarga_imagenes_internas(): void
+    {
+        $this->conMastodon();
+        $this->encolar([['response' => ['code' => 200], 'body' => '{"id":"m-2","url":"https://mastodon.example/@yo/m-2"}']]);
+
+        $resultado = (new Mastodon())->publish(10, 'Hola', 'https://example.com/?p=10', 'public', 'http://127.0.0.1:8080/privado.png');
+
+        $this->assertTrue($resultado['success']);
+
+        $urls = array_column($GLOBALS['_cp_test_http'], 'url');
+        foreach ($urls as $url) {
+            $this->assertStringNotContainsString('127.0.0.1', (string) $url, 'no se toca la red interna');
+        }
+    }
+
     public function test_mastodon_publica_y_devuelve_id_y_url(): void
     {
         $this->conMastodon();

@@ -56,8 +56,16 @@ class Mastodon implements ChannelInterface {
 			'visibility' => $visibility,
 		);
 
+		// La imagen llega de un campo del editor: `wp_http_validate_url` rechaza esquemas raros,
+		// puertos no estándar y destinos privados o de bucle local (auditoría 2026-12, publisher#112).
+		if ( ! empty( $image_url ) && ! wp_http_validate_url( $image_url ) ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- aviso de seguridad.
+			error_log( 'Convoca Publisher: imagen descartada por URL no permitida en Mastodon.' );
+			$image_url = '';
+		}
+
 		if ( ! empty( $image_url ) ) {
-			$image_data = wp_remote_get( $image_url, array( 'timeout' => 15 ) );
+			$image_data = wp_safe_remote_get( $image_url, array( 'timeout' => 15 ) );
 			if ( ! is_wp_error( $image_data ) && wp_remote_retrieve_response_code( $image_data ) === 200 ) {
 				$boundary   = wp_generate_password( 24, false );
 				$media_body = "--{$boundary}\r\n"

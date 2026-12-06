@@ -114,6 +114,30 @@ function wp_remote_get(string $url, array $args = []): array|WP_Error
     $GLOBALS['_cp_test_http'][] = ['method' => 'GET', 'url' => $url, 'args' => $args];
     return $GLOBALS['_cp_test_http_queue'] ? array_shift($GLOBALS['_cp_test_http_queue']) : [];
 }
+function wp_safe_remote_get(string $url, array $args = []): array|WP_Error
+{
+    // Igual que wp_remote_get: el arnés apunta la llamada y sirve de la cola.
+    return wp_remote_get($url, $args);
+}
+function wp_http_validate_url(string $url): string|false
+{
+    // Regla mínima equivalente a la de WordPress: http(s) y host público.
+    $partes = wp_parse_url($url);
+    if (!is_array($partes) || empty($partes['host'])) {
+        return false;
+    }
+    if (!in_array($partes['scheme'] ?? '', ['http', 'https'], true)) {
+        return false;
+    }
+    $host = strtolower((string) $partes['host']);
+    if (in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
+        return false;
+    }
+    if (preg_match('/^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/', $host)) {
+        return false;
+    }
+    return $url;
+}
 function wp_remote_retrieve_body(array|WP_Error $response): string
 {
     return (string) ($response['body'] ?? '');
