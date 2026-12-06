@@ -1,3 +1,14 @@
+## [1.24.11] — 2026-12-06
+
+### Corregido
+
+- **El programado ya no publica dos veces (#81).** Dos vueltas del cron solapadas elegían la misma
+  entrada. Ahora el turno se reclama con un `DELETE` condicionado sobre el meta de programación:
+  solo una conexión puede borrar esa fila, y la que no lo consigue se va sin tocar nada.
+- **El hueco de espaciado se reserva antes de publicar (#85).** Se anotaba después del envío: si el
+  proceso caía entre publicar y anotar, el intervalo no se respetaba y salían dos seguidas.
+  Consumir el hueco aunque el envío falle espacia de más, nunca de menos.
+
 ## [1.24.10] — 2026-12-06
 
 ### Seguridad

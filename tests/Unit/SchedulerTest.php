@@ -176,7 +176,10 @@ final class SchedulerTest extends TestCase
 
         $recolocada = $GLOBALS['_cp_test_postmeta'][10]['_convoca_publisher_schedule_time'] ?? null;
         $this->assertGreaterThan(time(), (int) $recolocada, 'se recoloca para más adelante en vez de perderse');
-        $this->assertArrayNotHasKey(Queue::LAST_SENT_OPTION, $GLOBALS['_cp_test_options'], 'y no se marca como enviado');
+        // El hueco de espaciado sí se consume: se reservó antes de intentar el envío, para que
+        // una caída a mitad no deje el intervalo sin respetar (publisher#85). Lo que no se pierde
+        // es el reintento, que es lo de arriba.
+        $this->assertArrayHasKey(Queue::LAST_SENT_OPTION, $GLOBALS['_cp_test_options'], 'el hueco queda reservado');
     }
 
     public function test_agotados_los_intentos_se_pide_ayuda(): void

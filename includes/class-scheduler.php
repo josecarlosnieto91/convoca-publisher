@@ -118,11 +118,25 @@ class Scheduler {
 			return;
 		}
 
+		// Claim atómico: dos vueltas del cron solapadas elegían la misma entrada y publicaban dos
+		// veces (publisher#81). Quien consigue borrar la fila del meta se queda el turno; el otro
+		// se va sin tocar nada. Si la publicación falla, `reschedule_schedule()` la vuelve a poner.
+		if ( ! self::tomar_turno( $elegido['post_id'] ) ) {
+			return;
+		}
+
 		$publisher = Publisher::instance();
 
 		if ( ! $publisher ) {
+			Queue::reschedule_schedule( $elegido['post_id'], time() + Queue::interval() );
+
 			return;
 		}
+
+		// El hueco de espaciado se reserva ANTES de publicar: si el proceso cae entre el envío y
+		// la anotación, el intervalo se respetaba igualmente (publisher#85). Consumir el hueco
+		// aunque el envío falle es lo conservador: espacia de más, nunca de menos.
+		Queue::mark_published();
 
 		$resultado  = $publisher->publish_post( $elegido['post_id'] );
 		$hubo_exito = false;
@@ -134,7 +148,6 @@ class Scheduler {
 		}
 
 		if ( $hubo_exito ) {
-			Queue::mark_published();
 			Queue::forget_attempts( $elegido['post_id'] );
 			delete_post_meta( $elegido['post_id'], Queue::SCHEDULE_META );
 
@@ -153,6 +166,30 @@ class Scheduler {
 		}
 
 		Queue::reschedule_schedule( $elegido['post_id'], time() + Queue::interval() );
+	}
+
+	/**
+	 * Toma el turno de una entrada programada, o dice que ya lo tiene otro.
+	 *
+	 * El `DELETE` condicionado es la reclamación: MySQL garantiza que solo una conexión puede
+	 * borrar esa fila, así que `rows_affected === 1` significa «es mía».
+	 *
+	 * @param int $post_id Entrada.
+	 * @return bool
+	 */
+	private static function tomar_turno( int $post_id ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$borradas = (int) $wpdb->query(
+			$wpdb->prepare(
+				"DELETE FROM {$wpdb->postmeta} WHERE post_id = %d AND meta_key = %s",
+				$post_id,
+				Queue::SCHEDULE_META
+			)
+		);
+
+		return 1 === $borradas;
 	}
 
 	/**

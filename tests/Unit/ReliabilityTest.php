@@ -168,6 +168,44 @@ namespace ConvocaPublisher\Tests {
             $GLOBALS['_cp_test_options']['convoca_publisher_queue_last_sent'] = time() - 7200;
         }
 
+        /**
+         * El hueco de espaciado se reserva antes de publicar: si el proceso cae a mitad, el
+         * intervalo se respeta igual (publisher#85).
+         */
+        public function testElEspaciadoSeReservaAunqueElEnvioFalle(): void
+        {
+            [, , $post_id] = $this->escenario(true);
+            $this->cronConVencida($post_id);
+            $GLOBALS['_cp_test_options']['convoca_publisher_queue_last_sent'] = time() - 7200;
+
+            Scheduler::publish_scheduled();
+
+            $this->assertGreaterThan(
+                time() - 60,
+                (int) $GLOBALS['_cp_test_options']['convoca_publisher_queue_last_sent'],
+                'el hueco queda consumido aunque no saliera'
+            );
+        }
+
+        /**
+         * Dos vueltas del cron solapadas: la que no consigue borrar la fila del meta no publica
+         * (publisher#81). Antes las dos publicaban la misma entrada.
+         */
+        public function testSiOtroTurnoYaTomoLaEntradaNoSePublicaDosVeces(): void
+        {
+            [, , $post_id] = $this->escenario(false);
+            $this->cronConVencida($post_id);
+
+            // El claim es un DELETE: 0 filas afectadas significa que otro se la llevó.
+            $GLOBALS['_cp_test_db']['affected'] = 0;
+
+            Scheduler::publish_scheduled();
+
+            unset($GLOBALS['_cp_test_db']['affected']);
+
+            $this->assertEmpty($GLOBALS['_cp_test_http'], 'No se llama a ninguna red.');
+        }
+
         public function testSiNoSaleEnNingunaCuentaNoSePierdeLaMarca(): void
         {
             [, , $post_id] = $this->escenario(true);

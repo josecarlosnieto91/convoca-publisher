@@ -817,6 +817,12 @@ class wpdb
     public function query(string $query = ''): int
     {
         $GLOBALS['_cp_test_db']['queries'][] = $query;
+
+        // Una prueba puede decir cuántas filas toca la siguiente consulta (claim del programado).
+        if (isset($GLOBALS['_cp_test_db']['affected'])) {
+            return (int) $GLOBALS['_cp_test_db']['affected'];
+        }
+
         return 1;
     }
 
