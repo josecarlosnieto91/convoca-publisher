@@ -17,6 +17,8 @@
 
 namespace ConvocaPublisher\Channels;
 
+use ConvocaPublisher\Ajustes;
+
 defined( 'ABSPATH' ) || exit;
 
 class Facebook implements ChannelInterface {
@@ -276,11 +278,11 @@ class Facebook implements ChannelInterface {
 	}
 
 	public function get_token(): string {
-		return get_option( 'convoca_publisher_facebook_token', '' );
+		return Ajustes::texto( 'convoca_publisher_facebook_token' );
 	}
 
 	private function get_page_id(): string {
-		return get_option( 'convoca_publisher_facebook_page_id', '' );
+		return Ajustes::texto( 'convoca_publisher_facebook_page_id' );
 	}
 
 	private function instagram_linked(): bool {

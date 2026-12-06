@@ -21,6 +21,7 @@ $GLOBALS['wpdb'] = new wpdb();
 $GLOBALS['_cp_test_db'] = ['rows' => [], 'inserts' => []];
 
 // Load plugin files under test
+require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/class-ajustes.php';
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/channels/interface-channel.php';
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/channels/class-facebook.php';
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/channels/class-linkedin.php';

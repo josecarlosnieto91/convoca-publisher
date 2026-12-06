@@ -17,6 +17,8 @@
 
 namespace ConvocaPublisher\Channels;
 
+use ConvocaPublisher\Ajustes;
+
 defined( 'ABSPATH' ) || exit;
 
 class Linkedin implements ChannelInterface {
@@ -131,14 +133,16 @@ class Linkedin implements ChannelInterface {
 	}
 
 	public function validate_settings( array $settings ): array {
-		$errors = array();
-		if ( empty( $settings['convoca_publisher_linkedin_token'] ) ) {
-			$errors[] = __( 'El token de LinkedIn es obligatorio.', 'convoca-publisher' );
-		}
-		if ( empty( $settings['convoca_publisher_linkedin_urn'] ) ) {
-			$errors[] = __( 'La URN de LinkedIn es obligatoria.', 'convoca-publisher' );
-		}
-		return $errors;
+		// Antes solo se miraba que no estuvieran vacíos: un token con un espacio en medio, o una URN
+		// copiada sin `urn:li:`, se guardaban tan contentos y el fallo salía después, en el primer
+		// envío, con un mensaje de LinkedIn que no dice qué campo está mal (publisher#125).
+		return Ajustes::errores(
+			$settings,
+			array(
+				'convoca_publisher_linkedin_token' => __( 'El token de LinkedIn', 'convoca-publisher' ),
+				'convoca_publisher_linkedin_urn'   => __( 'La URN de LinkedIn', 'convoca-publisher' ),
+			)
+		);
 	}
 
 	public function verify_connection(): array {

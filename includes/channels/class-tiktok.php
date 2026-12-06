@@ -17,6 +17,8 @@
 
 namespace ConvocaPublisher\Channels;
 
+use ConvocaPublisher\Ajustes;
+
 defined( 'ABSPATH' ) || exit;
 
 class Tiktok implements ChannelInterface {
@@ -152,11 +154,19 @@ class Tiktok implements ChannelInterface {
 			);
 		}
 
-		// Validate token format: should be a reasonable length JWT-like string
-		if ( strlen( $token ) < 20 || strlen( $token ) > 512 ) {
+		// Sin umbrales mágicos: un token de TikTok es un JWT y su longitud no es un contrato (los hay
+		// de 300 y de 700, y cambian cuando el proveedor añade claims). Lo que se comprueba es lo que
+		// de verdad lo invalida: espacios, controles o un tamaño imposible de manejar (publisher#124).
+		$motivo = Ajustes::motivo_invalido( 'convoca_publisher_tiktok_token', Ajustes::credencial( $token ) );
+
+		if ( '' !== $motivo ) {
 			return array(
 				'success' => false,
-				'message' => __( 'El token de TikTok no tiene un formato válido (longitud incorrecta).', 'convoca-publisher' ),
+				'message' => sprintf(
+					/* translators: %s: motivo (vacío, espacios, demasiado largo) */
+					__( 'El token de TikTok %s.', 'convoca-publisher' ),
+					$motivo
+				),
 			);
 		}
 

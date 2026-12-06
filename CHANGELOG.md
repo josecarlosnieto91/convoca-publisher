@@ -1,3 +1,33 @@
+## [1.24.24] — 2026-12-06
+
+### Corregido
+
+- **Las credenciales tienen una sola puerta (`Ajustes`).** Leer, limpiar y validar estaban repartidos
+  por siete canales, cada uno a su manera.
+  - **#56** — El registro de opciones usaba `sanitize_text_field` para los tokens, que está hecho para
+    texto visible: colapsa espacios y quita `<` y `>`. Cambiarle un byte a una credencial es dejarla
+    inválida con el usuario viendo que se ha guardado. Ahora los campos `password` pasan por
+    `Ajustes::credencial()`, que solo quita caracteres de control y el espacio de los extremos.
+  - **#106** — `get_option()` devuelve `mixed` y una función `: string` no lo garantizaba: un array
+    guardado por error saltaba con `TypeError` en mitad de un envío. `Ajustes::texto()` devuelve
+    siempre texto.
+  - **#125** — `validate_settings` de LinkedIn solo miraba que no estuviera vacío. Ahora dice qué
+    campo está mal y por qué (espacios en medio, URN sin `urn:li:`).
+  - **#124** — El token de TikTok se medía con umbrales mágicos (20 a 512 caracteres). Un JWT de
+    verdad pasa de 700 cuando el proveedor añade claims, y el umbral lo rechazaba con «longitud
+    incorrecta». Fuera los umbrales: se comprueba lo que de verdad lo invalida.
+- **Los errores de las API ya no llevan secretos (#72).** `Secrets::redact()` cubre ahora también
+  `Bearer …`, `api_key=`, `refresh_token=` y `client_secret=`, y **se aplica al guardar**: antes solo
+  se usaba en algunos canales, así que una URL con `?access_token=…` quedaba en el historial, se veía
+  en el metabox y se mandaba por correo en claro.
+- **Y no tienen tamaño libre (#73).** Los textos de error se recortan a 500 caracteres con «…» al
+  final, para que se vea que están cortados.
+
+### Pruebas
+
+18 casos nuevos: lectura tipada, limpieza que no altera lo válido, validación por canal y redacción
+de secretos en el punto de escritura. 649 pruebas, 1927 aserciones.
+
 ## [1.24.23] — 2026-12-06
 
 ### Corregido

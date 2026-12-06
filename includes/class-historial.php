@@ -30,6 +30,11 @@ final class Historial {
 	private const MAXIMO = 200;
 
 	/**
+	 * Cuánto texto se guarda de un mensaje de error.
+	 */
+	private const LARGO_MAXIMO_TEXTO = 500;
+
+	/**
 	 * Añade una entrada al historial.
 	 *
 	 * Leer, añadir y escribir no es atómico, y dos envíos a la vez se pisaban: el segundo partía de
@@ -47,7 +52,7 @@ final class Historial {
 		try {
 			$entradas   = get_option( self::OPCION, array() );
 			$entradas   = is_array( $entradas ) ? $entradas : array();
-			$entradas[] = $entrada;
+			$entradas[] = self::limpiar( $entrada );
 
 			if ( count( $entradas ) > self::MAXIMO ) {
 				$entradas = array_slice( $entradas, -self::MAXIMO );
@@ -59,6 +64,36 @@ final class Historial {
 		}
 
 		return true;
+	}
+
+
+	/**
+	 * Lo que se guarda del envío, sin credenciales y con un tope.
+	 *
+	 * Los mensajes de error de las API a veces traen la URL con la que se llamó (`…?access_token=…`)
+	 * o la cabecera `Authorization`. Se guardaban tal cual, se enseñaban en el metabox y se mandaban
+	 * por correo en claro (publisher#72). Y sin tope: una traza de 40 KB entraba entera en una opción
+	 * (`autoload = false`, pero se lee en cada carga del historial) (publisher#73).
+	 *
+	 * @param array<string, mixed> $entrada Entrada.
+	 * @return array<string, mixed>
+	 */
+	private static function limpiar( array $entrada ): array {
+		foreach ( array( 'error', 'response', 'message', 'mensaje' ) as $clave ) {
+			if ( ! isset( $entrada[ $clave ] ) || ! is_scalar( $entrada[ $clave ] ) ) {
+				continue;
+			}
+
+			$texto = Secrets::redact( (string) $entrada[ $clave ] );
+
+			if ( strlen( $texto ) > self::LARGO_MAXIMO_TEXTO ) {
+				$texto = substr( $texto, 0, self::LARGO_MAXIMO_TEXTO ) . '…';
+			}
+
+			$entrada[ $clave ] = $texto;
+		}
+
+		return $entrada;
 	}
 
 	/**

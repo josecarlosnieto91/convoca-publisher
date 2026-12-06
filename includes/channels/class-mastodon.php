@@ -17,6 +17,8 @@
 
 namespace ConvocaPublisher\Channels;
 
+use ConvocaPublisher\Ajustes;
+
 defined( 'ABSPATH' ) || exit;
 
 class Mastodon implements ChannelInterface {

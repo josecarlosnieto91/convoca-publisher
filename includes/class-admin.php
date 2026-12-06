@@ -92,6 +92,20 @@ class Admin {
 							'default'           => '',
 						)
 					);
+				} elseif ( 'password' === $field['type'] ) {
+					// Una credencial no se limpia como texto visible: `sanitize_text_field` colapsa
+					// espacios y quita `<` y `>`, y cambiarle un byte a un token es dejarlo inválido
+					// con el usuario viendo que se ha guardado (publisher#56).
+					register_setting(
+						'convoca_publisher_settings',
+						$key,
+						array(
+							'type'              => 'string',
+							'sanitize_callback' => array( Ajustes::class, 'credencial' ),
+							'show_in_rest'      => false,
+							'default'           => '',
+						)
+					);
 				} else {
 					register_setting(
 						'convoca_publisher_settings',
