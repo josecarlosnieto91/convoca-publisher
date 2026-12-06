@@ -1,3 +1,16 @@
+## [1.24.20] — 2026-12-06
+
+### Corregido
+
+- **El reintento de Mastodon no publica dos veces (#115).** La `Idempotency-Key` se generaba nueva
+  en cada llamada: un reintento creaba OTRO estado en vez de recuperar el ya creado. Ahora se
+  deriva de entrada, servidor y texto.
+- **La imagen de Mastodon va con su tipo real (#116).** Se mandaba siempre como `image.jpg` /
+  `image/jpeg`, aunque fuera PNG o WebP, y Mastodon la rechazaba sin decir nada. Ahora el tipo sale
+  de la respuesta (o de la imagen) y el nombre va acorde.
+- **Y si la imagen no sube, se avisa (#116).** El estado sale sin foto con un aviso en el
+  resultado, en vez del silencio.
+
 ## [1.24.19] — 2026-12-06
 
 ### Corregido

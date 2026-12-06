@@ -151,6 +151,28 @@ function wp_http_validate_url(string $url): string|false
     }
     return $url;
 }
+/**
+ * Cabecera de una respuesta HTTP, como WordPress.
+ *
+ * @param array|WP_Error $response Respuesta.
+ * @param string         $header   Nombre.
+ * @return string
+ */
+function wp_remote_retrieve_header(array|WP_Error $response, string $header): string
+{
+    if ($response instanceof WP_Error) {
+        return '';
+    }
+
+    foreach ((array) ($response['headers'] ?? []) as $nombre => $valor) {
+        if (strtolower((string) $nombre) === strtolower($header)) {
+            return (string) (is_array($valor) ? reset($valor) : $valor);
+        }
+    }
+
+    return (string) ($GLOBALS['_cp_test_http_header'] ?? '');
+}
+
 function wp_remote_retrieve_body(array|WP_Error $response): string
 {
     return (string) ($response['body'] ?? '');

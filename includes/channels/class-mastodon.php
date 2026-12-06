@@ -79,34 +79,16 @@ class Mastodon implements ChannelInterface {
 			$image_url = '';
 		}
 
+		$aviso_imagen = '';
+
 		if ( ! empty( $image_url ) ) {
-			$image_data = wp_safe_remote_get( $image_url, array( 'timeout' => 15 ) );
-			if ( ! is_wp_error( $image_data ) && wp_remote_retrieve_response_code( $image_data ) === 200 ) {
-				$boundary   = wp_generate_password( 24, false );
-				$media_body = "--{$boundary}\r\n"
-					. 'Content-Disposition: form-data; name="file"; filename="image.jpg"' . "\r\n"
-					. "Content-Type: image/jpeg\r\n\r\n"
-					. wp_remote_retrieve_body( $image_data ) . "\r\n"
-					. "--{$boundary}--";
+			$subida = self::subir_imagen( $server, $token, $image_url );
 
-				$media_resp = wp_remote_post(
-					"{$server}/api/v2/media",
-					array(
-						'headers' => array(
-							'Authorization' => "Bearer {$token}",
-							'Content-Type'  => "multipart/form-data; boundary={$boundary}",
-						),
-						'body'    => $media_body,
-						'timeout' => 30,
-					)
-				);
-
-				if ( ! is_wp_error( $media_resp ) ) {
-					$media_data = json_decode( wp_remote_retrieve_body( $media_resp ), true );
-					if ( ! empty( $media_data['id'] ) ) {
-						$body['media_ids'] = array( $media_data['id'] );
-					}
-				}
+			if ( '' !== (string) $subida['id'] ) {
+				$body['media_ids'] = array( $subida['id'] );
+			} else {
+				// Antes el fallo era mudo y el estado salía sin foto sin decir nada (publisher#116).
+				$aviso_imagen = (string) $subida['aviso'];
 			}
 		}
 
@@ -116,7 +98,10 @@ class Mastodon implements ChannelInterface {
 				'headers' => array(
 					'Authorization'   => "Bearer {$token}",
 					'Content-Type'    => 'application/json',
-					'Idempotency-Key' => wp_generate_password( 32, false ),
+					// Estable por entrada y cuenta: una clave nueva en cada llamada hacía que un
+					// reintento publicara OTRA VEZ en vez de recuperar el estado ya creado
+					// (publisher#115).
+					'Idempotency-Key' => md5( $post_id . '|' . $server . '|' . (string) $body['status'] ),
 				),
 				'body'    => (string) wp_json_encode( $body ),
 				'timeout' => 30,
@@ -134,17 +119,124 @@ class Mastodon implements ChannelInterface {
 		$http_code = wp_remote_retrieve_response_code( $response );
 
 		if ( $http_code >= 200 && $http_code < 300 && isset( $resp_body['id'] ) ) {
-			return array(
+			$exito = array(
 				'success' => true,
 				'post_id' => $resp_body['id'],
 				'url'     => $resp_body['url'] ?? '',
 			);
+
+			if ( '' !== $aviso_imagen ) {
+				$exito['notice'] = $aviso_imagen;
+			}
+
+			return $exito;
 		}
 
 		$error = $resp_body['error'] ?? __( 'Mastodon no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 		return array(
 			'success' => false,
 			'error'   => $error,
+		);
+	}
+
+	/**
+	 * Tipo MIME y extensión de la imagen descargada.
+	 *
+	 * Antes se mandaba siempre como `image.jpg` / `image/jpeg`, aunque fuera un PNG o un WebP:
+	 * Mastodon lo rechazaba y no se enteraba nadie (publisher#116).
+	 *
+	 * @param array<string, mixed> $bajada    Respuesta de la descarga.
+	 * @param string               $image_url URL original.
+	 * @return array{mime: string, extension: string}
+	 */
+	private static function tipo_de_imagen( array $bajada, string $image_url ): array {
+		$cabecera = wp_remote_retrieve_header( $bajada, 'content-type' );
+		$cabecera = is_array( $cabecera ) ? (string) reset( $cabecera ) : (string) $cabecera;
+		$tipo     = '' !== $cabecera ? strtolower( trim( explode( ';', $cabecera )[0] ) ) : '';
+
+		$permitidos = array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp' );
+
+		if ( ! in_array( $tipo, $permitidos, true ) ) {
+			$info = wp_getimagesize( $image_url );
+			$tipo = is_array( $info ) && ! empty( $info['mime'] ) ? (string) $info['mime'] : 'image/jpeg';
+		}
+
+		$extensiones = array(
+			'image/jpeg' => 'jpg',
+			'image/png'  => 'png',
+			'image/gif'  => 'gif',
+			'image/webp' => 'webp',
+		);
+
+		return array(
+			'mime'      => $tipo,
+			'extension' => $extensiones[ $tipo ] ?? 'jpg',
+		);
+	}
+
+	/**
+	 * Cuerpo `multipart/form-data` de la subida.
+	 *
+	 * @param string               $boundary Frontera.
+	 * @param array{mime: string, extension: string} $tipos Tipo y extensión.
+	 * @param string               $cuerpo   Bytes de la imagen.
+	 * @return string
+	 */
+	private static function cuerpo_multipart( string $boundary, array $tipos, string $cuerpo ): string {
+		return "--{$boundary}\r\n"
+			. 'Content-Disposition: form-data; name="file"; filename="imagen.' . $tipos['extension'] . '"' . "\r\n"
+			. "Content-Type: {$tipos['mime']}\r\n\r\n"
+			. $cuerpo . "\r\n"
+			. "--{$boundary}--";
+	}
+
+	/**
+	 * Sube la imagen a Mastodon con su tipo real.
+	 *
+	 * @param string $server    Servidor.
+	 * @param string $token     Token.
+	 * @param string $image_url URL de la imagen.
+	 * @return array{id: string, aviso: string}
+	 */
+	private static function subir_imagen( string $server, string $token, string $image_url ): array {
+		$bajada = wp_safe_remote_get( $image_url, array( 'timeout' => 15 ) );
+
+		if ( is_wp_error( $bajada ) || 200 !== (int) wp_remote_retrieve_response_code( $bajada ) ) {
+			return array(
+				'id'    => '',
+				'aviso' => __( 'No se pudo descargar la imagen destacada: el estado sale sin foto.', 'convoca-publisher' ),
+			);
+		}
+
+		$cuerpo   = (string) wp_remote_retrieve_body( $bajada );
+		$tipos    = self::tipo_de_imagen( $bajada, $image_url );
+		$boundary = wp_generate_password( 24, false );
+
+		$respuesta = wp_remote_post(
+			"{$server}/api/v2/media",
+			array(
+				'headers' => array(
+					'Authorization' => "Bearer {$token}",
+					'Content-Type'  => "multipart/form-data; boundary={$boundary}",
+				),
+				'body'    => self::cuerpo_multipart( $boundary, $tipos, $cuerpo ),
+				'timeout' => 30,
+			)
+		);
+
+		if ( is_wp_error( $respuesta ) ) {
+			return array(
+				'id'    => '',
+				'aviso' => __( 'Mastodon no aceptó la imagen: el estado sale sin foto.', 'convoca-publisher' ),
+			);
+		}
+
+		$datos = json_decode( (string) wp_remote_retrieve_body( $respuesta ), true );
+		$id    = isset( $datos['id'] ) ? (string) $datos['id'] : '';
+
+		return array(
+			'id'    => $id,
+			'aviso' => '' === $id ? __( 'Mastodon no devolvió la imagen subida: el estado sale sin foto.', 'convoca-publisher' ) : '',
 		);
 	}
 
