@@ -121,7 +121,11 @@ final class CanalesRealesTest extends TestCase
             ['response' => ['code' => 200], 'body' => $cuerpo],
         ];
 
-        $resultado = $canal->publish(10, 'Mensaje de prueba', 'https://example.com/?p=10');
+        // TikTok solo publica VÍDEO por su API (publisher#111): con un mensaje de texto no hay
+        // petición que simular, y lo correcto es que lo diga en vez de llamar a la red.
+        $imagen = 'tiktok' === $canal->get_id() ? 'https://example.com/video.mp4' : '';
+
+        $resultado = $canal->publish(10, 'Mensaje de prueba', 'https://example.com/?p=10', $imagen);
 
         $this->assertIsArray($resultado);
         $this->assertArrayHasKey('success', $resultado, 'todo canal tiene que decir si publicó');
@@ -176,6 +180,48 @@ final class CanalesRealesTest extends TestCase
 
         $this->assertSame('https://example.com/foto.jpg', $cuerpo['media'][0]['sourceUrl']);
         $this->assertSame('PHOTO', $cuerpo['media'][0]['mediaFormat']);
+    }
+
+    /**
+     * TikTok sin vídeo no llama a la red y dice por qué.
+     *
+     * Antes llamaba a un endpoint v1 obsoleto con `video_url` vacío: toda publicación fallaba con
+     * un error opaco y el token viajaba en el cuerpo (publisher#111).
+     */
+    public function test_tiktok_sin_video_lo_dice_sin_llamar_a_la_red(): void
+    {
+        foreach ($this->credenciales()['tiktok'] as $opcion => $valor) {
+            $GLOBALS['_cp_test_options'][$opcion] = $valor;
+        }
+        $GLOBALS['_cp_test_http'] = array();
+
+        $resultado = (new TikTok())->publish(10, 'Solo texto', 'https://example.com/?p=10');
+
+        $this->assertFalse($resultado['success']);
+        $this->assertStringContainsString('vídeo', (string) $resultado['error']);
+        $this->assertSame(array(), $GLOBALS['_cp_test_http'], 'sin vídeo no se llama a TikTok');
+    }
+
+    /**
+     * Con vídeo, la petición va a la API v2 con el token en la cabecera.
+     */
+    public function test_tiktok_con_video_usa_v2_y_bearer(): void
+    {
+        foreach ($this->credenciales()['tiktok'] as $opcion => $valor) {
+            $GLOBALS['_cp_test_options'][$opcion] = $valor;
+        }
+        $GLOBALS['_cp_test_http'] = array();
+        $GLOBALS['_cp_test_http_queue'] = array(
+            array('response' => array('code' => 200), 'body' => '{"data":{"publish_id":"p-1"}}'),
+        );
+
+        $resultado = (new TikTok())->publish(10, 'Con vídeo', 'https://example.com/?p=10', 'https://example.com/video.mp4');
+
+        $this->assertTrue($resultado['success']);
+        $llamada = $GLOBALS['_cp_test_http'][0];
+        $this->assertStringContainsString('/v2/post/publish/video/init/', $llamada['url']);
+        $this->assertSame('Bearer tok', $llamada['args']['headers']['Authorization'] ?? '');
+        $this->assertStringNotContainsString('"access_token"', (string) $llamada['args']['body'], 'el token no va en el cuerpo');
     }
 
     /**

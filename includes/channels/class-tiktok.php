@@ -44,30 +44,43 @@ class Tiktok implements ChannelInterface {
 			);
 		}
 
-		$post_url = $url;
-		$title    = html_entity_decode( wp_trim_words( $message, 15 ) );
+		$title = html_entity_decode( wp_trim_words( $message, 15 ) );
+
+		// TikTok no publica texto ni fotos por esta vía: necesita un VÍDEO accesible por URL
+		// (Content Posting API v2, `PULL_FROM_URL`). Antes se llamaba a un endpoint v1 obsoleto
+		// con `video_url` vacío, así que toda publicación fallaba con un error opaco
+		// (auditoría 2026-12, publisher#111).
+		$video_url = (string) $image_url;
+
+		if ( ! preg_match( '#\.(mp4|mov|webm)(\?|$)#i', $video_url ) ) {
+			return array(
+				'success' => false,
+				'error'   => __( 'TikTok necesita un vídeo (mp4, mov o webm) en la entrada; esta publicación no lo tiene.', 'convoca-publisher' ),
+			);
+		}
 
 		$body = array(
-			'open_id'      => $open_id,
-			'access_token' => $token,
-			'post_info'    => array(
-				'title'                => mb_substr( $title, 0, 100 ),
-				'privacy_level'        => 'PUBLIC',
-				'disable_duet'         => false,
-				'disable_stitch'       => false,
-				'disable_comment'      => false,
-				'brand_organic_opt_in' => false,
+			'post_info'   => array(
+				'title'           => mb_substr( $title, 0, 100 ),
+				'privacy_level'   => 'PUBLIC_TO_EVERYONE',
+				'disable_duet'    => false,
+				'disable_stitch'  => false,
+				'disable_comment' => false,
 			),
-			'source_info'  => array(
+			'source_info' => array(
 				'source'    => 'PULL_FROM_URL',
-				'video_url' => '',
+				'video_url' => $video_url,
 			),
 		);
 
 		$response = wp_remote_post(
-			'https://open-api.tiktok.com/share/video/publish/',
+			// Content Posting API v2: la misma versión que usa `verify_connection()`.
+			'https://open.tiktokapis.com/v2/post/publish/video/init/', // convoca-hygiene-ignore: API pública de TikTok, no un dominio de cliente.
 			array(
-				'headers' => array( 'Content-Type' => 'application/json' ),
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $token,
+					'Content-Type'  => 'application/json; charset=UTF-8',
+				),
 				'body'    => (string) wp_json_encode( $body ),
 				'timeout' => 30,
 			)
