@@ -132,26 +132,51 @@ final class Channel_Profile implements Channels\ChannelInterface {
 	}
 
 	/**
+	 * Niveles de anidamiento por opción: una publicación dentro de otra no debe quitar el filtro
+	 * del nivel de fuera ni dejarlo colgado (publisher#40).
+	 *
+	 * @var array<string, int>
+	 */
+	private static array $profundidad = array();
+
+	/**
 	 * Ejecutar algo del canal con los ajustes de esta cuenta en su sitio.
 	 */
 	private function with_profile_settings( callable $callback ): mixed {
 		$ganchos = array();
+		$puestas = array();
 
 		foreach ( $this->get_settings() as $option => $value ) {
-			$gancho = static fn(): string => (string) $value;
+			// El perfil guarda los tokens cifrados (`convoca_publisher_enc:…`). `pre_option_*` corre
+			// ANTES que el `option_*` que descifra, así que sin esto el canal recibía el texto
+			// cifrado y fallaba la publicación (publisher#40).
+			$plano  = Crypto::decrypt_on_load( $value, (string) $option );
+			$gancho = static fn(): string => (string) $plano;
 
-			add_filter( 'pre_option_' . $option, $gancho, 100 );
-			$ganchos[] = array(
-				'option'   => $option,
-				'callback' => $gancho,
-			);
+			$clave = (string) $option;
+
+			// Solo el primer nivel registra el filtro: los de dentro ya ven el valor puesto.
+			if ( 0 === ( self::$profundidad[ $clave ] ?? 0 ) ) {
+				add_filter( 'pre_option_' . $clave, $gancho, 100 );
+				$ganchos[ $clave ] = $gancho;
+			}
+
+			self::$profundidad[ $clave ] = ( self::$profundidad[ $clave ] ?? 0 ) + 1;
+			$puestas[]                   = $clave;
 		}
 
 		try {
 			return $callback();
 		} finally {
-			foreach ( $ganchos as $gancho ) {
-				remove_filter( 'pre_option_' . $gancho['option'], $gancho['callback'], 100 );
+			foreach ( $puestas as $option ) {
+				self::$profundidad[ $option ] = max( 0, ( self::$profundidad[ $option ] ?? 1 ) - 1 );
+
+				if ( 0 === self::$profundidad[ $option ] ) {
+					if ( isset( $ganchos[ $option ] ) ) {
+						remove_filter( 'pre_option_' . $option, $ganchos[ $option ], 100 );
+					}
+					unset( self::$profundidad[ $option ] );
+				}
 			}
 		}
 	}

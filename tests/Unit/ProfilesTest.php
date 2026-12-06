@@ -16,6 +16,7 @@
 namespace ConvocaPublisher\Tests {
 
     use ConvocaPublisher\Channel_Profile;
+    use ConvocaPublisher\Crypto;
     use ConvocaPublisher\Channels\Facebook;
     use ConvocaPublisher\Channels\Telegram;
     use ConvocaPublisher\Plugin;
@@ -154,6 +155,52 @@ namespace ConvocaPublisher\Tests {
             $this->assertCount(2, $urls);
             $this->assertStringContainsString('botTOKEN-A/getMe', $urls[0]);
             $this->assertStringContainsString('botTOKEN-B/getMe', $urls[1]);
+        }
+
+        /**
+         * El perfil guarda el token cifrado y `pre_option_*` corre antes que el
+         * `option_*` que descifra: sin descifrar en el gancho, el canal recibía el texto
+         * cifrado como si fuera el token (publisher#40).
+         */
+        public function testUnTokenCifradoLlegaAlCanalEnClaro(): void
+        {
+            $token = 'TOKEN-CIFRADO-123';
+            $cuenta = $this->crearCuenta('telegram', 'Telegram — Cifrada', [
+                'convoca_publisher_telegram_token'   => 'convoca_publisher_enc:' . Crypto::encrypt($token),
+                'convoca_publisher_telegram_chat_id' => '-100',
+            ]);
+
+            (new Channel_Profile($cuenta, new Telegram()))->verify_connection();
+
+            $urls = array_column($GLOBALS['_cp_test_http'], 'url');
+
+            $this->assertStringContainsString('bot' . $token . '/getMe', $urls[0], 'El canal recibe el token en claro.');
+            $this->assertStringNotContainsString('convoca_publisher_enc', $urls[0], 'El texto cifrado no viaja.');
+        }
+
+        /**
+         * Dos publicaciones seguidas: la segunda no puede quedarse sin sus ajustes ni dejar
+         * el filtro puesto al salir (publisher#40).
+         */
+        public function testDosLlamadasSeguidasMantienenSusAjustesYSoltanElFiltro(): void
+        {
+            $a = $this->crearCuenta('telegram', 'Telegram — Uno', [
+                'convoca_publisher_telegram_token'   => 'TOKEN-UNO',
+                'convoca_publisher_telegram_chat_id' => '-1',
+            ]);
+            $b = $this->crearCuenta('telegram', 'Telegram — Dos', [
+                'convoca_publisher_telegram_token'   => 'TOKEN-DOS',
+                'convoca_publisher_telegram_chat_id' => '-2',
+            ]);
+
+            (new Channel_Profile($a, new Telegram()))->verify_connection();
+            (new Channel_Profile($b, new Telegram()))->verify_connection();
+
+            $urls = array_column($GLOBALS['_cp_test_http'], 'url');
+
+            $this->assertStringContainsString('TOKEN-UNO', $urls[0]);
+            $this->assertStringContainsString('TOKEN-DOS', $urls[1], 'La segunda cuenta no hereda el token de la primera.');
+            $this->assertSame('', (string) get_option('convoca_publisher_telegram_token', ''), 'Al salir, el filtro se suelta.');
         }
 
         public function testFueraDeLaLlamadaElAjusteDeLaCuentaNoSeFiltra(): void

@@ -1,3 +1,14 @@
+## [1.24.7] — 2026-12-06
+
+### Corregido
+
+- **El canal recibe el token en claro (#40).** El perfil guarda las credenciales cifradas
+  (`convoca_publisher_enc:…`) y el gancho `pre_option_*` corría antes que el `option_*` que
+  descifra: el canal mandaba el texto cifrado como token. Ahora el gancho descifra antes de
+  inyectar.
+- **Dos publicaciones seguidas no se pisan (#40).** Un contador de profundidad por opción evita
+  que una llamada anidada quite el filtro del nivel de fuera o lo deje colgado al salir.
+
 ## [1.24.6] — 2026-11-28
 
 ### Corregido
