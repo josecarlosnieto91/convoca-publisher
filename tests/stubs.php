@@ -397,7 +397,18 @@ function update_meta_cache(string $tipo, array $ids): bool
  */
 function strip_shortcodes(string $content): string
 {
-    return (string) preg_replace('/\[[^\]]*\]/', '', $content);
+    // Como WordPress de verdad: solo quita los shortcodes **registrados**. Si el doble quitara
+    // cualquier corchete, una prueba daría por bueno un extracto que en el sitio lleva
+    // `[galeria ids="1,2"]` dentro (pasó en publisher#76).
+    $registrados = array_keys($GLOBALS['_cp_test_shortcodes'] ?? []);
+
+    if ([] === $registrados) {
+        return $content;
+    }
+
+    $regex = '/\[(\/?)(' . implode('|', array_map('preg_quote', $registrados)) . ')(?=[\s\/\]])[^\]]*\]/i';
+
+    return (string) preg_replace($regex, '', $content);
 }
 
 function get_post_meta(int $post_id, string $key = '', bool $single = false): mixed

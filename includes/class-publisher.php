@@ -894,11 +894,15 @@ class Publisher {
 		$excerpt = trim( (string) $post->post_excerpt );
 
 		if ( '' === $excerpt ) {
-			$excerpt = wp_trim_words(
-				wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ),
-				30,
-				'…'
-			);
+			$texto = wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) );
+
+			// `strip_shortcodes` solo quita los shortcodes **registrados**: uno de un plugin que se
+			// desactivó, o escrito a mano, se queda en el mensaje. Comprobado en la demo: `[galeria
+			// ids="1,2"]` llegaba entero a la vista previa. Un mensaje de red social no lleva corchetes
+			// de plantilla.
+			$texto = (string) preg_replace( '/\[[^\]]*\]/', '', $texto );
+
+			$excerpt = wp_trim_words( trim( (string) preg_replace( '/\s+/', ' ', $texto ) ), 30, '…' );
 		}
 
 		return $excerpt;

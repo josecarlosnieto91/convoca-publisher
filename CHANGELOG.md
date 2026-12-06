@@ -1,3 +1,20 @@
+## [1.24.28] — 2026-12-06
+
+### Corregido
+
+- **El extracto quita también los shortcodes que no están registrados (#76).** En 1.24.27 se añadió
+  `strip_shortcodes`, y la prueba en la demo lo desmintió: `[galeria ids="1,2"]` de un plugin
+  desactivado llegaba entero al mensaje, porque `strip_shortcodes` solo quita los shortcodes
+  **registrados**. Ahora se quita cualquier corchete de plantilla y se colapsan los espacios.
+- **El doble de `strip_shortcodes` de las pruebas mentía.** Quitaba cualquier `[...]` mientras
+  WordPress solo quita los registrados: la prueba daba por bueno un extracto que en el sitio no lo
+  era. Ahora el doble solo quita los registrados, como WordPress.
+
+### Pruebas
+
+El caso del extracto exige ahora que un shortcode **no registrado** tampoco se cuele. 669 pruebas,
+1966 aserciones.
+
 ## [1.24.27] — 2026-12-06
 
 ### Corregido

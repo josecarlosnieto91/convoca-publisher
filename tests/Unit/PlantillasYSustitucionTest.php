@@ -144,7 +144,8 @@ final class PlantillasYSustitucionTest extends TestCase {
 		$extracto = Publisher::extracto( $post );
 
 		$this->assertStringNotContainsString( '<p>', $extracto );
-		$this->assertStringNotContainsString( '[galeria', $extracto );
+		$this->assertStringNotContainsString( '[galeria', $extracto, 'un shortcode no registrado tampoco puede colarse' );
 		$this->assertStringContainsString( 'Hola', $extracto );
+		$this->assertStringContainsString( 'mundo', $extracto );
 	}
 }
