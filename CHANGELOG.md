@@ -1,3 +1,17 @@
+## [1.24.31] — 2026-12-06
+
+### Traducciones
+
+- **`.pot` regenerado.** Estaba congelado en 565 cadenas y le faltaban las de esta tanda («Esa fecha
+  ya ha pasado», «La fecha no es válida», «cuentas que ya no existen», las de los canales tras #124 y
+  #125). Ahora son 581.
+- Cuatro cadenas desaparecen porque **ya no existen en el código**: las de la validación antigua de
+  LinkedIn y TikTok, que se sustituyeron al arreglar #125 y #124.
+- **El `.po` en inglés se queda como está**, con sus 451 traducciones. `msgmerge` marcaba 57 como
+  difusas y eso las saca del `.mo` por defecto: habría perdido 57 traducciones buenas para ganar
+  coherencia de formato. No traduzco 127 cadenas nuevas al inglés sin criterio editorial del producto;
+  quedan como pendientes y no se disimulan.
+
 ## [1.24.30] — 2026-12-06
 
 ### Cambiado
