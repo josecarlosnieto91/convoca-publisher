@@ -141,6 +141,25 @@ class Platform_Rules {
 	}
 
 	/**
+	 * ¿Es una URL pública por HTTPS?
+	 *
+	 * Un servidor escrito a mano en Ajustes decide a dónde van las peticiones con el token: si
+	 * apunta a la red interna, el canal se convierte en un SSRF (publisher#117). Se exige HTTPS y
+	 * que `wp_http_validate_url` no lo rechace (nada de esquemas raros, puertos no estándar ni
+	 * destinos privados).
+	 *
+	 * @param string $url URL a comprobar.
+	 * @return bool
+	 */
+	public static function url_segura( string $url ): bool {
+		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+			return false;
+		}
+
+		return 0 === strpos( $url, 'https://' );
+	}
+
+	/**
 	 * El enlace, solo si el mensaje no lo lleva ya.
 	 *
 	 * Telegram y Mastodon lo pegaban siempre al final: con una plantilla que ya trae `{url}` —o

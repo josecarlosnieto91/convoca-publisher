@@ -54,6 +54,11 @@ $GLOBALS['_cp_test_options'] = [];
 
 function get_option(string $option, mixed $default = false): mixed
 {
+    // Una prueba que deja el almacén a null no debe romper la siguiente: el arnés se repara solo.
+    if (!is_array($GLOBALS['_cp_test_options'] ?? null)) {
+        $GLOBALS['_cp_test_options'] = [];
+    }
+
     // Lo que la prueba haya escrito manda (antes esta clave se devolvía siempre, y una prueba no
     // podía montar su propia clave heredada).
     if (array_key_exists($option, $GLOBALS['_cp_test_options'])) {
@@ -590,6 +595,40 @@ function wp_kses_post(string $data): string
     // VIVO contra el sitio, no con este doble.
     return strip_tags($data, '<a><strong><em><br><p><ul><ol><li><h2><h3>');
 }
+/**
+ * `wp_kses()` con lista blanca de etiquetas y atributos.
+ *
+ * Los dobles de los canales necesitan comprobar qué se cuela en el texto de un envío: se
+ * descartan las etiquetas fuera de la lista y los atributos que no estén permitidos.
+ *
+ * @param string $data      Texto.
+ * @param array  $permitido Etiquetas permitidas, con sus atributos.
+ * @return string
+ */
+function wp_kses(string $data, array $permitido): string
+{
+    return (string) preg_replace_callback(
+        '/<(\/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/',
+        static function (array $m) use ($permitido): string {
+            $tag = strtolower($m[2]);
+            if (!isset($permitido[$tag])) {
+                return '';
+            }
+            if ('/' === $m[1]) {
+                return '</' . $tag . '>';
+            }
+            $attrs = '';
+            foreach ($permitido[$tag] as $nombre => $permitido_attr) {
+                if (true === $permitido_attr && preg_match('/\s' . preg_quote((string) $nombre, '/') . '="([^"]*)"/', $m[3], $a)) {
+                    $attrs .= ' ' . $nombre . '="' . $a[1] . '"';
+                }
+            }
+            return '<' . $tag . $attrs . '>';
+        },
+        $data
+    );
+}
+
 function set_transient(string $transient, mixed $value, int $expiration = 0): bool
 {
     $GLOBALS['_cp_test_transients'][$transient] = $value;

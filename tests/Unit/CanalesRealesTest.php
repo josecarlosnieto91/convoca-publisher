@@ -246,4 +246,75 @@ final class CanalesRealesTest extends TestCase
         $this->assertFalse($resultado['success'], 'si la red falla no puede decir que publicó');
         $this->assertNotEmpty($resultado['error'] ?? '', 'y tiene que decir por qué');
     }
+
+    /**
+     * Un servidor de Mastodon apuntando a la red interna convierte el canal en un SSRF
+     * (publisher#117): se rechaza antes de tocar la red.
+     */
+    public function test_mastodon_rechaza_un_servidor_interno(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_mastodon_token']  = 'token';
+        $GLOBALS['_cp_test_options']['convoca_publisher_mastodon_server'] = 'http://169.254.169.254';
+        $GLOBALS['_cp_test_http'] = [];
+
+        $resultado = (new Mastodon())->publish(1, 'Hola', 'https://example.test/x');
+
+        $this->assertFalse($resultado['success']);
+        $this->assertEmpty($GLOBALS['_cp_test_http'], 'no se llama a ningún sitio');
+    }
+
+    /**
+     * `visibility` sale de una opción: si trae basura, Mastodon rechaza el envío (publisher#118).
+     */
+    public function test_mastodon_una_visibilidad_inventada_cae_a_public(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_mastodon_token']      = 'token';
+        $GLOBALS['_cp_test_options']['convoca_publisher_mastodon_server']     = 'https://mastodon.social';
+        $GLOBALS['_cp_test_options']['convoca_publisher_mastodon_visibility'] = 'secreta-de-la-mia';
+        $GLOBALS['_cp_test_http_queue'] = array();
+
+        (new Mastodon())->publish(1, 'Hola', 'https://example.test/x');
+
+        $cuerpo = json_decode((string) ($GLOBALS['_cp_test_http'][0]['args']['body'] ?? '{}'), true);
+
+        $this->assertSame('public', $cuerpo['visibility'] ?? null);
+    }
+
+    /**
+     * Un mensaje con emojis y acentos no se corta a mitad de carácter: `substr` partía el UTF-8 y
+     * el JSON salía inválido (publisher#120).
+     */
+    public function test_linkedin_corta_por_caracteres_no_por_bytes(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_linkedin_token'] = 'token';
+        $GLOBALS['_cp_test_options']['convoca_publisher_linkedin_urn']   = 'urn:li:person:abc';
+        $GLOBALS['_cp_test_http'] = [];
+
+        $mensaje = str_repeat( 'ñ', 3005 ) . '🎉🎉🎉';
+
+        (new LinkedIn())->publish(1, $mensaje, 'https://example.test/x');
+
+        $cuerpo = json_decode((string) ($GLOBALS['_cp_test_http'][0]['args']['body'] ?? ''), true);
+
+        $this->assertIsArray($cuerpo, 'el JSON del envío es válido');
+        $texto = $cuerpo['specificContent']['com.linkedin.ugc.ShareContent']['shareCommentary']['text'];
+        $this->assertSame(3000, mb_strlen($texto), 'el recorte cuenta caracteres');
+        $this->assertTrue(mb_check_encoding($texto, 'UTF-8'), 'sin caracteres partidos');
+    }
+
+    /**
+     * Sin URL pública no se manda `media`: LinkedIn rechaza el post entero (publisher#121).
+     */
+    public function test_linkedin_sin_url_publica_no_manda_media(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_linkedin_token'] = 'token';
+        $GLOBALS['_cp_test_options']['convoca_publisher_linkedin_urn']   = 'urn:li:person:abc';
+        $GLOBALS['_cp_test_http'] = [];
+
+        (new LinkedIn())->publish(1, 'Hola', 'file:///etc/passwd');
+
+        $cuerpo = json_decode((string) ($GLOBALS['_cp_test_http'][0]['args']['body'] ?? ''), true);
+
+        $this->assertArrayNotHasKey('media', $cuerpo['specificContent']['com.linkedin.ugc.ShareContent'] ?? []);
+    }
 }

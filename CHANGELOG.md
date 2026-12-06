@@ -1,3 +1,24 @@
+## [1.24.8] — 2026-12-06
+
+### Corregido
+
+- **Telegram ya no interpreta marcado ajeno (#119).** Tras `html_entity_decode` el texto se pasa
+  por `wp_kses` con la lista de etiquetas que Telegram admite: un `<script>` o un `<div>` decodificado
+  desde una entidad dejaba de viajar como marcado.
+- **`parse_mode` y `visibility` con lista blanca (#118).** Un valor inventado en Ajustes hacía que
+  Telegram o Mastodon rechazaran el envío; ahora cae a `HTML` y a `public`.
+- **El servidor de Mastodon se valida (#117).** Se exige HTTPS y destino público con
+  `wp_http_validate_url`: un valor apuntando a la red interna convertía el canal en un SSRF.
+- **LinkedIn corta por caracteres (#120).** `substr` partía el UTF-8 a mitad de emoji y el JSON
+  salía inválido; ahora `mb_substr`.
+- **LinkedIn solo manda `originalUrl` si es pública (#121).** Cualquier otro valor hacía que la red
+  rechazara la publicación entera.
+
+### Pruebas
+
+`wp_kses()` en el arnés (lista blanca real de etiquetas y atributos) y `get_option()` a prueba de un
+almacén dejado a `null` por otra suite.
+
 ## [1.24.7] — 2026-12-06
 
 ### Corregido

@@ -33,6 +33,31 @@ class Telegram implements ChannelInterface {
 		return ! empty( get_option( 'convoca_publisher_telegram_token', '' ) ) && ! empty( get_option( 'convoca_publisher_telegram_chat_id', '' ) );
 	}
 
+	/**
+	 * Etiquetas que Telegram admite en `parse_mode=HTML`.
+	 *
+	 * @return array<string, array<string, bool>>
+	 */
+	private static function etiquetas_permitidas(): array {
+		return array(
+			'b'          => array(),
+			'strong'     => array(),
+			'i'          => array(),
+			'em'         => array(),
+			'u'          => array(),
+			'ins'        => array(),
+			's'          => array(),
+			'strike'     => array(),
+			'del'        => array(),
+			'code'       => array(),
+			'pre'        => array(),
+			'blockquote' => array(),
+			'br'         => array(),
+			'a'          => array( 'href' => true ),
+			'span'       => array( 'class' => true ),
+		);
+	}
+
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		$token   = get_option( 'convoca_publisher_telegram_token', '' );
 		$chat_id = get_option( 'convoca_publisher_telegram_chat_id', '' );
@@ -44,7 +69,10 @@ class Telegram implements ChannelInterface {
 			);
 		}
 
-		$text  = html_entity_decode( $message );
+		// `html_entity_decode` convierte `&lt;script&gt;` en una etiqueta viva, y con
+		// `parse_mode=HTML` Telegram la interpreta: se decodifica y se deja pasar solo lo que
+		// Telegram admite (publisher#119).
+		$text  = wp_kses( html_entity_decode( $message ), self::etiquetas_permitidas() );
 		$falta = \ConvocaPublisher\Platform_Rules::url_if_missing( $message, $url );
 		if ( '' !== $falta ) {
 			$text .= "\n\n" . $falta;
@@ -53,8 +81,10 @@ class Telegram implements ChannelInterface {
 		// Ojo: `get_option($clave, 'HTML')` devuelve la cadena vacía si la opción EXISTE vacía, no
 		// el valor por defecto. Con eso, Telegram recibía `<b>` como texto y se veía la etiqueta en
 		// el mensaje. Una opción vacía aquí significa «lo de siempre», que es HTML.
+		// Lista blanca: Telegram solo acepta estos tres; cualquier otro valor hace que rechace el
+		// envío (publisher#118).
 		$parse_mode = (string) get_option( 'convoca_publisher_telegram_parse_mode', 'HTML' );
-		if ( '' === $parse_mode ) {
+		if ( ! in_array( $parse_mode, array( 'HTML', 'Markdown', 'MarkdownV2' ), true ) ) {
 			$parse_mode = 'HTML';
 		}
 		$body = array(

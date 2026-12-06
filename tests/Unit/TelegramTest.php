@@ -94,6 +94,43 @@ final class TelegramTest extends TestCase
         $this->assertSame('chat not found', $resultado['error']);
     }
 
+    /**
+     * Un `parse_mode` que Telegram no conoce hace que rechace el envío: cae a HTML (publisher#118).
+     */
+    public function test_un_parse_mode_inventado_cae_a_html(): void
+    {
+        $this->configurado();
+        $GLOBALS['_cp_test_options']['convoca_publisher_telegram_parse_mode'] = 'MarkdownV3-inventado';
+
+        (new Telegram())->publish(1, 'Hola', 'https://example.test/x');
+
+        $cuerpo = $GLOBALS['_cp_test_http'][0]['args']['body'];
+
+        $this->assertSame('HTML', $cuerpo['parse_mode'], 'lista blanca de parse_mode');
+    }
+
+    /**
+     * El mensaje llega con entidades HTML; al decodificarlas, una etiqueta que Telegram no admite
+     * se interpretaba como marcado (publisher#119).
+     */
+    public function test_el_html_que_no_es_de_telegram_no_entra(): void
+    {
+        $this->configurado();
+
+        (new Telegram())->publish(
+            1,
+            'Aviso <b>importante</b> <script>alert(1)</script> <a href="https://example.test">aquí</a>',
+            'https://example.test/x'
+        );
+
+        $texto = $GLOBALS['_cp_test_http'][0]['args']['body']['text'];
+
+        $this->assertStringContainsString('<b>importante</b>', $texto, 'lo que Telegram admite se queda');
+        $this->assertStringNotContainsString('<script', $texto, 'un script no viaja');
+        $this->assertStringNotContainsString('</script>', $texto, 'la etiqueta no se reconstruye');
+        $this->assertStringContainsString('<a href="https://example.test">', $texto, 'el enlace se conserva');
+    }
+
     public function test_la_validacion_exige_token_y_chat(): void
     {
         $canal = new Telegram();

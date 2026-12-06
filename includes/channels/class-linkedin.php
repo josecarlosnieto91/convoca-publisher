@@ -50,7 +50,7 @@ class Linkedin implements ChannelInterface {
 			'specificContent' => array(
 				'com.linkedin.ugc.ShareContent' => array(
 					'shareCommentary'    => array(
-						'text' => substr( $message, 0, 3000 ),
+						'text' => mb_substr( $message, 0, 3000 ), // por caracteres, no por bytes (publisher#120).
 					),
 					'shareMediaCategory' => 'ARTICLE',
 				),
@@ -60,13 +60,17 @@ class Linkedin implements ChannelInterface {
 			),
 		);
 
-		$body['specificContent']['com.linkedin.ugc.ShareContent']['media'][] = array(
-			'status'      => 'READY',
-			'description' => array(
-				'text' => substr( wp_trim_words( $message, 30 ), 0, 256 ),
-			),
-			'originalUrl' => $url,
-		);
+		// `originalUrl` solo si es una URL pública: un valor cualquiera hace que LinkedIn rechace
+		// la publicación entera (publisher#121).
+		if ( \ConvocaPublisher\Platform_Rules::url_segura( $url ) ) {
+			$body['specificContent']['com.linkedin.ugc.ShareContent']['media'][] = array(
+				'status'      => 'READY',
+				'description' => array(
+					'text' => mb_substr( wp_trim_words( $message, 30 ), 0, 256 ),
+				),
+				'originalUrl' => $url,
+			);
+		}
 
 		$response = wp_remote_post(
 			'https://api.linkedin.com/v2/ugcPosts',

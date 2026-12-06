@@ -35,14 +35,29 @@ class Mastodon implements ChannelInterface {
 
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		$token      = get_option( 'convoca_publisher_mastodon_token', '' );
-		$server     = rtrim( get_option( 'convoca_publisher_mastodon_server', '' ), '/' );
-		$visibility = get_option( 'convoca_publisher_mastodon_visibility', 'public' );
+		$server     = rtrim( (string) get_option( 'convoca_publisher_mastodon_server', '' ), '/' );
+		$visibility = (string) get_option( 'convoca_publisher_mastodon_visibility', 'public' );
 
 		if ( empty( $token ) || empty( $server ) ) {
 			return array(
 				'success' => false,
 				'error'   => __( 'Token o servidor de Mastodon no configurados.', 'convoca-publisher' ),
 			);
+		}
+
+		// El servidor se escribe a mano en Ajustes y decide a dónde van TODAS las peticiones con el
+		// token: sin validar, un valor apuntando a la red interna convertía el canal en un SSRF
+		// (publisher#117). Se exige HTTPS y destino público.
+		if ( ! \ConvocaPublisher\Platform_Rules::url_segura( $server ) ) {
+			return array(
+				'success' => false,
+				'error'   => __( 'El servidor de Mastodon no es una URL HTTPS pública válida.', 'convoca-publisher' ),
+			);
+		}
+
+		// Mastodon solo admite estos cuatro valores (publisher#118).
+		if ( ! in_array( $visibility, array( 'public', 'unlisted', 'private', 'direct' ), true ) ) {
+			$visibility = 'public';
 		}
 
 		$text  = html_entity_decode( $message );
