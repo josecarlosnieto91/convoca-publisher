@@ -137,9 +137,40 @@ class Publisher {
 	 * @return array<string, array{time?: string, post_id?: string, permalink?: string}>
 	 */
 	public static function sent_map( int $post_id ): array {
-		$mapa = get_post_meta( $post_id, self::SENT_META, true );
+		$mapa = array();
 
-		return is_array( $mapa ) ? $mapa : array();
+		// Una fila por cuenta: antes había un único array y dos envíos simultáneos se pisaban
+		// (lee, añade, escribe; el que llegaba segundo borraba la marca del primero), así que
+		// una cuenta quedaba «sin enviar» y un reintento duplicaba (auditoría 2026-12,
+		// publisher#62).
+		foreach ( (array) get_post_meta( $post_id ) as $clave => $valores ) {
+			if ( 0 !== strpos( (string) $clave, self::SENT_META . '_' ) ) {
+				continue;
+			}
+
+			// WordPress devuelve una lista de valores por clave; el doble de pruebas guarda el
+			// valor tal cual, así que se aceptan las dos formas.
+			$valor = is_array( $valores ) && array_is_list( $valores ) ? ( $valores[0] ?? null ) : $valores;
+
+			if ( ! is_array( $valor ) || empty( $valor['channel'] ) ) {
+				continue;
+			}
+
+			$mapa[ (string) $valor['channel'] ] = $valor;
+		}
+
+		// Compatibilidad: el array único de las versiones anteriores se sigue leyendo.
+		$antiguo = get_post_meta( $post_id, self::SENT_META, true );
+
+		if ( is_array( $antiguo ) ) {
+			foreach ( $antiguo as $canal => $marca ) {
+				if ( ! isset( $mapa[ (string) $canal ] ) && is_array( $marca ) ) {
+					$mapa[ (string) $canal ] = $marca;
+				}
+			}
+		}
+
+		return $mapa;
 	}
 
 	/**
@@ -150,15 +181,18 @@ class Publisher {
 	 * @param string $remote_id  Identificador en la red (si lo devolvió).
 	 */
 	public static function mark_sent( int $post_id, string $channel_id, string $remote_id = '' ): void {
-		$mapa = self::sent_map( $post_id );
-
-		$mapa[ $channel_id ] = array(
-			'time'      => (string) current_time( 'mysql' ),
-			'post_id'   => $remote_id,
-			'permalink' => (string) get_permalink( $post_id ),
+		// Escritura de una sola fila, sin leer el resto: dos cuentas a la vez ya no se pisan
+		// (publisher#62).
+		update_post_meta(
+			$post_id,
+			self::SENT_META . '_' . md5( $channel_id ),
+			array(
+				'channel'   => $channel_id,
+				'time'      => (string) current_time( 'mysql' ),
+				'post_id'   => $remote_id,
+				'permalink' => (string) get_permalink( $post_id ),
+			)
 		);
-
-		update_post_meta( $post_id, self::SENT_META, $mapa );
 	}
 
 	/**

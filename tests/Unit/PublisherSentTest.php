@@ -33,6 +33,28 @@ final class PublisherSentTest extends TestCase {
 		$this->assertSame( 'https://example.com/?p=5', $enviadas['telegram-1']['permalink'] );
 	}
 
+	/**
+	 * Cada cuenta se apunta en su propia fila, no en un array compartido.
+	 *
+	 * Con un único array, dos envíos a la vez leían el mapa, cada uno añadía su cuenta y el
+	 * segundo escribía encima: la marca del primero se perdía y un reintento duplicaba
+	 * (auditoría 2026-12, publisher#62).
+	 */
+	public function test_cada_cuenta_tiene_su_propia_fila(): void {
+		Publisher::mark_sent( 5, 'telegram-1', 'a' );
+		Publisher::mark_sent( 5, 'facebook-1', 'b' );
+
+		$crudo = get_post_meta( 5 );
+
+		$this->assertArrayHasKey( '_convoca_publisher_sent_' . md5( 'telegram-1' ), $crudo );
+		$this->assertArrayHasKey( '_convoca_publisher_sent_' . md5( 'facebook-1' ), $crudo );
+
+		$mapa = Publisher::sent_map( 5 );
+
+		$this->assertSame( 'a', $mapa['telegram-1']['post_id'] );
+		$this->assertSame( 'b', $mapa['facebook-1']['post_id'] );
+	}
+
 	public function test_un_envio_normal_no_repite_la_cuenta_que_ya_salio(): void {
 		$canal     = new FakeChannel( 'telegram-1', 'telegram', 'Telegram' );
 		$publisher = new Publisher( array( 'telegram-1' => $canal ) );

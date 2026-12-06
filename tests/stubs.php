@@ -243,6 +243,11 @@ $GLOBALS['_cp_test_titles']   = [];
 
 function get_post_meta(int $post_id, string $key = '', bool $single = false): mixed
 {
+    if ('' === $key) {
+        // Como WordPress: sin clave devuelve TODA la meta, cada clave con su lista de valores.
+        return $GLOBALS['_cp_test_postmeta'][$post_id] ?? [];
+    }
+
     $valor = $GLOBALS['_cp_test_postmeta'][$post_id][$key] ?? '';
 
     return $single ? $valor : ('' === $valor ? [] : [$valor]);
