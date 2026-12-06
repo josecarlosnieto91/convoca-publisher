@@ -99,7 +99,7 @@ class Tiktok implements ChannelInterface {
 		if ( $http_code >= 200 && $http_code < 300 && isset( $resp_body['data']['publish_id'] ) ) {
 			return array(
 				'success' => true,
-				'post_id' => $resp_body['data']['publish_id'],
+				'post_id' => (string) $resp_body['data']['publish_id'],
 			);
 		}
 

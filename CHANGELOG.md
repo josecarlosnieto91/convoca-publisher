@@ -1,3 +1,27 @@
+## [1.24.22] — 2026-12-06
+
+### Corregido
+
+- **Las respuestas de las API se miran antes de indexarlas (#122).** Un cuerpo que no era JSON daba
+  aviso al leerlo, y `result.message_id` se devolvía como entero en un campo que la interfaz declara
+  como texto. Ahora se comprueba el cuerpo y el id sale normalizado en todos los canales (Telegram,
+  LinkedIn, Mastodon, TikTok, Twitter y Facebook): el contrato es uno y se cumple en un sitio.
+- **Un `details` de Google con otra forma no revienta (#110).** `(string)` de un array lanzaba «Array to
+  string conversion» al construir el mensaje de error. Un detalle de texto se aprovecha; uno anidado se
+  ignora.
+- **El envío manual de lo atrasado comprueba la capacidad del post (#53).** Pedía `manage_options` y
+  nada más. Funcionalmente era suficiente —un administrador puede editar cualquier entrada— pero la
+  puerta no era la misma que en `handle_share_now`, y un cambio futuro de roles habría abierto un
+  agujero por aquí. De paso, `wp_unslash` y `absint` explícitos.
+- **El aviso de «guardado» de la vista de canales queda documentado (#88).** Solo se lee como booleano,
+  así que no hay valor que sanear; el `phpcs:ignore` lleva ahora el motivo escrito.
+
+### Pruebas
+
+4 casos nuevos sobre respuestas de API: un `message_id` numérico sale como texto, un cuerpo no JSON
+dice que no (y por qué), un `details` de Google con un texto suelto se aprovecha, y con `reason` y
+`field` anidados no se convierte nada a texto. 623 pruebas, 1878 aserciones.
+
 ## [1.24.21] — 2026-12-06
 
 ### Corregido

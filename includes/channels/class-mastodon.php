@@ -121,7 +121,7 @@ class Mastodon implements ChannelInterface {
 		if ( $http_code >= 200 && $http_code < 300 && isset( $resp_body['id'] ) ) {
 			$exito = array(
 				'success' => true,
-				'post_id' => $resp_body['id'],
+				'post_id' => (string) $resp_body['id'],
 				'url'     => $resp_body['url'] ?? '',
 			);
 

@@ -329,7 +329,7 @@ class Googlemybusiness implements ChannelInterface {
 	 */
 	public static function api_error( ?array $cuerpo, int $http_code ): string {
 		$error   = is_array( $cuerpo['error'] ?? null ) ? $cuerpo['error'] : array();
-		$mensaje = (string) ( $error['message'] ?? '' );
+		$mensaje = is_scalar( $error['message'] ?? null ) ? (string) $error['message'] : '';
 		$detalle = array();
 
 		if ( ! empty( $error['status'] ) ) {
@@ -337,10 +337,20 @@ class Googlemybusiness implements ChannelInterface {
 		}
 
 		foreach ( (array) ( $error['details'] ?? array() ) as $item ) {
+			// `details` es una lista de objetos, pero la API puede mandar un texto o algo anidado:
+			// `(string)` de un array lanzaba «Array to string conversion» (publisher#110).
+			if ( ! is_array( $item ) ) {
+				if ( is_scalar( $item ) ) {
+					$detalle[] = (string) $item;
+				}
+
+				continue;
+			}
+
 			$partes = array_filter(
 				array(
-					(string) ( $item['reason'] ?? '' ),
-					(string) ( $item['field'] ?? '' ),
+					is_scalar( $item['reason'] ?? null ) ? (string) $item['reason'] : '',
+					is_scalar( $item['field'] ?? null ) ? (string) $item['field'] : '',
 				)
 			);
 

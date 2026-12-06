@@ -208,8 +208,10 @@ final class Vista_Canales {
 		$template_key = 'convoca_publisher_' . $network_id . '_template';
 		$settings     = $account ? $account->get_settings() : array();
 		$status       = $account ? self::channel_status( $account ) : array();
-		$guardado     = isset( $_GET['guardado'] );
-		$new_account  = ! $account;
+		// Solo se usa como booleano: no se lee el valor, así que no hay nada que sanear (publisher#88).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo indica «se ha guardado» para el aviso; no ejecuta nada.
+		$guardado    = isset( $_GET['guardado'] );
+		$new_account = ! $account;
 
 		$nombre = $account
 			? $account->get_name()

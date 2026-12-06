@@ -124,18 +124,32 @@ class Telegram implements ChannelInterface {
 			);
 		}
 
-		$resp_body = json_decode( wp_remote_retrieve_body( $response ), true );
+		// El cuerpo puede no ser JSON y `result` puede no venir: indexarlo a ciegas daba un warning y
+		// devolvía un entero en un campo que la interfaz declara como texto (publisher#122).
+		$resp_body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
 
-		if ( $resp_body['ok'] ?? false ) {
+		if ( ! is_array( $resp_body ) ) {
+			$resp_body = array();
+		}
+
+		if ( ! empty( $resp_body['ok'] ) && isset( $resp_body['result'] ) && is_array( $resp_body['result'] ) ) {
 			return array(
 				'success' => true,
-				'post_id' => $resp_body['result']['message_id'],
+				// `message_id` es un número en la API y el contrato pide texto: se convierte aquí y no
+				// en cada sitio que lo lea.
+				'post_id' => (string) ( $resp_body['result']['message_id'] ?? '' ),
 			);
+		}
+
+		$descripcion = $resp_body['description'] ?? '';
+
+		if ( ! is_scalar( $descripcion ) || '' === (string) $descripcion ) {
+			$descripcion = __( 'Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 		}
 
 		return array(
 			'success' => false,
-			'error'   => \ConvocaPublisher\Secrets::redact( (string) ( $resp_body['description'] ?? __( 'Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) ) ),
+			'error'   => \ConvocaPublisher\Secrets::redact( (string) $descripcion ),
 		);
 	}
 

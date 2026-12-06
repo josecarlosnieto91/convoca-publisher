@@ -127,7 +127,8 @@ class Facebook implements ChannelInterface {
 
 		return array(
 			'success'  => true,
-			'post_id'  => $body['id'],
+			// El contrato de la interfaz pide texto: la API devuelve un id que puede ser numérico (publisher#122).
+			'post_id'  => (string) ( is_array( $body ) ? ( $body['id'] ?? '' ) : '' ),
 			'networks' => $redes,
 			'notice'   => $aviso,
 		);

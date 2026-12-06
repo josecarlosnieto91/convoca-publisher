@@ -1194,8 +1194,15 @@ class Admin {
 
 		check_admin_referer( 'convoca_publisher_queue_send_stuck' );
 
+		// Se comprueba la capacidad del post concreto, como en `handle_share_now`: `manage_options`
+		// ya implica poder editarlo, pero que la puerta sea la misma evita que un cambio futuro en
+		// los roles abra un agujero por aquí (publisher#53).
 		$todos   = ! empty( $_POST['convoca_publisher_todos'] );
-		$post_id = isset( $_POST['convoca_publisher_post'] ) ? (int) $_POST['convoca_publisher_post'] : 0;
+		$post_id = isset( $_POST['convoca_publisher_post'] ) ? absint( wp_unslash( $_POST['convoca_publisher_post'] ) ) : 0;
+
+		if ( $post_id > 0 && ! current_user_can( 'edit_post', $post_id ) ) {
+			wp_die( esc_html__( 'No tienes permisos.', 'convoca-publisher' ) );
+		}
 
 		self::terminar( Manejador_Cola::forzar_atrasados( $todos, $post_id ) );
 	}

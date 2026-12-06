@@ -97,7 +97,7 @@ class Twitter implements ChannelInterface {
 		if ( $http_code >= 200 && $http_code < 300 && isset( $resp_body['data']['id'] ) ) {
 			$exito = array(
 				'success' => true,
-				'post_id' => $resp_body['data']['id'],
+				'post_id' => (string) $resp_body['data']['id'],
 			);
 
 			if ( '' !== $aviso ) {
