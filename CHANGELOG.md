@@ -1,3 +1,13 @@
+## [1.24.19] — 2026-12-06
+
+### Corregido
+
+- **La limpieza de duplicados solo corre si el índice no existe (#84).** Era un `DELETE` a ciegas
+  en cada migración: con el índice único puesto no puede haber duplicados, así que se borraba por
+  nada. Ahora se comprueba `SHOW INDEX` antes.
+- **Por tandas y con rastro.** `LIMIT 500` por vuelta, tope de 200 tandas, y las filas retiradas
+  quedan en el log del sitio.
+
 ## [1.24.18] — 2026-12-06
 
 ### Corregido

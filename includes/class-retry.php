@@ -88,16 +88,56 @@ class Retry {
 		// dbDelta no puede aplicar la restricción (issue #33). Se conserva la fila más antigua.
 		$existe = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
 		if ( $existe === $table ) {
-			$wpdb->query(
-				"DELETE a FROM {$table} a INNER JOIN {$table} b
-				ON a.post_id = b.post_id AND a.channel = b.channel AND a.status = b.status AND a.id > b.id"
-			);
+			self::quitar_duplicados( $table );
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( self::schema() );
 
 		update_option( self::TABLE_VERSION_OPTION, self::TABLE_VERSION, false );
+	}
+
+	/**
+	 * Borra los duplicados históricos que impiden crear el índice único.
+	 *
+	 * Solo corre si el índice NO existe: con el índice puesto no puede haber duplicados, así que
+	 * un `DELETE` a ciegas era un borrado destructivo gratuito (publisher#84). Va por tandas para
+	 * no bloquear la tabla y deja dicho cuántas filas se llevó.
+	 *
+	 * @param string $table Tabla de reintentos.
+	 * @return void
+	 */
+	protected static function quitar_duplicados( string $table ): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$indice = $wpdb->get_var(
+			$wpdb->prepare( 'SHOW INDEX FROM ' . $table . ' WHERE Key_name = %s', 'uniq_post_channel_status' ) // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- el nombre de tabla es propio.
+		);
+
+		if ( null !== $indice ) {
+			return;
+		}
+
+		$borradas = 0;
+		$tandas   = 0;
+
+		do {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nombre de tabla propio.
+			$tanda = (int) $wpdb->query(
+				"DELETE a FROM {$table} a INNER JOIN {$table} b
+				ON a.post_id = b.post_id AND a.channel = b.channel AND a.status = b.status AND a.id > b.id
+				LIMIT 500"
+			);
+
+			$borradas += $tanda;
+			++$tandas;
+		} while ( $tanda > 0 && $tandas < 200 ); // Tope: 100.000 filas. Un bucle sin límite aquí bloquea la migración.
+
+		if ( $borradas > 0 ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- queda en el log del sitio como rastro de la migración.
+			error_log( sprintf( 'Convoca Publisher: %d duplicados retirados de %s antes de crear el índice único.', $borradas, $table ) );
+		}
 	}
 
 	/**

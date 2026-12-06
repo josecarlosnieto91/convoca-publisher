@@ -472,4 +472,29 @@ class RetryAndModerationTest extends TestCase
 
         \ConvocaPublisher\Admin::handle_retry_log();
     }
+
+    /**
+     * Con el índice único ya puesto no se borra nada: era un DELETE destructivo gratuito
+     * (publisher#84).
+     */
+    public function test_con_el_indice_puesto_no_se_borran_duplicados(): void
+    {
+        $GLOBALS['_cp_test_db'] = ['queries' => [], 'results' => [], 'inserts' => []];
+        // El doble devuelve este valor tanto para SHOW TABLES como para SHOW INDEX: cualquier
+        // valor no nulo significa «el índice ya está».
+        $GLOBALS['_cp_test_db']['var'] = 'uniq_post_channel_status';
+
+        RetryDePrueba::limpiar( 'wp_convoca_publisher_retry_queue' );
+
+        $this->assertCount( 0, $GLOBALS['_cp_test_db']['queries'], 'sin índice no se ejecuta ningún DELETE' );
+    }
+}
+
+/**
+ * Expone `quitar_duplicados()` para poder ejercitarlo.
+ */
+final class RetryDePrueba extends \ConvocaPublisher\Retry {
+    public static function limpiar( string $tabla ): void {
+        self::quitar_duplicados( $tabla );
+    }
 }
