@@ -287,6 +287,11 @@ final class Vista_Canales {
 						<?php
 						$type  = 'password' === $field['type'] ? 'password' : 'text';
 						$value = (string) ( $settings[ $key ] ?? '' );
+						// Un token no se pinta en el HTML: quedaba en la caché del navegador, en una
+						// extensión o en una captura. El campo sale vacío y, si ya hay valor, se
+						// avisa de que se conserva al guardar sin escribirlo (publisher#41 y #77).
+						$secreto = 'password' === $type;
+						$pista   = $secreto && '' !== $value ? __( 'Guardado. Déjalo en blanco para no cambiarlo.', 'convoca-publisher' ) : '';
 						?>
 						<div class="cp-field">
 							<label for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $field['title'] ); ?></label>
@@ -295,8 +300,11 @@ final class Vista_Canales {
 								type="<?php echo esc_attr( $type ); ?>"
 								id="<?php echo esc_attr( $key ); ?>"
 								name="<?php echo esc_attr( $key ); ?>"
-								value="<?php echo esc_attr( $value ); ?>"
+								value="<?php echo esc_attr( $secreto ? '' : $value ); ?>"
 								class="cp-input regular-text"
+								<?php if ( '' !== $pista ) : ?>
+									placeholder="<?php echo esc_attr( $pista ); ?>"
+								<?php endif; ?>
 							/>
 
 							<?php if ( 'password' === $type ) : ?>

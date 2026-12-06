@@ -934,15 +934,16 @@ class Admin {
 			wp_die( esc_html__( 'Esa red no existe.', 'convoca-publisher' ) );
 		}
 
-		$settings = array();
+		$settings   = array();
+		$campos     = $networks[ $network_id ]->get_settings_fields();
+		$anteriores = array();
 
-		foreach ( array_keys( $networks[ $network_id ]->get_settings_fields() ) as $option ) {
-			if ( str_ends_with( $option, '_template' ) || ! isset( $_POST[ $option ] ) ) {
-				continue;
-			}
-
-			$settings[ $option ] = sanitize_text_field( wp_unslash( (string) $_POST[ $option ] ) );
+		if ( '' !== $account_id && Profile_Store::find( $account_id ) ) {
+			$perfil_anterior = Profile_Store::find( $account_id );
+			$anteriores      = (array) ( $perfil_anterior['settings'] ?? array() );
 		}
+
+		$settings = self::ajustes_del_formulario( $campos, (array) wp_unslash( $_POST ), $anteriores );
 
 		if ( '' !== $account_id && Profile_Store::find( $account_id ) ) {
 			Profile_Store::update(
@@ -976,6 +977,37 @@ class Admin {
 			)
 		);
 		exit;
+	}
+
+	/**
+	 * Ajustes de una cuenta a partir del formulario.
+	 *
+	 * Un campo secreto vacío significa «no lo cambio»: el token no se pinta en el formulario, así
+	 * que guardar la pantalla no puede borrarlo (auditoría 2026-12, publisher#41 y #77).
+	 *
+	 * @param array<string, array<string, string>> $campos     Campos del canal.
+	 * @param array<string, mixed>                 $enviado    Datos del formulario.
+	 * @param array<string, mixed>                 $anteriores Ajustes guardados.
+	 * @return array<string, string>
+	 */
+	public static function ajustes_del_formulario( array $campos, array $enviado, array $anteriores = array() ): array {
+		$settings = array();
+
+		foreach ( array_keys( $campos ) as $option ) {
+			if ( str_ends_with( $option, '_template' ) || ! isset( $enviado[ $option ] ) ) {
+				continue;
+			}
+
+			$valor = sanitize_text_field( (string) $enviado[ $option ] );
+
+			if ( 'password' === $campos[ $option ]['type'] && '' === $valor && isset( $anteriores[ $option ] ) ) {
+				$valor = (string) $anteriores[ $option ];
+			}
+
+			$settings[ $option ] = $valor;
+		}
+
+		return $settings;
 	}
 
 	/**

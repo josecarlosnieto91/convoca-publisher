@@ -144,6 +144,55 @@ namespace ConvocaPublisher\Tests {
             return (string) ob_get_clean();
         }
 
+        /**
+         * Guardar la pantalla con el campo secreto vacío conserva el token.
+         *
+         * Es la otra mitad de #41/#77: si el valor no se pinta, el formulario llega vacío y no
+         * puede interpretarse como «bórralo».
+         */
+        public function testGuardarSinEscribirElSecretoConservaLoGuardado(): void
+        {
+            $campos = array(
+                'convoca_publisher_telegram_token' => array('title' => 'Token', 'type' => 'password', 'description' => ''),
+                'convoca_publisher_telegram_chat_id' => array('title' => 'Chat', 'type' => 'text', 'description' => ''),
+                'convoca_publisher_telegram_template' => array('title' => 'Plantilla', 'type' => 'text', 'description' => ''),
+            );
+
+            $anteriores = array(
+                'convoca_publisher_telegram_token'   => 'token-viejo',
+                'convoca_publisher_telegram_chat_id' => '-100123',
+            );
+
+            $enviado = array(
+                'convoca_publisher_telegram_token'    => '',
+                'convoca_publisher_telegram_chat_id'  => '-100999',
+                'convoca_publisher_telegram_template' => 'no debería guardarse aquí',
+            );
+
+            $ajustes = Admin::ajustes_del_formulario($campos, $enviado, $anteriores);
+
+            $this->assertSame('token-viejo', $ajustes['convoca_publisher_telegram_token'], 'vacío = no lo cambio');
+            $this->assertSame('-100999', $ajustes['convoca_publisher_telegram_chat_id'], 'lo demás sí se actualiza');
+            $this->assertArrayNotHasKey('convoca_publisher_telegram_template', $ajustes, 'la plantilla va por su campo');
+        }
+
+        /**
+         * El token guardado no se pinta en el HTML de la pantalla del canal.
+         *
+         * Auditoría 2026-12 (publisher#41 y #77): el valor descifrado salía en `value=""`, con lo
+         * que quedaba en la caché del navegador, en una extensión o en una captura.
+         */
+        public function testElTokenNoSePintaEnElHtml(): void
+        {
+            $cuenta = Profile_Store::create('telegram', 'Canal de pruebas', ['convoca_publisher_telegram_token' => 'TOKEN-SECRETO-123456'], '');
+            $GLOBALS['_cp_test_options']['convoca_publisher_telegram_token'] = 'TOKEN-SECRETO-123456';
+
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels', 'canal' => $cuenta['id']]);
+
+            $this->assertStringNotContainsString('TOKEN-SECRETO-123456', $html, 'el token no viaja al navegador');
+            $this->assertStringContainsString('Déjalo en blanco', $html, 'y se avisa de que se conserva');
+        }
+
         // ── Estado del canal ────────────────────────────────────────────────
 
         public function testUnCanalSinCredencialesSeVeComoFaltaToken(): void
