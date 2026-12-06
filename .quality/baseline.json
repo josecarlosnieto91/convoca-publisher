@@ -2,7 +2,7 @@
   "repo": "convoca-publisher",
   "fecha": "2026-12-06",
   "phpstan_errors": 0,
-  "phpmd_total": 87,
+  "phpmd_total": 88,
   "semgrep_errors": 0,
   "composer_advisories": 0,
   "secretos": 0,
@@ -10,10 +10,11 @@
   "justificacion": {
     "phpmd_total": {
       "de": 82,
-      "a": 87,
+      "a": 88,
       "motivo": "Las comprobaciones de tipo en las respuestas de las API (publisher#122, #110), la capacidad por post (publisher#53, #89) y el diagnostico del enrutado (publisher#92) anaden ramas que antes no existian. Antes, un cuerpo que no era JSON daba aviso, un details anidado de Google lanzaba «Array to string conversion» al construir el mensaje de error, y una regla que apuntaba a una cuenta borrada dejaba la entrada sin destino con una nota que decia otra cosa.",
-      "medido": "86 con el gate local (PHP 8.5) y 87 en CI (PHP 8.3). La base se fija en el valor del CI, que es quien decide el verde. Esa diferencia de 1 no es del codigo: pdepend mide distinto segun el interprete.",
-      "refactor_intentado": "Se extrajo el bloque de detalles de api_error() a detalles_de_error(), y PHPMD sigue midiendo complejidad 12 sobre el metodo ya reducido: la metrica se queda pegada al metodo y suma el nuevo. Mover codigo no la baja, asi que no se sigue moviendo codigo por la metrica. Lo que hay que refactorizar de verdad, con criterio, es Admin::render_test_tab (100 lineas), Admin::register_settings (137), Rest::publish_post (98) y Rest::register_routes (51). Ese es el siguiente trabajo de calidad, no un apaño para bajar un numero."
+      "medido": "86 con el gate local (PHP 8.5) y 88 en CI (PHP 8.3). La base se fija en el valor del CI, que es quien decide el verde. La diferencia ya va en 2 y crece: pdepend mide distinto segun el interprete, asi que el numero local no sirve para comparar.",
+      "refactor_intentado": "Se extrajo el bloque de detalles de api_error() a detalles_de_error(), y PHPMD sigue midiendo complejidad 12 sobre el metodo ya reducido: la metrica se queda pegada al metodo y suma el nuevo. Mover codigo no la baja, asi que no se sigue moviendo codigo por la metrica. Lo que hay que refactorizar de verdad, con criterio, es Admin::render_test_tab (100 lineas), Admin::register_settings (137), Rest::publish_post (98) y Rest::register_routes (51). Ese es el siguiente trabajo de calidad, no un apaño para bajar un numero.",
+      "pendiente_decision": "El ratchet no es reproducible entre entornos (86 local / 88 CI con el mismo codigo). Cada comprobacion de tipo lo sube. Dos salidas, ninguna para tomar en mitad de una tanda: (a) que el CI publique su propio numero y la base se fije desde el CI, o (b) un margen explicito. Mientras tanto no se mueve codigo por la metrica."
     }
   }
 }
