@@ -211,6 +211,17 @@ function get_post(int|\WP_Post $post = null, ?string $output = null, string $fil
 
     return $p;
 }
+/**
+ * Entero absoluto, como `absint()` de WordPress.
+ *
+ * @param mixed $valor Valor.
+ * @return int
+ */
+function absint(mixed $valor): int
+{
+    return abs((int) $valor);
+}
+
 function get_post_status(int|\WP_Post|null $post = null): string|false
 {
     $id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;

@@ -61,7 +61,7 @@ class AccionesPostTest extends TestCase {
 			$this->assertStringNotContainsString( "admin_action_convoca_publisher_{$accion}", $admin, "sin ruta GET para {$accion}" );
 		}
 
-		$this->assertStringContainsString( "isset( \$_POST['post'] )", $admin, 'el reintento lee de POST' );
+		$this->assertStringContainsString( "\$_POST['post'] ?? 0", $admin, 'el reintento lee de POST' );
 		$this->assertSame( 2, substr_count( $admin, "isset( \$_POST['id'] )" ), 'aprobar y rechazar leen de POST' );
 	}
 }

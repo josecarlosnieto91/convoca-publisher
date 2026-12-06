@@ -450,6 +450,30 @@ class Admin {
 		);
 	}
 
+	/**
+	 * Pinta la pantalla de una cuenta o del alta de una red, si el id lo pide.
+	 *
+	 * @param string                          $channel_id Id de cuenta o de red.
+	 * @param array<string, mixed>            $accounts   Cuentas (perfiles o canales).
+	 * @param array<string, Channels\ChannelInterface> $networks Redes.
+	 * @return bool Si ya se pintó algo (el llamador debe salir).
+	 */
+	private static function render_canal_si_toca( string $channel_id, array $accounts, array $networks ): bool { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+		if ( '' === $channel_id ) {
+			return false;
+		}
+
+		$objeto = $accounts[ $channel_id ] ?? $networks[ $channel_id ] ?? null;
+
+		if ( null === $objeto ) {
+			return false;
+		}
+
+		self::render_channel_screen( $objeto );
+
+		return true;
+	}
+
 	public static function render_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -461,18 +485,8 @@ class Admin {
 
 		// La pantalla de una cuenta manda sobre las pestañas. Si el id es de una red que
 		// todavía no tiene cuenta, es el alta de una cuenta nueva de esa red.
-		if ( '' !== $channel_id ) {
-			if ( isset( $accounts[ $channel_id ] ) ) {
-				self::render_channel_screen( $accounts[ $channel_id ] );
-
-				return;
-			}
-
-			if ( isset( $networks[ $channel_id ] ) ) {
-				self::render_channel_screen( $networks[ $channel_id ] );
-
-				return;
-			}
+		if ( self::render_canal_si_toca( $channel_id, $accounts, $networks ) ) {
+			return;
 		}
 
 		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'channels';
@@ -541,6 +555,69 @@ class Admin {
 	 * Pantalla de un canal: estado, campos, verificación, plantilla y su guía, todo
 	 * junto. Es el sitio único de un canal: no hay que ir a otra pestaña a buscar nada.
 	 */
+	/**
+	 * Lanza la prueba de publicación y pinta el resultado.
+	 *
+	 * Extraído de `render_test_tab()`: el método ya tenía complejidad de sobra y la comprobación de
+	 * permisos añadía otra rama (publisher#42).
+	 *
+	 * @param string $canal_de_pruebas Cuenta de pruebas, o vacío para simular.
+	 * @return void
+	 */
+	private static function imprimir_prueba( string $canal_de_pruebas ): void {
+		// El nonce prueba la intención, no el permiso: sin esto, cualquier usuario con la
+		// pantalla abierta podía lanzar una publicación real.
+		if ( ! current_user_can( 'publish_posts' ) ) {
+			wp_die( esc_html__( 'No tienes permisos para publicar.', 'convoca-publisher' ) );
+		}
+
+		$post_id = isset( $_POST['convoca_publisher_test_post_id'] ) ? (int) $_POST['convoca_publisher_test_post_id'] : 0;
+
+		if ( $post_id <= 0 ) {
+			return;
+		}
+
+		echo '<h3>' . esc_html__( 'Resultado:', 'convoca-publisher' ) . '</h3>';
+
+		$publisher = Publisher::instance();
+
+		if ( ! $publisher ) {
+			return;
+		}
+
+		// Con canal de pruebas se manda SOLO ahí: probar no puede publicar en las redes reales.
+		$results = '' !== $canal_de_pruebas
+			? array( $canal_de_pruebas => $publisher->publish_test( $post_id, $canal_de_pruebas ) )
+			: $publisher->preview_post( $post_id );
+
+		foreach ( $results as $channel_id => $result ) {
+			self::imprimir_resultado_canal( (string) $channel_id, (array) $result );
+		}
+	}
+
+	/**
+	 * Una línea del resultado de la prueba.
+	 *
+	 * @param string               $channel_id Canal.
+	 * @param array<string, mixed> $result     Resultado.
+	 * @return void
+	 */
+	private static function imprimir_resultado_canal( string $channel_id, array $result ): void {
+		$icon = ! empty( $result['success'] ) ? '✅' : '❌';
+
+		echo '<p>' . esc_html( $icon ) . ' <strong>' . esc_html( $channel_id ) . '</strong>: ';
+
+		if ( ! empty( $result['dry_run'] ) ) {
+			echo esc_html( (string) ( $result['message'] ?? __( 'Simulación: no se publica.', 'convoca-publisher' ) ) );
+		} elseif ( ! empty( $result['success'] ) ) {
+			echo esc_html__( 'Publicado! ID: ', 'convoca-publisher' ) . esc_html( (string) ( $result['post_id'] ?? '' ) );
+		} else {
+			echo esc_html( (string) ( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) ) );
+		}
+
+		echo '</p>';
+	}
+
 	private static function render_channel_screen( \ConvocaPublisher\Channels\ChannelInterface $channel ): void {
 		Vista_Canales::render_channel_screen( $channel );
 	}
@@ -708,36 +785,7 @@ class Admin {
 
 			<?php
 			if ( isset( $_POST['convoca_publisher_do_test'] ) && check_admin_referer( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ) ) {
-				// El nonce prueba la intención, no el permiso: sin esto, cualquier usuario con la
-				// pantalla abierta podía lanzar una publicación real (publisher#42).
-				if ( ! current_user_can( 'publish_posts' ) ) {
-					wp_die( esc_html__( 'No tienes permisos para publicar.', 'convoca-publisher' ) );
-				}
-
-				$post_id = isset( $_POST['convoca_publisher_test_post_id'] ) ? intval( $_POST['convoca_publisher_test_post_id'] ) : 0;
-				if ( $post_id > 0 ) {
-					echo '<h3>' . esc_html__( 'Resultado:', 'convoca-publisher' ) . '</h3>';
-					$publisher = Publisher::instance();
-					if ( $publisher ) {
-						// Con canal de pruebas se manda SOLO ahí: probar no puede publicar en
-						// las redes reales sin querer.
-						$results = '' !== $canal_de_pruebas
-							? array( $canal_de_pruebas => $publisher->publish_test( $post_id, $canal_de_pruebas ) )
-							: $publisher->preview_post( $post_id );
-						foreach ( $results as $channel_id => $result ) {
-							$icon = $result['success'] ? '✅' : '❌';
-							echo '<p>' . esc_html( $icon ) . ' <strong>' . esc_html( $channel_id ) . '</strong>: ';
-							if ( ! empty( $result['dry_run'] ) ) {
-								echo esc_html( (string) ( $result['message'] ?? __( 'Simulación: no se publica.', 'convoca-publisher' ) ) );
-							} elseif ( $result['success'] ) {
-								echo esc_html__( 'Publicado! ID: ', 'convoca-publisher' ) . esc_html( $result['post_id'] ?? '' );
-							} else {
-								echo esc_html( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) );
-							}
-							echo '</p>';
-						}
-					}
-				}
+				self::imprimir_prueba( $canal_de_pruebas );
 			}
 			?>
 		</div>
@@ -752,34 +800,78 @@ class Admin {
 	}
 
 	/**
-	 * Reintentar un envío que falló, desde el historial.
+	 * Un reenvío solo vale con permiso, con una cuenta del plugin y con la entrada publicada.
+	 *
+	 * Vive aparte para que `handle_retry_log()` no acumule ramas (publisher#44).
+	 *
+	 * @param int    $post_id Entrada.
+	 * @param string $canal   Cuenta.
+	 * @return void
 	 */
-	public static function handle_retry_log(): void {
-		$post_id = isset( $_POST['post'] ) ? (int) $_POST['post'] : 0;
-		$canal   = isset( $_POST['channel'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['channel'] ) ) : '';
-
+	private static function validar_reenvio( int $post_id, string $canal ): void {
 		if ( $post_id <= 0 || '' === $canal || ! current_user_can( 'edit_post', $post_id ) ) {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-publisher' ) );
 		}
 
 		// El canal tiene que ser una cuenta de ESTE plugin: con un id cualquiera se llegaba a
-		// `publish_to_accounts()` con una clave inventada (publisher#44).
+		// `publish_to_accounts()` con una clave inventada.
 		$canales = array_map( 'strval', array_keys( Plugin::accounts() ) );
 		if ( ! in_array( $canal, $canales, true ) ) {
 			wp_die( esc_html__( 'Ese canal no existe.', 'convoca-publisher' ) );
 		}
 
-		// Y la entrada tiene que estar publicada: reintentar sobre un borrador no tiene sentido y
-		// publicaba un enlace que no existe (publisher#44).
+		// Y la entrada tiene que estar publicada: reintentar sobre un borrador publicaba un
+		// enlace que no existe.
 		if ( 'publish' !== get_post_status( $post_id ) ) {
 			wp_die( esc_html__( 'La entrada no está publicada.', 'convoca-publisher' ) );
 		}
+	}
+
+	/**
+	 * Reintentar un envío que falló, desde el historial.
+	 */
+	public static function handle_retry_log(): void {
+		$post_id = absint( $_POST['post'] ?? 0 );
+		$canal   = sanitize_text_field( wp_unslash( (string) ( $_POST['channel'] ?? '' ) ) );
+
+		self::validar_reenvio( $post_id, $canal );
 
 		check_admin_referer( 'convoca_publisher_retry_log_' . $post_id . '_' . $canal );
 
+		self::avisar_reenvio( $canal, self::reenviar( $post_id, $canal ) );
+
+		wp_safe_redirect( admin_url( 'admin.php?page=convoca-publisher-log' ) );
+		exit;
+	}
+
+	/**
+	 * Reenvía a la cuenta y dice si salió.
+	 *
+	 * @param int    $post_id Entrada.
+	 * @param string $canal   Cuenta.
+	 * @return bool
+	 */
+	private static function reenviar( int $post_id, string $canal ): bool {
 		$publicador = Publisher::instance();
-		$resultado  = $publicador ? $publicador->publish_to_accounts( $post_id, array( $canal ), true, true ) : array();
-		$salio      = ! empty( $resultado[ $canal ]['success'] );
+
+		if ( ! $publicador ) {
+			return false;
+		}
+
+		$resultado = (array) $publicador->publish_to_accounts( $post_id, array( $canal ), true, true );
+
+		return ! empty( $resultado[ $canal ]['success'] );
+	}
+
+	/**
+	 * Deja el aviso del reenvío y resuelve el nombre visible de la cuenta.
+	 *
+	 * @param string $canal Cuenta.
+	 * @param bool   $salio Si salió bien.
+	 * @return void
+	 */
+	private static function avisar_reenvio( string $canal, bool $salio ): void {
+		$nombre = $canal;
 
 		foreach ( Plugin::accounts() as $id => $cuenta ) {
 			if ( (string) $id === $canal ) {
@@ -792,13 +884,11 @@ class Admin {
 			'convoca_publisher_queue_notice_' . get_current_user_id(),
 			$salio
 				/* translators: %s: nombre de la cuenta. */
-				? sprintf( __( 'Reenviado a %s.', 'convoca-publisher' ), $nombre ?? $canal )
+				? sprintf( __( 'Reenviado a %s.', 'convoca-publisher' ), $nombre )
 				/* translators: %s: nombre de la cuenta. */
-				: sprintf( __( 'No se pudo reenviar a %s. El motivo está en el historial.', 'convoca-publisher' ), $nombre ?? $canal ),
+				: sprintf( __( 'No se pudo reenviar a %s. El motivo está en el historial.', 'convoca-publisher' ), $nombre ),
 			30
 		);
-		wp_safe_redirect( admin_url( 'admin.php?page=convoca-publisher-log' ) );
-		exit;
 	}
 
 	public static function render_about_page(): void {
@@ -960,18 +1050,20 @@ class Admin {
 			wp_die( esc_html__( 'Esa red no existe.', 'convoca-publisher' ) );
 		}
 
-		$settings   = array();
 		$campos     = $networks[ $network_id ]->get_settings_fields();
 		$anteriores = array();
 
-		if ( '' !== $account_id && Profile_Store::find( $account_id ) ) {
-			$perfil_anterior = Profile_Store::find( $account_id );
-			$anteriores      = (array) ( $perfil_anterior['settings'] ?? array() );
+		// Una búsqueda, no dos: la misma condición se evaluaba antes y después del formulario y
+		// duplicaba las ramas del método.
+		$existe = '' !== $account_id ? Profile_Store::find( $account_id ) : null;
+
+		if ( $existe ) {
+			$anteriores = (array) ( $existe['settings'] ?? array() );
 		}
 
 		$settings = self::ajustes_del_formulario( $campos, (array) wp_unslash( $_POST ), $anteriores );
 
-		if ( '' !== $account_id && Profile_Store::find( $account_id ) ) {
+		if ( $existe ) {
 			Profile_Store::update(
 				$account_id,
 				array(
