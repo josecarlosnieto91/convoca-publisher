@@ -502,11 +502,61 @@ class Retry {
 	}
 
 	/**
+	 * Reclama una fila de la cola para este proceso.
+	 *
+	 * Primero el paso normal (`pending` → `processing`); si no entra y la fila quedó atrás
+	 * (proceso muerto a mitad), se reclama también como `processing`. El WHERE por estado es
+	 * atómico: de dos procesos, solo uno pasa (publisher#78 y #79).
+	 *
+	 * @param string $table           Tabla de reintentos.
+	 * @param object{id: int|string, last_attempt: string|null} $item Fila del SELECT.
+	 * @param string $limite_huerfano Marca por debajo de la cual la fila es huérfana.
+	 * @return bool
+	 */
+	private static function reclamar( string $table, object $item, string $limite_huerfano ): bool {
+		global $wpdb;
+
+		$cambio = array(
+			'status'       => self::STATUS_PROCESSING,
+			'last_attempt' => current_time( 'mysql' ),
+		);
+
+		$claimed = $wpdb->update(
+			$table,
+			$cambio,
+			array(
+				'id'     => $item->id,
+				'status' => self::STATUS_PENDING,
+			)
+		);
+
+		if ( 0 === (int) $claimed && (string) $item->last_attempt < $limite_huerfano ) {
+			$claimed = $wpdb->update(
+				$table,
+				$cambio,
+				array(
+					'id'     => $item->id,
+					'status' => self::STATUS_PROCESSING,
+				)
+			);
+		}
+
+		return false !== $claimed && 0 !== (int) $claimed;
+	}
+
+	/**
 	 * Procesar reintentos debidos (next_attempt <= now).
 	 */
 	public static function process_queue(): void {
 		global $wpdb;
 		$table = $wpdb->prefix . self::TABLE;
+
+		// Mismo reloj que `last_attempt` (`current_time('mysql')`), no `gmdate`: con un desfase
+		// horario, «más de 2 h» podía ser cierto a los 10 minutos o no serlo nunca.
+		$limite_huerfano = gmdate(
+			'Y-m-d H:i:s',
+			time() + (int) ( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) - 2 * HOUR_IN_SECONDS
+		);
 
 		$items = $wpdb->get_results(
 			$wpdb->prepare(
@@ -516,7 +566,7 @@ class Retry {
                  ORDER BY next_attempt ASC LIMIT 20",
 				self::STATUS_PENDING,
 				self::STATUS_PROCESSING,
-				gmdate( 'Y-m-d H:i:s', time() - 2 * HOUR_IN_SECONDS ), // recuperar claims huérfanos (>2h)
+				$limite_huerfano,
 				current_time( 'mysql' )
 			)
 		);
@@ -528,20 +578,17 @@ class Retry {
 		foreach ( $items as $item ) {
 			// Claim atómico: transicionar pending -> processing solo si nadie
 			// más lo reclamó (evita doble publicación si dos crons se solapan).
-			$claimed = $wpdb->update(
-				$table,
-				array(
-					'status'       => self::STATUS_PROCESSING,
-					'last_attempt' => current_time( 'mysql' ),
-				),
-				array(
-					'id'     => $item->id,
-					'status' => self::STATUS_PENDING,
-				)
-			);
-
-			if ( $claimed === false || $claimed === 0 ) {
+			if ( ! self::reclamar( $table, $item, $limite_huerfano ) ) {
 				// Otro proceso ya lo reclamó (o cambió de estado): saltar.
+				continue;
+			}
+
+			// Si la marca de enviada ya está puesta, la publicación salió antes de morir el
+			// proceso: la fila se descarta y no se vuelve a publicar.
+			$marcas = Publisher::sent_map( (int) $item->post_id );
+
+			if ( isset( $marcas[ (string) $item->channel ] ) ) {
+				$wpdb->delete( $table, array( 'id' => $item->id ) );
 				continue;
 			}
 

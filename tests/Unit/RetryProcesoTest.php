@@ -25,6 +25,9 @@ final class RetryProcesoTest extends TestCase
         $GLOBALS['_cp_test_options'] = [];
         $GLOBALS['_cp_test_filters'] = [];
         $GLOBALS['_cp_test_http_queue'] = [];
+        // Sin esto, la marca de enviada de una prueba se cuela en la siguiente y la cola no
+        // publica (publisher#62).
+        $GLOBALS['_cp_test_postmeta'] = [];
         $GLOBALS['_cp_test_titles'] = [10 => 'Fiesta del socio'];
         $GLOBALS['_cp_test_status'] = [10 => 'publish'];
         $GLOBALS['_cp_test_missing'] = [];
@@ -131,6 +134,42 @@ final class RetryProcesoTest extends TestCase
         Retry::process_queue();
 
         $this->assertCount(0, $canal->sent, 'una fila reclamada por otro no se publica');
+    }
+
+    /**
+     * Una fila `processing` abandonada se recupera y se publica una vez.
+     *
+     * Antes se seleccionaba pero el claim exigía `pending` y devolvía 0: quedaba colgada para
+     * siempre (publisher#79).
+     */
+    public function test_una_fila_huerfana_se_recupera(): void
+    {
+        $canal = $this->canal();
+        $GLOBALS['_cp_test_db']['results'] = [
+            $this->entrada(['status' => Retry::STATUS_PROCESSING, 'last_attempt' => '2026-01-01 00:00:00']),
+        ];
+
+        Retry::process_queue();
+
+        $this->assertCount(1, $canal->sent, 'el envío colgado se retoma');
+    }
+
+    /**
+     * Si la marca de enviada ya está puesta, la fila huérfana se descarta sin republicar.
+     *
+     * El proceso pudo morir después de publicar y antes de borrar la fila (publisher#78).
+     */
+    public function test_una_fila_huerfana_ya_enviada_no_se_republica(): void
+    {
+        $canal = $this->canal();
+        \ConvocaPublisher\Publisher::mark_sent(10, 'fb', 'ya-estaba');
+        $GLOBALS['_cp_test_db']['results'] = [
+            $this->entrada(['status' => Retry::STATUS_PROCESSING, 'last_attempt' => '2026-01-01 00:00:00']),
+        ];
+
+        Retry::process_queue();
+
+        $this->assertCount(0, $canal->sent, 'no se publica dos veces');
     }
 
     public function test_una_fila_reclamada_y_publicada_con_exito_se_borra(): void
