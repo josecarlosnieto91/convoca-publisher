@@ -85,8 +85,8 @@ class Scheduler {
 			$wpdb->prepare(
 				"SELECT post_id, meta_value FROM {$wpdb->postmeta}
                  WHERE meta_key = %s
-                 AND meta_value <= %d
-                 AND meta_value > 0",
+                 AND CAST(meta_value AS UNSIGNED) <= %d
+                 AND CAST(meta_value AS UNSIGNED) > 0",
 				Queue::SCHEDULE_META,
 				time()
 			)

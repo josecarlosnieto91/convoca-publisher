@@ -1,3 +1,16 @@
+## [1.24.18] — 2026-12-06
+
+### Corregido
+
+- **La copia JPEG de Google no se pisa ni se lee a medias (#101).** Dos publicaciones simultáneas
+  convertían el MISMO fichero: una podía leer el JPEG mientras la otra escribía. Ahora hay un
+  cerrojo por adjunto (`add_option()`, con caducidad a los 30 s) y, si otro está convirtiendo, se
+  espera un respiro y se usa la copia si ya existe.
+- **Tope antes de convertir (#101).** Más de 20 MB o más de 8.000 px de lado: no se convierte. Una
+  imagen así tumba el proceso y Google tampoco la admite.
+- **`meta_value` se compara como número (#82).** La columna es `LONGTEXT` y el `<=` la comparaba
+  como cadena: ahora `CAST(meta_value AS UNSIGNED)` en las dos condiciones del programado.
+
 ## [1.24.17] — 2026-12-06
 
 ### Corregido

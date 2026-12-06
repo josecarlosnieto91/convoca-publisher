@@ -442,9 +442,10 @@ class Googlemybusiness implements ChannelInterface {
 			return '';
 		}
 
-		$destino = (string) preg_replace( '/\.[^.]+$/', '', $origen ) . '-gmb.jpg';
+		$base    = (string) preg_replace( '/\.[^.]+$/', '', $origen );
+		$destino = $base . '-gmb.jpg';
 
-		if ( ! file_exists( $destino ) && ! self::generar_jpeg( $origen, $destino ) ) {
+		if ( ! file_exists( $destino ) && ! self::copiar_a_jpeg( $origen, $destino, $adjunto ) ) {
 			return '';
 		}
 
@@ -476,6 +477,54 @@ class Googlemybusiness implements ChannelInterface {
 	 * @param string $origen  Fichero de origen.
 	 * @param string $destino Fichero JPEG de destino.
 	 */
+	/**
+	 * Crea la copia JPEG del adjunto, con límites y cerrojo.
+	 *
+	 * Dos publicaciones simultáneas convertían el MISMO fichero y una leía el JPEG a medio
+	 * escribir (publisher#101). Y sin límites, una imagen de 40 MB y 12.000 px tumba el proceso.
+	 *
+	 * @param string $origen  Fichero de origen.
+	 * @param string $destino Fichero JPEG de destino.
+	 * @param int    $adjunto Id del adjunto (para el cerrojo).
+	 * @return bool
+	 */
+	private static function copiar_a_jpeg( string $origen, string $destino, int $adjunto ): bool {
+		if ( ! is_readable( $origen ) ) {
+			return false;
+		}
+
+		if ( (int) filesize( $origen ) > 20 * 1024 * 1024 ) {
+			return false;
+		}
+
+		$info = wp_getimagesize( $origen );
+
+		if ( is_array( $info ) && ( (int) $info[0] > 8000 || (int) $info[1] > 8000 ) ) {
+			return false;
+		}
+
+		$cerrojo = 'convoca_publisher_gmb_convirtiendo_' . $adjunto;
+		$tomar   = static fn(): bool => add_option( $cerrojo, time(), '', false );
+		$libre   = $tomar();
+
+		if ( ! $libre && (int) get_option( $cerrojo, 0 ) < time() - 30 ) {
+			// Cerrojo huérfano: murió el proceso que convertía.
+			delete_option( $cerrojo );
+			$libre = $tomar();
+		}
+
+		if ( ! $libre ) {
+			usleep( 200000 ); // Otro está convirtiendo: se le da un respiro.
+			return file_exists( $destino );
+		}
+
+		try {
+			return file_exists( $destino ) || self::generar_jpeg( $origen, $destino );
+		} finally {
+			delete_option( $cerrojo );
+		}
+	}
+
 	private static function generar_jpeg( string $origen, string $destino ): bool {
 		return self::jpeg_con_editor( $origen, $destino )
 			|| self::jpeg_con_imagick( $origen, $destino )

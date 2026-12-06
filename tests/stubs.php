@@ -284,6 +284,17 @@ function get_post_type(int $post_id = 0)
  * @param string $campo  Campo.
  * @return array
  */
+/**
+ * Dimensiones de una imagen, como `wp_getimagesize()`.
+ *
+ * @param string $fichero Ruta.
+ * @return array|false
+ */
+function wp_getimagesize(string $fichero)
+{
+    return @getimagesize($fichero);
+}
+
 function wp_list_pluck(array $lista, string $campo): array
 {
     $salida = [];
