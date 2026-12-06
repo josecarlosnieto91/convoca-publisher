@@ -666,6 +666,27 @@ class Admin {
 	 * Huella de la configuración de un canal: sirve para saber si el resultado de una
 	 * verificación sigue siendo válido.
 	 */
+	/**
+	 * Guarda el mapa de estados de verificación sin pisar lo que escriba otro a la vez.
+	 *
+	 * @param array<string, array<string, mixed>> $estados Mapa.
+	 * @return void
+	 */
+	private static function guardar_estados_verificacion( array $estados ): void {
+		$clave = 'convoca_publisher_verify_status_lock';
+		$tomar = static fn(): bool => add_option( $clave, time(), '', false );
+
+		if ( ! $tomar() ) {
+			return;
+		}
+
+		try {
+			update_option( 'convoca_publisher_verify_status', $estados, false );
+		} finally {
+			delete_option( $clave );
+		}
+	}
+
 	public static function channel_fingerprint( \ConvocaPublisher\Channels\ChannelInterface $channel ): string {
 		return Vista_Canales::channel_fingerprint( $channel );
 	}
@@ -951,12 +972,16 @@ class Admin {
 		$estados                = (array) get_option( 'convoca_publisher_verify_status', array() );
 		$estados[ $channel_id ] = array(
 			'success'     => ! empty( $result['success'] ),
-			'message'     => (string) $result['message'],
+			// El mensaje lo escribe la red y puede traer el token en la URL de la petición
+			// (publisher#46).
+			'message'     => Crypto::redactar( (string) $result['message'] ),
 			'time'        => current_time( 'mysql' ),
 			'fingerprint' => self::channel_fingerprint( $channel ),
 		);
 
-		update_option( 'convoca_publisher_verify_status', $estados, false );
+		// Lectura-modificación-escritura de una opción: el cerrojo evita que dos
+		// verificaciones simultáneas se pisen el estado (publisher#48).
+		self::guardar_estados_verificacion( $estados );
 
 		set_transient( 'convoca_publisher_verify_result_' . get_current_user_id(), $result, 30 );
 		// `wp_get_referer()` devuelve `false` sin cabecera: `add_query_arg` sobre `false` generaba
@@ -989,7 +1014,7 @@ class Admin {
 
 		$result = Retry::approve( $id );
 		set_transient(
-			'convoca_publisher_review_notice',
+			'convoca_publisher_review_notice_' . get_current_user_id(),
 			array(
 				'success' => ! empty( $result['success'] ),
 				'message' => ! empty( $result['success'] ) ? __( 'Publicación aprobada y enviada.', 'convoca-publisher' ) : ( $result['error'] ?? __( 'No se pudo publicar.', 'convoca-publisher' ) ),
@@ -1013,7 +1038,7 @@ class Admin {
 
 		Retry::reject( $id );
 		set_transient(
-			'convoca_publisher_review_notice',
+			'convoca_publisher_review_notice_' . get_current_user_id(),
 			array(
 				'success' => true,
 				'message' => __( 'Publicación rechazada.', 'convoca-publisher' ),

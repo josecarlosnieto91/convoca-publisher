@@ -1,3 +1,16 @@
+## [1.24.17] — 2026-12-06
+
+### Corregido
+
+- **La clave de caché del token de Google ya no se deriva de los secretos (#102).** Era
+  `md5( refresh | client | location )`: un hash de las credenciales como identificador no hace falta
+  para distinguir dos cuentas y es material de diccionario. Ahora solo entra la ubicación.
+- **Los avisos de moderación son de quien los provoca (#45).** El transient era global: dos personas
+  moderando a la vez se pisaban el aviso y una leía el resultado de la acción de la otra.
+- **El estado de verificación se guarda redactado y con cerrojo (#46, #48).** El mensaje de la API
+  pasa por `Crypto::redactar()` y la escritura del mapa toma un cerrojo, para que dos verificaciones
+  simultáneas no se pisen.
+
 ## [1.24.16] — 2026-12-06
 
 ### Corregido

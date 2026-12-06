@@ -219,9 +219,11 @@ endif;
 		 */
 		$items = Retry::get_review_items();
 
-		$notice = get_transient( 'convoca_publisher_review_notice' );
+		// Por usuario: con un transient global, dos personas que moderan a la vez se pisaban el
+		// aviso y una leía el resultado de la acción de la otra (publisher#45).
+		$notice = get_transient( 'convoca_publisher_review_notice_' . get_current_user_id() );
 		if ( false !== $notice ) {
-			delete_transient( 'convoca_publisher_review_notice' );
+			delete_transient( 'convoca_publisher_review_notice_' . get_current_user_id() );
 			$class   = ! empty( $notice['success'] ) ? 'notice-success' : 'notice-error';
 			$icon    = ! empty( $notice['success'] ) ? '✅' : '❌';
 			$message = $notice['message'] ?? $notice['error'] ?? '';

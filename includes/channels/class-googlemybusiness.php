@@ -211,7 +211,9 @@ class Googlemybusiness implements ChannelInterface {
 			return $this->token_sin_renovacion( $guardado );
 		}
 
-		$clave = 'convoca_publisher_gmb_access_' . md5( $refresh . '|' . $client . '|' . $this->setting( 'convoca_publisher_gmb_location' ) );
+		// La clave del transient NO se deriva de los secretos: un md5 de un token es material de
+		// diccionario y, además, sobra para distinguir dos cuentas del mismo sitio (publisher#102).
+		$clave = 'convoca_publisher_gmb_access_' . md5( (string) $this->setting( 'convoca_publisher_gmb_location' ) );
 		$cache = get_transient( $clave );
 
 		if ( is_string( $cache ) && '' !== $cache ) {
