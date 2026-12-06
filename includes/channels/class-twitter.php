@@ -59,10 +59,16 @@ class Twitter implements ChannelInterface {
 
 		$body = array( 'text' => mb_substr( $tweet, 0, 280 ) );
 
+		$aviso = '';
+
 		if ( ! empty( $image_url ) ) {
 			$media_id = $this->upload_media( $image_url, $bearer );
-			if ( $media_id ) {
+			if ( '' !== $media_id ) {
 				$body['media'] = array( 'media_ids' => array( $media_id ) );
+			} else {
+				// Antes el fallo de la imagen era invisible y el tuit salía sin foto como si nada
+				// (auditoría 2026-12, publisher#113).
+				$aviso = __( 'El tuit salió sin imagen: no se pudo subir el adjunto.', 'convoca-publisher' );
 			}
 		}
 
@@ -89,10 +95,16 @@ class Twitter implements ChannelInterface {
 		$resp_body = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		if ( $http_code >= 200 && $http_code < 300 && isset( $resp_body['data']['id'] ) ) {
-			return array(
+			$exito = array(
 				'success' => true,
 				'post_id' => $resp_body['data']['id'],
 			);
+
+			if ( '' !== $aviso ) {
+				$exito['notice'] = $aviso;
+			}
+
+			return $exito;
 		}
 
 		$error = $resp_body['title'] ?? $resp_body['detail'] ?? __( 'X (Twitter) no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
@@ -102,10 +114,16 @@ class Twitter implements ChannelInterface {
 		);
 	}
 
-	private function upload_media( string $image_url, string $bearer ): ?string {
-		$image_data = wp_remote_get( $image_url, array( 'timeout' => 15 ) );
+	private function upload_media( string $image_url, string $bearer ): string {
+		// La imagen viene de un campo del editor: sin validar, la URL podía apuntar a la red
+		// interna (publisher#112, mismo caso que Mastodon).
+		if ( ! wp_http_validate_url( $image_url ) ) {
+			return '';
+		}
+
+		$image_data = wp_safe_remote_get( $image_url, array( 'timeout' => 15 ) );
 		if ( is_wp_error( $image_data ) || wp_remote_retrieve_response_code( $image_data ) !== 200 ) {
-			return null;
+			return '';
 		}
 
 		$boundary = wp_generate_password( 24, false );
@@ -115,8 +133,10 @@ class Twitter implements ChannelInterface {
 				. wp_remote_retrieve_body( $image_data ) . "\r\n"
 				. "--{$boundary}--";
 
+		// v2: la subida v1.1 exige OAuth 1.0a y un Bearer de aplicación no puede usarla
+		// (publisher#113). `/2/media/upload` acepta el token de usuario con `media.write`.
 		$response = wp_remote_post(
-			'https://upload.twitter.com/1.1/media/upload.json',
+			'https://api.twitter.com/2/media/upload',
 			array(
 				'headers' => array(
 					'Authorization' => "Bearer {$bearer}",
@@ -128,11 +148,12 @@ class Twitter implements ChannelInterface {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			return null;
+			return '';
 		}
 
 		$result = json_decode( wp_remote_retrieve_body( $response ), true );
-		return $result['media_id_string'] ?? null;
+
+		return (string) ( $result['data']['id'] ?? $result['media_id_string'] ?? '' );
 	}
 
 	public function get_settings_fields(): array {
@@ -140,7 +161,7 @@ class Twitter implements ChannelInterface {
 			'convoca_publisher_twitter_bearer_token' => array(
 				'title'       => __( 'Bearer Token (OAuth 2.0)', 'convoca-publisher' ),
 				'type'        => 'password',
-				'description' => __( 'Token OAuth 2.0 de la app de Twitter/X con permisos tweet.read y tweet.write.', 'convoca-publisher' ),
+				'description' => __( 'Token OAuth 2.0 **de usuario** (no de aplicación) con permisos tweet.read, tweet.write y media.write: publicar y subir imágenes con un token de aplicación no funciona.', 'convoca-publisher' ),
 			),
 			'convoca_publisher_twitter_template'     => array(
 				'title'       => __( 'Plantilla del tweet', 'convoca-publisher' ),

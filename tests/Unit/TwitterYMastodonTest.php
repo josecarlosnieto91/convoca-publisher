@@ -100,7 +100,7 @@ final class TwitterYMastodonTest extends TestCase
         $this->conBearer();
         $this->encolar([
             ['response' => ['code' => 200], 'body' => 'binario-de-la-imagen'], // GET de la imagen
-            ['response' => ['code' => 200], 'body' => '{"media_id_string":"media-7"}'], // subida
+            ['response' => ['code' => 200], 'body' => '{"data":{"id":"media-7"}}'], // subida
             ['response' => ['code' => 200], 'body' => '{"data":{"id":"t"}}'], // tweet
         ]);
 
@@ -108,7 +108,7 @@ final class TwitterYMastodonTest extends TestCase
 
         $this->assertTrue($resultado['success']);
         $urls = array_column($GLOBALS['_cp_test_http'], 'url');
-        $this->assertStringContainsString('upload.twitter.com', $urls[1], 'la imagen se sube antes');
+        $this->assertStringContainsString('api.twitter.com/2/media/upload', $urls[1], 'la imagen se sube antes, por v2 (publisher#113)');
         $cuerpo = json_decode($GLOBALS['_cp_test_http'][2]['args']['body'], true);
         $this->assertSame(['media-7'], $cuerpo['media']['media_ids'], 'el tweet lleva el media_id de la subida');
     }
@@ -126,6 +126,24 @@ final class TwitterYMastodonTest extends TestCase
         $this->assertTrue($resultado['success'], 'sin imagen también se publica');
         $cuerpo = json_decode($GLOBALS['_cp_test_http'][1]['args']['body'], true);
         $this->assertArrayNotHasKey('media', $cuerpo);
+        $this->assertArrayHasKey('notice', $resultado, 'y se avisa de que salió sin imagen (publisher#113)');
+    }
+
+    /**
+     * La imagen de un campo del editor no puede apuntar a la red interna.
+     */
+    public function test_twitter_no_descarga_imagenes_internas(): void
+    {
+        $this->conBearer();
+        $this->encolar([['response' => ['code' => 200], 'body' => '{"data":{"id":"t"}}']]);
+
+        $resultado = (new Twitter())->publish(10, 'Hola', 'https://example.com/?p=10', 'http://127.0.0.1:8080/privado.png');
+
+        $this->assertTrue($resultado['success']);
+
+        foreach (array_column($GLOBALS['_cp_test_http'], 'url') as $url) {
+            $this->assertStringNotContainsString('127.0.0.1', (string) $url, 'no se toca la red interna');
+        }
     }
 
     public function test_twitter_con_401_explica_el_fallo_de_la_red(): void
