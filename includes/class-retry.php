@@ -743,19 +743,19 @@ class Retry {
 	private static function log_rejection( int $post_id, string $channel ): void {
 		$post = get_post( $post_id );
 
-		$logs   = get_option( 'convoca_publisher_publish_log', array() );
-		$logs[] = array(
-			'post_id'  => $post_id,
-			'title'    => $post ? $post->post_title : '',
-			'channel'  => $channel,
-			'success'  => false,
-			'time'     => current_time( 'mysql' ),
-			'response' => __( 'Rechazado por moderación.', 'convoca-publisher' ),
+		// Por la puerta del historial, no escribiendo la opción a mano: aquí faltaba el cerrojo y el
+		// tope estaba escrito a ciegas en dos sitios. Un rechazo y un envío a la vez se pisaban y una
+		// de las dos entradas desaparecía (publisher#57).
+		Historial::anadir(
+			array(
+				'post_id'  => $post_id,
+				'title'    => $post ? $post->post_title : '',
+				'channel'  => $channel,
+				'success'  => false,
+				'time'     => current_time( 'mysql' ),
+				'response' => __( 'Rechazado por moderación.', 'convoca-publisher' ),
+			)
 		);
-		if ( count( $logs ) > 200 ) {
-			$logs = array_slice( $logs, -200 );
-		}
-		update_option( 'convoca_publisher_publish_log', $logs, false );
 	}
 
 	/**

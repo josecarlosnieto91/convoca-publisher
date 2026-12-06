@@ -25,6 +25,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Manejador_Cola {
 
 	/**
+	 * Cuántas entradas se recuperan como mucho en una petición.
+	 */
+	private const TOPE_POR_PETICION = 10;
+
+	/**
 	 * Quitar un envío de la cola.
 	 *
 	 * @param string $ref Referencia del envío («schedule:12» o «retry:5»).
@@ -96,6 +101,23 @@ final class Manejador_Cola {
 	}
 
 	/**
+	/**
+	 * Los IDs que se atienden en esta petición.
+	 *
+	 * Tope por petición: cada envío habla con una API externa con 30 s de espera, así que con
+	 * «todos» se podía encadenar dos centenares en una sola petición HTTP y no terminarla nunca
+	 * (publisher#52). Lo que queda se coge en la siguiente pasada.
+	 *
+	 * @param array<int, int|string> $ids IDs pedidos.
+	 * @return int[]
+	 */
+	public static function ids_de_una_pasada( array $ids ): array {
+		$limpios = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+
+		return array_slice( $limpios, 0, self::TOPE_POR_PETICION );
+	}
+
+	/**
 	 * Dar salida a mano a lo atrasado (una entrada o todas).
 	 *
 	 * @param bool $todos   Si se intentan todos los atrasados.
@@ -113,9 +135,10 @@ final class Manejador_Cola {
 			)
 			: array( $post_id );
 
+		$ids    = self::ids_de_una_pasada( $ids );
 		$hechos = 0;
 
-		foreach ( array_filter( $ids ) as $id ) {
+		foreach ( $ids as $id ) {
 			$publicador = Publisher::instance();
 
 			if ( ! $publicador ) {
@@ -144,13 +167,19 @@ final class Manejador_Cola {
 			}
 		}
 
+		$aviso = sprintf(
+			/* translators: %d: envíos que han salido */
+			_n( '%d envío recuperado.', '%d envíos recuperados.', $hechos, 'convoca-publisher' ),
+			$hechos
+		);
+
+		if ( $todos && count( $ids ) >= self::TOPE_POR_PETICION ) {
+			$aviso .= ' ' . __( 'Vuelve a pulsar para seguir con los siguientes.', 'convoca-publisher' );
+		}
+
 		return array(
 			'ok'    => $hechos > 0,
-			'aviso' => sprintf(
-				/* translators: %d: envíos que han salido */
-				_n( '%d envío recuperado.', '%d envíos recuperados.', $hechos, 'convoca-publisher' ),
-				$hechos
-			),
+			'aviso' => $aviso,
 		);
 	}
 

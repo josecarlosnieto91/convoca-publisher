@@ -87,12 +87,12 @@ final class Queue {
 	 *
 	 * @return array<int, array{kind: string, key: string, post_id: int, title: string, account: string, account_name: string, network: string, time: int}>
 	 */
-	public static function scheduled_entries( int $from, int $to ): array {
+	public static function scheduled_entries( int $from, int $to, ?int $limit = null ): array {
 		$posts = get_posts(
 			array(
 				'post_type'      => 'post',
 				'post_status'    => array( 'publish', 'future', 'draft', 'pending', 'private' ),
-				'posts_per_page' => self::LIMIT,
+				'posts_per_page' => null === $limit ? self::LIMIT : max( 1, $limit ),
 				'fields'         => 'ids',
 				'meta_query'     => array(
 					array(
@@ -143,8 +143,10 @@ final class Queue {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function overdue( int $limit = 20, ?int $now = null ): array {
-		$now  ??= time();
-		$tarde  = self::scheduled_entries( 0, max( 0, $now - MINUTE_IN_SECONDS ) );
+		$now ??= time();
+		// Una entrada puede tener varias cuentas (varias filas), así que se pide un margen; lo que no
+		// se hace es traer hasta el tope global para devolver veinte (publisher#90).
+		$tarde  = self::scheduled_entries( 0, max( 0, $now - MINUTE_IN_SECONDS ), max( 1, $limit ) * 5 );
 		$vistos = array();
 
 		foreach ( $tarde as $entrada ) {
@@ -173,21 +175,28 @@ final class Queue {
 	 *
 	 * @return int[]
 	 */
-	public static function needs_help(): array {
+	public static function needs_help( int $limit = 200 ): array {
 		$ids = get_posts(
 			array(
 				'post_type'      => 'post',
 				'post_status'    => 'publish',
-				'posts_per_page' => 50,
+				'posts_per_page' => max( 1, $limit ),
 				'fields'         => 'ids',
 			)
 		);
 
-		// Se comprueba aquí y no en la consulta: la marca es lo que decide, y así no depende
-		// de cómo la interprete la consulta que se monte en cada sitio.
+		$ids = array_map( 'intval', $ids );
+
+		// Se comprueba aquí y no en la consulta: la marca es lo que decide, y así no depende de cómo
+		// la interprete la consulta que se monte en cada sitio. Pero se precarga la meta de todos los
+		// IDs de una vez: antes era un `get_post_meta` por cada uno de los cincuenta (publisher#91).
+		if ( array() !== $ids ) {
+			update_meta_cache( 'post', $ids );
+		}
+
 		return array_values(
 			array_filter(
-				array_map( 'intval', $ids ),
+				$ids,
 				static fn( int $post_id ): bool => '' !== (string) get_post_meta( $post_id, self::HELP_META, true )
 			)
 		);

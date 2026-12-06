@@ -1,3 +1,25 @@
+## [1.24.23] — 2026-12-06
+
+### Corregido
+
+- **La cola no vuelve a pedir cien veces lo mismo (#91).** `needs_help()` precargaba la meta post a
+  post: cincuenta consultas para cincuenta entradas. Ahora se precarga en **una** (`update_meta_cache`)
+  y el límite es un parámetro, no un 50 escrito a mano.
+- **El límite de `overdue()` llega a la consulta (#90).** Traía hasta el tope global para devolver
+  veinte. Ahora pide veinte con un margen de cinco por entrada (una entrada puede tener varias cuentas).
+- **«Recuperar todos» no encadena doscientos envíos en una petición (#52).** Cada envío habla con una
+  API externa con 30 s de espera: dos centenares no terminan nunca. Tope de diez por pulsación, y el
+  aviso dice que vuelvas a pulsar. El corte salió a `ids_de_una_pasada()` para poder probarlo.
+- **El historial tiene un solo escritor (#57).** `Retry::log_rejection()` escribía la opción por su
+  cuenta, con el tope repetido a ciegas y **sin el cerrojo** que tiene `Historial::anadir()`. Un rechazo
+  y un envío a la vez se pisaban y una de las dos entradas desaparecía.
+
+### Pruebas
+
+8 casos nuevos. Uno de ellos **recorre los ficheros** para exigir que nadie escriba
+`convoca_publisher_publish_log` a mano: se comprobó que detecta la escritura (falló con un fichero de
+prueba que la tenía) y que pasa al quitarla. 631 pruebas, 1893 aserciones.
+
 ## [1.24.22] — 2026-12-06
 
 ### Corregido

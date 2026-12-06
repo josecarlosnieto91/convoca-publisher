@@ -379,6 +379,19 @@ $GLOBALS['_cp_test_categories'] = [];
 $GLOBALS['_cp_test_tags']       = [];
 $GLOBALS['_cp_test_titles']   = [];
 
+/**
+ * WordPress precarga la meta de una lista de posts en una sola consulta.
+ *
+ * En el arnés no hay caché que llenar, pero se anota la llamada: así una prueba puede exigir que
+ * la meta se precargue de una vez en lugar de ir post a post (publisher#91).
+ */
+function update_meta_cache(string $tipo, array $ids): bool
+{
+    $GLOBALS['_cp_test_meta_cache_calls'][] = ['tipo' => $tipo, 'ids' => array_map('intval', $ids)];
+
+    return true;
+}
+
 function get_post_meta(int $post_id, string $key = '', bool $single = false): mixed
 {
     if ('' === $key) {
@@ -410,6 +423,10 @@ function get_posts(array $args = []): array
     // meta_query pasa por buena y las pruebas miden cosas que en producción no saldrían.
     $ids  = array_map('intval', $GLOBALS['_cp_test_posts']);
     $meta = $GLOBALS['_cp_test_postmeta'];
+
+    // Se anotan los argumentos: así una prueba puede exigir que el límite llegue a la consulta y no
+    // se aplique después, recortando una lista que ya se trajo entera (publisher#90).
+    $GLOBALS['_cp_test_get_posts_args'][] = $args;
 
     $cumple = static function (int $id) use ($args, $meta): bool {
         if (isset($args['meta_key'])) {
