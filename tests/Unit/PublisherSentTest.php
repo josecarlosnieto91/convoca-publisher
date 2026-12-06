@@ -34,6 +34,27 @@ final class PublisherSentTest extends TestCase {
 	}
 
 	/**
+	 * Si el canal lanza una excepción tras enviar, se marca para revisar y no se reintenta solo.
+	 *
+	 * Antes el `try/finally` no tenía `catch`: no quedaba registro, la cuenta seguía como no
+	 * enviada y el siguiente pase volvía a publicar (auditoría 2026-12, publisher#61).
+	 */
+	public function test_una_excepcion_tras_enviar_queda_para_revisar(): void {
+		$canal     = new FakeChannel( 'telegram-1', 'telegram', 'Telegram', true, 'la red dijo que no', true );
+		$publisher = new Publisher( array( 'telegram-1' => $canal ) );
+
+		$resultado = $publisher->publish_post( 5 );
+
+		$this->assertFalse( $resultado['telegram-1']['success'] );
+		$this->assertTrue( $resultado['telegram-1']['ambiguous'] ?? false, 'el envío es ambiguo' );
+
+		$revisar = get_post_meta( 5, '_convoca_publisher_revisar_' . md5( 'telegram-1' ), true );
+		$this->assertNotSame( '', (string) $revisar, 'queda marcado para revisar' );
+
+		$this->assertSame( array(), Publisher::sent_map( 5 ), 'no se da por enviada' );
+	}
+
+	/**
 	 * Cada cuenta se apunta en su propia fila, no en un array compartido.
 	 *
 	 * Con un único array, dos envíos a la vez leían el mapa, cada uno añadía su cuenta y el

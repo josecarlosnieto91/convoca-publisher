@@ -293,7 +293,8 @@ class Publisher {
 		$results   = array();
 
 		// Validaciones previas a la publicación
-		$warnings = array();
+		$warnings  = array();
+		$ambiguous = array();
 		if ( empty( trim( $post->post_title ) ) ) {
 			$warnings[] = __( 'El título del post está vacío.', 'convoca-publisher' );
 		}
@@ -438,6 +439,31 @@ class Publisher {
 				if ( empty( $result['success'] ) ) {
 					Retry::enqueue( $post_id, $channel_id, $message, 0 );
 				}
+			} catch ( \Throwable $e ) {
+				// Una excepción después de haber publicado en la red deja el envío en el aire: sin
+				// esto no se registraba nada, la cuenta seguía como no enviada y el siguiente pase
+				// (cron o «Compartir») publicaba otra vez (auditoría 2026-12, publisher#61).
+				// No se reintenta solo: se marca para revisar, porque puede haber salido.
+				$results[ $channel_id ]   = array(
+					'success'   => false,
+					'ambiguous' => true,
+					'error'     => $e->getMessage(),
+				);
+				$ambiguous[ $channel_id ] = $e->getMessage();
+
+				update_post_meta( $post_id, '_convoca_publisher_revisar_' . md5( $channel_id ), $e->getMessage() );
+
+				$this->log_publish(
+					array(
+						'post_id'   => $post_id,
+						'title'     => $post->post_title,
+						'channel'   => $channel_id,
+						'permalink' => $url,
+						'success'   => false,
+						'time'      => current_time( 'mysql' ),
+						'response'  => __( 'Envío ambiguo: excepción tras la llamada, comprueba en la red si salió — ', 'convoca-publisher' ) . $e->getMessage(),
+					)
+				);
 			} finally {
 				$this->release( $post_id, $channel_id );
 			}

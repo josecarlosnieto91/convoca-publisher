@@ -28,6 +28,7 @@ final class FakeChannel implements ChannelInterface
         private readonly string $name = '',
         private readonly bool $works = true,
         private readonly string $error = 'la red dijo que no',
+        private readonly bool $explota = false,
     ) {}
 
     public function get_id(): string
@@ -58,6 +59,11 @@ final class FakeChannel implements ChannelInterface
     public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
     {
         $this->sent[] = ['message' => $message, 'url' => $url];
+
+        if ($this->explota) {
+            // Falla DESPUÉS de haber mandado: es el caso ambiguo de publisher#61.
+            throw new \RuntimeException('la red contestó algo que no se pudo leer');
+        }
 
         return $this->works
             ? ['success' => true, 'post_id' => 'ok']
