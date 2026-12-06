@@ -18,6 +18,7 @@
 namespace ConvocaPublisher\Channels;
 
 use ConvocaPublisher\Ajustes;
+use ConvocaPublisher\Respuestas;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -105,7 +106,12 @@ class Linkedin implements ChannelInterface {
 			);
 		}
 
-		$error = $body_resp['message'] ?? __( 'LinkedIn no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		// El mensaje lo escribe LinkedIn: puede ser un array o traer HTML. Se extrae como texto una
+		// sola vez y sale redactado, porque la URL de la llamada lleva el token (publisher#123).
+		$error = Respuestas::mensaje(
+			$body_resp,
+			__( 'LinkedIn no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+		);
 		return array(
 			'success' => false,
 			'error'   => $error,

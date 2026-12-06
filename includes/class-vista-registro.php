@@ -224,10 +224,18 @@ endif;
 		$notice = get_transient( 'convoca_publisher_review_notice_' . get_current_user_id() );
 		if ( false !== $notice ) {
 			delete_transient( 'convoca_publisher_review_notice_' . get_current_user_id() );
+
+			// El transient puede no ser un array (lo escribió otra versión, o quedó corrupto): indexarlo
+			// a ciegas daba aviso de PHP y un aviso sin sentido. Y el mensaje puede traer el token del
+			// canal dentro, así que sale redactado (publisher#109).
+			$notice  = is_array( $notice ) ? $notice : array();
 			$class   = ! empty( $notice['success'] ) ? 'notice-success' : 'notice-error';
 			$icon    = ! empty( $notice['success'] ) ? '✅' : '❌';
-			$message = $notice['message'] ?? $notice['error'] ?? '';
-			echo '<div class="notice ' . esc_attr( $class ) . ' is-dismissible"><p>' . esc_html( $icon ) . ' ' . esc_html( $message ) . '</p></div>';
+			$message = Respuestas::mensaje( $notice['message'] ?? $notice['error'] ?? '', '' );
+
+			if ( '' !== $message ) {
+				echo '<div class="notice ' . esc_attr( $class ) . ' is-dismissible"><p>' . esc_html( $icon ) . ' ' . esc_html( $message ) . '</p></div>';
+			}
 		}
 		/**
 		 * Propuestas pendientes.

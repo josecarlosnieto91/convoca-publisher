@@ -28,7 +28,7 @@ final class Vista_Canales {
 			delete_transient( 'convoca_publisher_verify_result_' . get_current_user_id() );
 			?>
 			<div class="notice <?php echo ! empty( $verify_result['success'] ) ? 'notice-success' : 'notice-error'; ?> is-dismissible">
-				<p><?php echo esc_html( ( ! empty( $verify_result['success'] ) ? '✅ ' : '❌ ' ) . ( $verify_result['message'] ?? '' ) ); ?></p>
+				<p><?php echo esc_html( ( ! empty( $verify_result['success'] ) ? '✅ ' : '❌ ' ) . Respuestas::mensaje( $verify_result['message'] ?? '', '' ) ); ?></p>
 			</div>
 			<?php
 		}

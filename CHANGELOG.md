@@ -1,3 +1,23 @@
+## [1.24.26] — 2026-12-06
+
+### Corregido
+
+- **Los mensajes de las API se convierten en texto una sola vez (#123, #109).** `Respuestas::mensaje()`
+  busca el mensaje en las claves que usan los proveedores (`error.message`, `error_description`,
+  `message`…), lo devuelve como texto, quita las etiquetas HTML —respetando los `<` de una comparación,
+  que no son etiquetas— y lo pasa por `Secrets::redact()`.
+- **El aviso del registro comprueba que el transient sea un array (#109).** Indexarlo a ciegas daba un
+  aviso de PHP y un mensaje sin sentido; y si venía vacío, salía un recuadro con el icono y nada más.
+  Ahora, sin mensaje no hay recuadro.
+- **La vista de canales ya no concatena antes de `esc_html` (#123).** El informe sospechaba XSS; se
+  comprobó y **no lo había** — la salida pasa por `esc_html`. Lo que sí pasaba es que un mensaje en
+  forma de array salía como «Array» con un aviso de PHP en el log.
+
+### Pruebas
+
+8 casos nuevos sobre mensajes: anidados, en forma de array, con HTML, con el token dentro de la URL, y
+el caso de LinkedIn que citaba el informe. 663 pruebas, 1954 aserciones.
+
 ## [1.24.25] — 2026-12-06
 
 ### Corregido

@@ -18,6 +18,7 @@
 namespace ConvocaPublisher\Channels;
 
 use ConvocaPublisher\Ajustes;
+use ConvocaPublisher\Respuestas;
 
 defined( 'ABSPATH' ) || exit;
 

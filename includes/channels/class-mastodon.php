@@ -18,6 +18,7 @@
 namespace ConvocaPublisher\Channels;
 
 use ConvocaPublisher\Ajustes;
+use ConvocaPublisher\Respuestas;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -134,7 +135,10 @@ class Mastodon implements ChannelInterface {
 			return $exito;
 		}
 
-		$error = $resp_body['error'] ?? __( 'Mastodon no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		$error = Respuestas::mensaje(
+			$resp_body,
+			__( 'Mastodon no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+		);
 		return array(
 			'success' => false,
 			'error'   => $error,
