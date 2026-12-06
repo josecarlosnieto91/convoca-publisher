@@ -392,6 +392,14 @@ function update_meta_cache(string $tipo, array $ids): bool
     return true;
 }
 
+/**
+ * Quita los shortcodes como WordPress: `[algo ...]` fuera del texto.
+ */
+function strip_shortcodes(string $content): string
+{
+    return (string) preg_replace('/\[[^\]]*\]/', '', $content);
+}
+
 function get_post_meta(int $post_id, string $key = '', bool $single = false): mixed
 {
     if ('' === $key) {

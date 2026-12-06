@@ -804,10 +804,7 @@ class Publisher {
 			$hashtags = $this->get_post_hashtags( $post );
 		}
 
-		$excerpt = get_the_excerpt( $post );
-		if ( empty( $excerpt ) ) {
-			$excerpt = wp_trim_words( $post->post_content, 30, '…' );
-		}
+		$excerpt = self::extracto( $post );
 
 		// La categoría por defecto del sitio no aporta nada al mensaje: si un blog no ha
 		// tocado las categorías, TODAS las entradas están ahí y el mensaje saldría diciendo
@@ -863,14 +860,48 @@ class Publisher {
 			'{featured_image}'      => $this->get_featured_image( $post ),
 		);
 
-		// De la variable más larga a la más corta. Con las que hay hoy no hace falta (cada
-		// una lleva su llave de cierre, así que ninguna es prefijo de otra: comprobado con
-		// `str_ireplace` a pelo), pero cuesta una línea y deja el motor a salvo de un nombre
-		// corto que algún día sí lo sea.
-		uksort( $replacements, static fn( string $a, string $b ): int => strlen( $b ) <=> strlen( $a ) );
+		// Una sola pasada sobre el texto original, con las claves en minúsculas para no distinguir
+		// mayúsculas. Con `str_ireplace` la sustitución es secuencial: si el **título** de una entrada
+		// contiene `{url}`, se expandía en la pasada siguiente y el mensaje enviado no coincidía con el
+		// título. Y lo mismo con cualquier variable que escribiera el autor del post (publisher#75).
+		// Con `preg_replace_callback` cada llave se sustituye una vez y el resultado no se vuelve a mirar.
+		$mapa = array();
 
-		// Sin distinguir mayúsculas: quien escribe `{Title}` espera el título, no el literal.
-		return str_ireplace( array_keys( $replacements ), array_values( $replacements ), $template );
+		foreach ( $replacements as $clave => $valor ) {
+			$mapa[ strtolower( $clave ) ] = $valor;
+		}
+
+		return (string) preg_replace_callback(
+			'/\{[a-z_]+\}/i',
+			static fn( array $m ): string => $mapa[ strtolower( $m[0] ) ] ?? $m[0],
+			$template
+		);
+	}
+
+
+	/**
+	 * El extracto de una entrada, sin filtros ni bucle.
+	 *
+	 * `get_the_excerpt()` está pensado para la plantilla y aplica los filtros de excerpt (y, si está
+	 * vacío, monta uno con `wp_trim_excerpt`): llamarlo desde el editor o desde un cron ejecuta código
+	 * de otros plugins fuera de su contexto. Aquí se lee lo guardado y, si no hay, se recorta el
+	 * contenido quitando etiquetas y shortcodes (publisher#76).
+	 *
+	 * @param \WP_Post $post Entrada.
+	 * @return string
+	 */
+	public static function extracto( \WP_Post $post ): string {
+		$excerpt = trim( (string) $post->post_excerpt );
+
+		if ( '' === $excerpt ) {
+			$excerpt = wp_trim_words(
+				wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ),
+				30,
+				'…'
+			);
+		}
+
+		return $excerpt;
 	}
 
 	/**

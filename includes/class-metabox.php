@@ -62,7 +62,9 @@ class Metabox {
 				'redes'     => $reglas,
 				'valores'   => array(
 					'title'          => $post->post_title,
-					'excerpt'        => get_the_excerpt( $post ),
+					// Sin `get_the_excerpt`: en el editor no estamos en el bucle y esa función aplica
+					// los filtros de excerpt de todo el sitio (publisher#76).
+					'excerpt'        => Publisher::extracto( $post ),
 					'url'            => (string) get_permalink( $post ),
 					'permalink'      => (string) get_permalink( $post ),
 					'hashtags'       => '',

@@ -1,3 +1,27 @@
+## [1.24.27] — 2026-12-06
+
+### Corregido
+
+- **Las plantillas sustituyen una sola vez (#75).** `str_ireplace` con arrays sustituye en secuencia:
+  si el **título** de una entrada contiene `{url}`, en la pasada siguiente se expandía. Comprobado: con
+  el título «Reunión sobre {url} y {author}» el mensaje salía como «Reunión sobre
+  https://ejemplo.test/x y Test Author», que no es el título. Y un autor podía escribir
+  `{featured_image}` en el título para inyectar una variable en el mensaje.
+  Ahora una sola pasada con `preg_replace_callback` y el mapa en minúsculas: cada llave se sustituye
+  una vez y el resultado no se vuelve a mirar.
+- **El extracto no arrastra los filtros de todo el sitio (#76).** `get_the_excerpt()` está pensado para
+  la plantilla: aplica los filtros de excerpt y, si está vacío, monta uno con `wp_trim_excerpt`.
+  Llamarlo desde el editor o desde un cron ejecuta código de otros plugins fuera de su contexto.
+  Ahora `Publisher::extracto()` lee lo guardado y, si no hay, recorta el contenido quitando etiquetas
+  y shortcodes.
+  - **Sobre la sospecha de XSS del informe: falsa.** `assets/js/metabox.js` usa `textContent` en todas
+    sus escrituras y no hay un solo `innerHTML`; `wp_localize_script` serializa como JSON. Verificado.
+
+### Pruebas
+
+6 casos nuevos. El de la doble sustitución se comprobó **al revés**: volviendo a poner `str_ireplace`,
+falla y muestra el título expandido. 669 pruebas, 1965 aserciones.
+
 ## [1.24.26] — 2026-12-06
 
 ### Corregido
