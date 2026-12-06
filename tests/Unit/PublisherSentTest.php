@@ -34,6 +34,24 @@ final class PublisherSentTest extends TestCase {
 	}
 
 	/**
+	 * El «¿ya salió?» se vuelve a mirar con el cerrojo tomado.
+	 *
+	 * Entre la primera comprobación y el cerrojo, otro trabajador puede haber publicado: sin la
+	 * segunda mirada, el que espera publica otra vez (publisher#60).
+	 */
+	public function test_se_recomprueba_despues_del_cerrojo(): void {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- fichero local.
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/class-publisher.php' );
+
+		$claim = strpos( $fuente, '! $this->claim(' );
+		$recheck = strpos( $fuente, '$ya_enviadas = self::sent_map(' );
+
+		$this->assertNotFalse( $claim );
+		$this->assertNotFalse( $recheck );
+		$this->assertGreaterThan( $claim, $recheck, 'la segunda mirada va después del cerrojo' );
+	}
+
+	/**
 	 * Si el canal lanza una excepción tras enviar, se marca para revisar y no se reintenta solo.
 	 *
 	 * Antes el `try/finally` no tenía `catch`: no quedaba registro, la cuenta seguía como no

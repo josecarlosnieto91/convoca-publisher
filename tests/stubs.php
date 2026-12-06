@@ -717,7 +717,23 @@ class wpdb
 
     public function prepare(string $query, mixed ...$args): string
     {
-        return $query;
+        // Como WordPress: los marcadores se sustituyen de verdad, para que el doble pueda
+        // reconocer las consultas (GET_LOCK, etc.) igual que en producción.
+        if (1 === count($args) && is_array($args[0])) {
+            $args = array_values($args[0]);
+        }
+
+        $i = 0;
+
+        return preg_replace_callback(
+            '/%[sdf]/',
+            static function (array $m) use (&$i, $args): string {
+                $valor = $args[$i++] ?? '';
+
+                return '%s' === $m[0] ? "'" . addslashes((string) $valor) . "'" : (string) $valor;
+            },
+            $query
+        );
     }
 
     public function insert(string $table, array $data, array|string $format = null): int|false

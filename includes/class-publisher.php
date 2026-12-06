@@ -409,6 +409,20 @@ class Publisher {
 				continue;
 			}
 
+			// El «¿ya salió?» de arriba se leyó ANTES del cerrojo: entre leer y cerrar, otro
+			// trabajador puede haber publicado. Se vuelve a comprobar ya con el cerrojo tomado
+			// (auditoría 2026-12, publisher#60).
+			$ya_enviadas = self::sent_map( $post_id );
+
+			if ( ! $force && isset( $ya_enviadas[ $channel_id ] ) ) {
+				$this->release( $post_id, $channel_id );
+				$results[ $channel_id ] = array(
+					'success' => false,
+					'skipped' => 'enviada',
+				);
+				continue;
+			}
+
 			try {
 				$result                 = $channel->publish( $post_id, $message, $url, $image_url );
 				$results[ $channel_id ] = array_merge( $result, $avisos );
@@ -502,7 +516,8 @@ class Publisher {
 		global $wpdb;
 
 		$name = 'convoca_publisher_' . md5( $post_id . '|' . $channel_id );
-		$got  = $wpdb->get_var( "SELECT GET_LOCK('" . $name . "', 0)" );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- el nombre va por prepare.
+		$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $name ) );
 
 		return '1' === (string) $got;
 	}
@@ -517,7 +532,8 @@ class Publisher {
 		global $wpdb;
 
 		$name = 'convoca_publisher_' . md5( $post_id . '|' . $channel_id );
-		$wpdb->get_var( "SELECT RELEASE_LOCK('" . $name . "')" );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- el nombre va por prepare.
+		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $name ) );
 	}
 
 	/**
