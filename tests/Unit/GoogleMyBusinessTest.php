@@ -83,6 +83,24 @@ final class GoogleMyBusinessTest extends TestCase
     /**
      * Con refresh token se pide un access token nuevo y se reutiliza mientras vive.
      */
+    /**
+     * El Location ID solo admite identificadores: ni `..` ni `?` ni barras de más.
+     *
+     * Entra en la ruta de la API, y antes solo se validaba al verificar la conexión
+     * (publisher#95).
+     */
+    public function test_location_solo_admite_identificadores(): void
+    {
+        $canal = new \ConvocaPublisher\Channels\GoogleMyBusiness();
+
+        $this->assertSame('', $canal->validar_location('accounts/123/locations/456'));
+        $this->assertSame('', $canal->validar_location('accounts/abc-def_1/locations/ghi_2'));
+
+        foreach (array('accounts/123/locations/../../otra', 'accounts/123/locations/456?x=1', 'accounts/123', 'accounts/123/locations/45 6') as $malo) {
+            $this->assertNotSame('', $canal->validar_location($malo), 'tiene que rechazar ' . $malo);
+        }
+    }
+
     public function test_renueva_el_token_con_el_refresh_token_y_lo_reutiliza(): void
     {
         $ajustes = $this->ajustes() + [

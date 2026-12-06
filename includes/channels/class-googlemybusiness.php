@@ -123,6 +123,17 @@ class Googlemybusiness implements ChannelInterface {
 			);
 		}
 
+		// El Location ID entra en la ruta de la API: se valida también aquí y no solo al
+		// verificar la conexión (auditoría 2026-12, publisher#95).
+		$formato = self::validar_location( $location );
+
+		if ( '' !== $formato ) {
+			return array(
+				'success' => false,
+				'error'   => $formato,
+			);
+		}
+
 		$imagen = self::prepare_image_url( $image_url );
 		$cuerpo = self::local_post_body( $message, $url, $imagen['url'] );
 		$envio  = self::enviar_local_post( $location, $token['token'], $cuerpo );
@@ -769,8 +780,9 @@ class Googlemybusiness implements ChannelInterface {
 	 *
 	 * @param string $location Location ID.
 	 */
-	private static function validar_location( string $location ): string {
-		if ( preg_match( '#^accounts/[^/]+/locations/[^/]+$#', $location ) ) {
+	public static function validar_location( string $location ): string {
+		// Solo identificadores: nada de `..`, `?`, `#` ni barras de más.
+		if ( preg_match( '#^accounts/[A-Za-z0-9_-]+/locations/[A-Za-z0-9_-]+$#', $location ) ) {
 			return '';
 		}
 

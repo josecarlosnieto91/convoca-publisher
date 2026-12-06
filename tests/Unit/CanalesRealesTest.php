@@ -43,7 +43,9 @@ final class CanalesRealesTest extends TestCase
     {
         return [
             'linkedin' => ['convoca_publisher_linkedin_token' => 'tok', 'convoca_publisher_linkedin_urn' => 'urn:li:person:1'],
-            'googlemybusiness' => ['convoca_publisher_gmb_token' => 'tok', 'convoca_publisher_gmb_location' => 'loc-1'],
+            // Formato real de la API (`accounts/{id}/locations/{id}`): con un `loc-1` la ruta
+            // quedaría mal formada y ahora se rechaza antes de llamar (publisher#95).
+            'googlemybusiness' => ['convoca_publisher_gmb_token' => 'tok', 'convoca_publisher_gmb_location' => 'accounts/1/locations/2'],
             'mastodon' => ['convoca_publisher_mastodon_token' => 'tok', 'convoca_publisher_mastodon_server' => 'https://mastodon.example'],
             'telegram' => ['convoca_publisher_telegram_token' => '123:ABC', 'convoca_publisher_telegram_chat_id' => '-100'],
             'tiktok' => ['convoca_publisher_tiktok_token' => 'tok', 'convoca_publisher_tiktok_open_id' => 'open-1'],
