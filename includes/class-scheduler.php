@@ -206,6 +206,18 @@ class Scheduler {
 			$estado  = self::estado_reintentos( $post_id );
 			$debidas = self::canales_debidos( $post_id, $canales, $estado );
 
+			// Los fallos del historial pueden ser viejos: si la cuenta ya consta como enviada
+			// (salió por otra vía, o un reintento anterior lo consiguió), no se repite. Antes se
+			// miraba solo `failed_accounts` y se volvía a publicar (auditoría 2026-12,
+			// publisher#80).
+			$enviadas = Publisher::sent_map( $post_id );
+			$debidas  = array_values(
+				array_filter(
+					$debidas,
+					static fn( string $cuenta ): bool => ! isset( $enviadas[ $cuenta ] )
+				)
+			);
+
 			if ( array() === $debidas ) {
 				continue;
 			}

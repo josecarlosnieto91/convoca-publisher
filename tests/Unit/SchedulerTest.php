@@ -226,6 +226,31 @@ final class SchedulerTest extends TestCase
         $this->assertCount(1, $tg->sent, 'donde falló se reintenta');
     }
 
+    /**
+     * Si la cuenta ya consta como enviada, el fallo viejo del historial no se reintenta.
+     *
+     * `failed_accounts` sale del último resultado y se queda ahí: la cuenta puede haber salido
+     * después por otra vía y el reintento la duplicaba (publisher#80).
+     */
+    public function test_no_se_reintenta_una_cuenta_que_ya_consta_enviada(): void
+    {
+        $canal = new FakeChannel('fb', 'facebook', 'Facebook');
+        $this->conPublisher($canal);
+
+        Publisher::mark_sent(10, 'fb', 'ya-salio');
+
+        $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [
+            ['post_id' => 10, 'success' => false, 'channel' => 'fb', 'time' => '', 'response' => ''],
+        ];
+        $GLOBALS['_cp_test_postmeta'][10]['_convoca_publisher_publish_results'] = [
+            'fb' => ['success' => false, 'error' => 'falló hace días'],
+        ];
+
+        Scheduler::retry_failed();
+
+        $this->assertCount(0, $canal->sent, 'ya salió: no se repite');
+    }
+
     public function test_un_fallo_de_una_entrada_que_ya_no_se_publica_no_se_reintenta(): void
     {
         $canal = new FakeChannel('fb', 'facebook', 'Facebook');
