@@ -571,6 +571,8 @@ class Admin {
 			wp_die( esc_html__( 'No tienes permisos para publicar.', 'convoca-publisher' ) );
 		}
 
+		// El nonce se comprueba en `render_test_tab()` antes de llamar aquí; este método solo pinta.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$post_id = isset( $_POST['convoca_publisher_test_post_id'] ) ? (int) $_POST['convoca_publisher_test_post_id'] : 0;
 
 		if ( $post_id <= 0 ) {
