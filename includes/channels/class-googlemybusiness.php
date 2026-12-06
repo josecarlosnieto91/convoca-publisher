@@ -327,12 +327,16 @@ class Googlemybusiness implements ChannelInterface {
 	 * @param array<string, mixed>|null $cuerpo    Cuerpo de la respuesta.
 	 * @param int                       $http_code Código HTTP.
 	 */
-	public static function api_error( ?array $cuerpo, int $http_code ): string {
-		$error   = is_array( $cuerpo['error'] ?? null ) ? $cuerpo['error'] : array();
-		$mensaje = is_scalar( $error['message'] ?? null ) ? (string) $error['message'] : '';
+	/**
+	 * Los detalles que Google sí cuenta: `status` y `details[]`.
+	 *
+	 * @param array<string, mixed> $error Bloque `error` de la respuesta.
+	 * @return string[]
+	 */
+	private static function detalles_de_error( array $error ): array {
 		$detalle = array();
 
-		if ( ! empty( $error['status'] ) ) {
+		if ( ! empty( $error['status'] ) && is_scalar( $error['status'] ) ) {
 			$detalle[] = (string) $error['status'];
 		}
 
@@ -358,6 +362,24 @@ class Googlemybusiness implements ChannelInterface {
 				$detalle[] = implode( ' · ', $partes );
 			}
 		}
+
+		return $detalle;
+	}
+
+	/**
+	 * Mensaje de error de la API con lo que Google sí detalla.
+	 *
+	 * `error.message` a secas («Request contains an invalid argument.») no dice qué campo
+	 * rechaza; el `status` y los `details[].reason` son los que permiten arreglarlo.
+	 *
+	 * @param array<string, mixed>|null $cuerpo    Cuerpo de la respuesta.
+	 * @param int                       $http_code Código HTTP.
+	 * @return string
+	 */
+	public static function api_error( ?array $cuerpo, int $http_code ): string {
+		$error   = is_array( $cuerpo['error'] ?? null ) ? $cuerpo['error'] : array();
+		$mensaje = is_scalar( $error['message'] ?? null ) ? (string) $error['message'] : '';
+		$detalle = self::detalles_de_error( $error );
 
 		if ( '' === $mensaje ) {
 			$mensaje = __( 'Google My Business no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
