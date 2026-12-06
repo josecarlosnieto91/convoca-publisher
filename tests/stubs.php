@@ -222,6 +222,45 @@ function absint(mixed $valor): int
     return abs((int) $valor);
 }
 
+/**
+ * ¿Es una revisión?
+ *
+ * @param int|\WP_Post $post Entrada.
+ * @return bool
+ */
+function wp_is_post_revision(int|\WP_Post $post = 0): bool
+{
+    $id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;
+    return in_array($id, (array) ($GLOBALS['_cp_test_revisiones'] ?? []), true);
+}
+
+/**
+ * ¿Es un autoguardado?
+ *
+ * @param int|\WP_Post $post Entrada.
+ * @return bool
+ */
+function wp_is_post_autosave(int|\WP_Post $post = 0): bool
+{
+    $id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;
+    return in_array($id, (array) ($GLOBALS['_cp_test_autosaves'] ?? []), true);
+}
+
+/**
+ * Tipo de contenido de una entrada.
+ *
+ * @param int $post_id Entrada.
+ * @return string|false
+ */
+function get_post_type(int $post_id = 0)
+{
+    if (isset($GLOBALS['_cp_test_tipos'][$post_id])) {
+        return (string) $GLOBALS['_cp_test_tipos'][$post_id];
+    }
+
+    return $post_id > 0 ? 'post' : false;
+}
+
 function get_post_status(int|\WP_Post|null $post = null): string|false
 {
     $id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;
@@ -410,6 +449,22 @@ function wp_remote_head(string $url, array $args = []): array|WP_Error
     $GLOBALS['_cp_test_http'][] = ['method' => 'HEAD', 'url' => $url, 'args' => $args];
     return $GLOBALS['_cp_test_head_response'] ?? ['response' => ['code' => 200]];
 }
+/**
+ * Igual que `wp_remote_head()`, pero rechazando destinos no públicos.
+ *
+ * @param string $url  URL.
+ * @param array  $args Argumentos.
+ * @return array|WP_Error
+ */
+function wp_safe_remote_head(string $url, array $args = []): array|WP_Error
+{
+    if (!wp_http_validate_url($url)) {
+        return new WP_Error('http_request_failed', 'Destino no permitido.');
+    }
+
+    return wp_remote_head($url, $args);
+}
+
 function sanitize_title(string $title): string
 {
     // Como WordPress: minúsculas, lo que no sea alfanumérico pasa a guion y se recorta.
@@ -474,6 +529,11 @@ function apply_filters(string $hook_name, mixed $value, mixed ...$args): mixed
 function do_action(string $hook_name, mixed ...$args): void {}
 function current_user_can(string $capability, mixed ...$args): bool
 {
+    // Por capacidad si la prueba montó el mapa; si no, la bandera general.
+    if (isset($GLOBALS['_cp_test_caps'][$capability])) {
+        return (bool) $GLOBALS['_cp_test_caps'][$capability];
+    }
+
     // Configurable: hay rutas que solo deben existir para quien administra el sitio.
     if (isset($GLOBALS['_cp_test_can_manage'])) {
         return (bool) $GLOBALS['_cp_test_can_manage'];

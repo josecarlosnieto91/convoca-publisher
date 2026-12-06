@@ -341,7 +341,10 @@ final class MetaboxTest extends TestCase
 
     public function test_compartir_sin_publicador_contesta_error(): void
     {
-        $_POST = ['post_id' => 10, 'cuenta' => 'fb'];
+        // La cuenta tiene que existir: el handler la valida antes de llegar al publicador.
+        $GLOBALS['_cp_test_options']['convoca_publisher_facebook_token']   = 'token';
+        $GLOBALS['_cp_test_options']['convoca_publisher_facebook_page_id'] = '123';
+        $_POST = ['post_id' => 10, 'cuenta' => 'facebook'];
         // Sin publicador inicializado, el singleton está a null.
         try {
             Metabox::ajax_share();
@@ -349,6 +352,49 @@ final class MetaboxTest extends TestCase
         } catch (\RuntimeException $e) {
             $this->assertFalse($GLOBALS['_cp_test_json']['ok']);
             $this->assertSame(500, $GLOBALS['_cp_test_json']['status']);
+        }
+    }
+
+    /**
+     * Guardar una revisión no escribe los canales del plugin (publisher#67).
+     */
+    public function test_guardar_una_revision_no_escribe_metas(): void
+    {
+        $GLOBALS['_cp_test_revisiones'] = [12];
+
+        Metabox::save(12);
+
+        $this->assertArrayNotHasKey('_convoca_publisher_disabled_channels', $GLOBALS['_cp_test_postmeta'][12] ?? []);
+    }
+
+    /**
+     * Ni un tipo de contenido que no lleva el metabox.
+     */
+    public function test_guardar_un_adjunto_no_escribe_metas(): void
+    {
+        $GLOBALS['_cp_test_tipos'][13] = 'attachment';
+
+        Metabox::save(13);
+
+        $this->assertArrayNotHasKey('_convoca_publisher_disabled_channels', $GLOBALS['_cp_test_postmeta'][13] ?? []);
+    }
+
+    /**
+     * Compartir exige capacidad de publicar, no solo de editar (publisher#69).
+     */
+    public function test_compartir_exige_capacidad_de_publicar(): void
+    {
+        // Puede editar la entrada, pero no publicar en redes.
+        $GLOBALS['_cp_test_caps'] = ['edit_post' => true, 'publish_posts' => false];
+        $_POST = ['post_id' => 10, 'cuenta' => 'facebook'];
+
+        try {
+            Metabox::ajax_share();
+            $this->fail('tenía que negarse');
+        } catch (\RuntimeException $e) {
+            $this->assertSame(403, $GLOBALS['_cp_test_json']['status']);
+        } finally {
+            unset($GLOBALS['_cp_test_caps']);
         }
     }
 }

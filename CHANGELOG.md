@@ -1,3 +1,22 @@
+## [1.24.10] — 2026-12-06
+
+### Seguridad
+
+- **La comprobación de imagen ya no puede ir a la red interna (#64).** `wp_remote_head` aceptaba
+  IPs privadas y seguía dos redirecciones; ahora se valida la URL y se usa `wp_safe_remote_head`
+  sin redirecciones. La URL sale de un adjunto, así que la elige quien edita.
+- **`save_post` no escribe en revisiones ni en tipos sin metabox (#67).** Se comprueban
+  `wp_is_post_revision()`, `wp_is_post_autosave()`, el tipo (con el filtro
+  `convoca_publisher_metabox_post_types`) y que `convoca_publisher_channels` llegue como array.
+- **Compartir exige capacidad de publicar (#69).** El AJAX validaba el nonce pero no el permiso, y
+  aceptaba cualquier cadena como cuenta. Ahora exige `publish_posts` y una cuenta del plugin, y
+  ambas comprobaciones van antes de publicar.
+
+### Pruebas
+
+`wp_safe_remote_head()`, `wp_is_post_revision()`, `wp_is_post_autosave()`, `get_post_type()` y
+`current_user_can()` por capacidad en el arnés.
+
 ## [1.24.9] — 2026-12-06
 
 ### Corregido

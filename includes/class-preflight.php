@@ -219,11 +219,18 @@ final class Preflight {
 			return $cache[ $url ] = 200;
 		}
 
-		$response = wp_remote_head(
+		// La URL sale de un adjunto, así que la elige quien edita: `wp_remote_head` aceptaba
+		// destinos internos y seguía redirecciones (publisher#64). `wp_safe_remote_*` valida el
+		// destino, y sin redirecciones no hay forma de saltarse la comprobación.
+		if ( ! wp_http_validate_url( $url ) ) {
+			return $cache[ $url ] = 0;
+		}
+
+		$response = wp_safe_remote_head(
 			$url,
 			array(
 				'timeout'     => 5,
-				'redirection' => 2,
+				'redirection' => 0,
 			)
 		);
 

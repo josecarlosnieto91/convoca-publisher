@@ -83,15 +83,31 @@ class Metabox {
 		);
 	}
 
+	/**
+	 * Tipos de contenido que llevan el metabox.
+	 *
+	 * @return string[]
+	 */
+	public static function tipos_con_metabox(): array {
+		/**
+		 * Tipos con metabox del publicador.
+		 *
+		 * @param string[] $tipos Tipos de contenido.
+		 */
+		return (array) apply_filters( 'convoca_publisher_metabox_post_types', array( 'post' ) );
+	}
+
 	public static function register(): void {
-		add_meta_box(
-			'convoca-publisher',
-			esc_html__( 'Publicar en RRSS', 'convoca-publisher' ),
-			array( self::class, 'render' ),
-			'post',
-			'side',
-			'high'
-		);
+		foreach ( self::tipos_con_metabox() as $tipo ) {
+			add_meta_box(
+				'convoca-publisher',
+				esc_html__( 'Publicar en RRSS', 'convoca-publisher' ),
+				array( self::class, 'render' ),
+				$tipo,
+				'side',
+				'high'
+			);
+		}
 	}
 
 	public static function render( \WP_Post $post ): void {
@@ -234,14 +250,53 @@ class Metabox {
 		}
 	}
 
-	public static function save( int $post_id ): void {
+	/**
+	 * ¿Toca guardar los canales de esta entrada?
+	 *
+	 * Autoguardado, revisión, tipo sin metabox, nonce y permiso. Vive aparte para que `save()`
+	 * quede en una sola rama (publisher#67).
+	 *
+	 * @param int $post_id Entrada.
+	 * @return bool
+	 */
+	private static function debe_guardar( int $post_id ): bool {
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
-			return;
+			return false;
 		}
-		if ( ! isset( $_POST['convoca_publisher_metabox_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['convoca_publisher_metabox_nonce'] ) ), 'convoca_publisher_metabox' ) ) {
-			return;
+
+		// Una revisión no es la entrada: guardar ahí los canales crea metas huérfanas.
+		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+			return false;
 		}
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+
+		// El gancho corre para todo lo que se guarda: sin este filtro, un adjunto con el nonce en
+		// el POST se llevaba metas del plugin.
+		if ( ! in_array( get_post_type( $post_id ), self::tipos_con_metabox(), true ) ) {
+			return false;
+		}
+
+		// `convoca_publisher_channels` se recorre como array: si llega una cadena, el `isset()` de
+		// dentro da resultados sin sentido.
+		if ( isset( $_POST['convoca_publisher_channels'] ) && ! is_array( $_POST['convoca_publisher_channels'] ) ) {
+			unset( $_POST['convoca_publisher_channels'] );
+		}
+
+		if ( ! isset( $_POST['convoca_publisher_metabox_nonce'] ) ) {
+			return false;
+		}
+
+		$nonce = sanitize_text_field( wp_unslash( (string) $_POST['convoca_publisher_metabox_nonce'] ) );
+
+		if ( ! wp_verify_nonce( $nonce, 'convoca_publisher_metabox' ) ) {
+			return false;
+		}
+
+		return current_user_can( 'edit_post', $post_id );
+	}
+
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce y permiso se validan en debe_guardar().
+	public static function save( int $post_id ): void {
+		if ( ! self::debe_guardar( $post_id ) ) {
 			return;
 		}
 
@@ -273,6 +328,7 @@ class Metabox {
 			delete_post_meta( $post_id, '_convoca_publisher_schedule_time' );
 		}
 	}
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 	/**
 	 * Compartir en una cuenta concreta (el botón de cada tarjeta del editor).
@@ -283,8 +339,19 @@ class Metabox {
 		$post_id = isset( $_POST['post_id'] ) ? (int) $_POST['post_id'] : 0;
 		$cuenta  = isset( $_POST['cuenta'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cuenta'] ) ) : '';
 
-		if ( $post_id <= 0 || '' === $cuenta || ! current_user_can( 'edit_post', $post_id ) ) {
+		// Compartir publica en una red: la capacidad es la de publicar, no la de editar (publisher#69).
+		if ( $post_id <= 0 || '' === $cuenta ) {
 			wp_send_json_error( array( 'message' => __( 'No se pudo compartir.', 'convoca-publisher' ) ), 403 );
+		}
+
+		// Y se comprueba ANTES del efecto: antes el nonce valía como permiso y la cuenta no se
+		// validaba contra las del plugin.
+		if ( ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( 'publish_posts' ) ) {
+			wp_send_json_error( array( 'message' => __( 'No tienes permisos para publicar.', 'convoca-publisher' ) ), 403 );
+		}
+
+		if ( ! in_array( $cuenta, array_map( 'strval', array_keys( Plugin::accounts() ) ), true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Esa cuenta no existe.', 'convoca-publisher' ) ), 404 );
 		}
 
 		$publicador = Publisher::instance();
