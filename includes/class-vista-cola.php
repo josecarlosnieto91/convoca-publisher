@@ -311,7 +311,10 @@ final class Vista_Cola {
 		}
 
 		foreach ( Queue::sent_entries() as $salio ) {
-			$cuando = (int) strtotime( $salio['time'] );
+			// El historial guarda la hora en la zona del sitio (`current_time('mysql')`), y
+			// `strtotime` la interpreta en la del servidor: en Madrid la entrada salía dos horas
+			// desplazada y a veces en el día equivocado (publisher#103).
+			$cuando = ( new \DateTimeImmutable( (string) $salio['time'], wp_timezone() ) )->getTimestamp();
 
 			if ( $cuando >= $from && $cuando <= $to ) {
 				$entradas[] = array(

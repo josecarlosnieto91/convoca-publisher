@@ -251,6 +251,24 @@ class Metabox {
 	}
 
 	/**
+	 * Convierte la hora de un `datetime-local` a marca de tiempo, en la zona del sitio.
+	 *
+	 * @param string $valor Valor del campo (`Y-m-d\TH:i`, o con segundos si el navegador los manda).
+	 * @return int Marca de tiempo, o 0 si no se entiende.
+	 */
+	private static function hora_local_a_timestamp( string $valor ): int {
+		foreach ( array( 'Y-m-d\TH:i', 'Y-m-d\TH:i:s' ) as $formato ) {
+			$fecha = \DateTimeImmutable::createFromFormat( $formato, $valor, wp_timezone() );
+
+			if ( false !== $fecha ) {
+				return $fecha->getTimestamp();
+			}
+		}
+
+		return 0;
+	}
+
+	/**
 	 * ¿Toca guardar los canales de esta entrada?
 	 *
 	 * Autoguardado, revisión, tipo sin metabox, nonce y permiso. Vive aparte para que `save()`
@@ -320,7 +338,11 @@ class Metabox {
 		// Guardar programación
 		$schedule_raw = sanitize_text_field( wp_unslash( $_POST['convoca_publisher_schedule_time'] ?? '' ) );
 		if ( $schedule_raw ) {
-			$schedule_ts = strtotime( $schedule_raw );
+			// El campo es `datetime-local`: la hora está en la zona del SITIO, y `strtotime` la
+			// leía en la del servidor (UTC), así que en Madrid se programaba dos horas antes
+			// (publisher#66).
+			$schedule_ts = self::hora_local_a_timestamp( $schedule_raw );
+
 			if ( $schedule_ts > time() ) {
 				update_post_meta( $post_id, '_convoca_publisher_schedule_time', $schedule_ts );
 			}

@@ -516,9 +516,12 @@ class Retry {
 	private static function reclamar( string $table, object $item, string $limite_huerfano ): bool {
 		global $wpdb;
 
+		// UTC, igual que `next_attempt` y el límite de huérfanos: mezclar `current_time()` (local)
+		// con `gmdate()` (UTC) hacía que en Madrid un claim recién tomado pareciera de hace dos
+		// horas y otro proceso se lo llevara en paralelo (publisher#87).
 		$cambio = array(
 			'status'       => self::STATUS_PROCESSING,
-			'last_attempt' => current_time( 'mysql' ),
+			'last_attempt' => gmdate( 'Y-m-d H:i:s' ),
 		);
 
 		$claimed = $wpdb->update(
@@ -551,12 +554,11 @@ class Retry {
 		global $wpdb;
 		$table = $wpdb->prefix . self::TABLE;
 
-		// Mismo reloj que `last_attempt` (`current_time('mysql')`), no `gmdate`: con un desfase
-		// horario, «más de 2 h» podía ser cierto a los 10 minutos o no serlo nunca.
-		$limite_huerfano = gmdate(
-			'Y-m-d H:i:s',
-			time() + (int) ( (float) get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) - 2 * HOUR_IN_SECONDS
-		);
+		// Todo en UTC: `last_attempt`, `next_attempt` y este límite. Antes el límite llevaba el
+		// desfase del sitio sumado y las otras dos columnas no, así que «más de 2 h» podía ser
+		// cierto a los 10 minutos (publisher#87).
+		$ahora_utc       = gmdate( 'Y-m-d H:i:s' );
+		$limite_huerfano = gmdate( 'Y-m-d H:i:s', time() - 2 * HOUR_IN_SECONDS );
 
 		$items = $wpdb->get_results(
 			$wpdb->prepare(
@@ -567,7 +569,7 @@ class Retry {
 				self::STATUS_PENDING,
 				self::STATUS_PROCESSING,
 				$limite_huerfano,
-				current_time( 'mysql' )
+				$ahora_utc
 			)
 		);
 
@@ -621,7 +623,7 @@ class Retry {
 						'status'       => self::STATUS_FAILED,
 						'attempts'     => $attempt,
 						'error_text'   => $error,
-						'last_attempt' => current_time( 'mysql' ),
+						'last_attempt' => gmdate( 'Y-m-d H:i:s' ),
 						'next_attempt' => null,
 					),
 					array( 'id' => $item->id )
@@ -637,7 +639,7 @@ class Retry {
 					'attempts'     => $attempt,
 					'error_text'   => $error,
 					'status'       => self::STATUS_PENDING,
-					'last_attempt' => current_time( 'mysql' ),
+					'last_attempt' => gmdate( 'Y-m-d H:i:s' ),
 					'next_attempt' => gmdate( 'Y-m-d H:i:s', self::get_next_attempt_time( $attempt ) ),
 				),
 				array( 'id' => $item->id )

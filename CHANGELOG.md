@@ -1,3 +1,16 @@
+## [1.24.13] — 2026-12-06
+
+### Corregido
+
+- **La cola de reintentos usa un solo reloj (#87).** `last_attempt` se escribía con
+  `current_time('mysql')` (local) y `next_attempt` y el límite de huérfanos con `gmdate` (UTC): en
+  Madrid un claim recién tomado parecía de hace dos horas y otro proceso se lo llevaba. Todo en UTC.
+- **La programación se lee en la zona del sitio (#66).** El campo es `datetime-local` y `strtotime`
+  la interpretaba en la del servidor: programar a las 20:00 publicaba a las 18:00. Ahora
+  `DateTimeImmutable::createFromFormat(..., wp_timezone())`.
+- **El historial no se desplaza dos horas (#103).** Se escribía en hora local y se leía con
+  `strtotime` en UTC, así que la entrada aparecía en el día equivocado. Se lee con `wp_timezone()`.
+
 ## [1.24.12] — 2026-12-06
 
 ### Seguridad

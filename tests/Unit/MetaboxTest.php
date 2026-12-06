@@ -397,4 +397,26 @@ final class MetaboxTest extends TestCase
             unset($GLOBALS['_cp_test_caps']);
         }
     }
+
+    /**
+     * La hora del campo se lee en la zona del sitio, no en la del servidor (publisher#66).
+     *
+     * Madrid en diciembre es UTC+1: las 20:00 del formulario son las 19:00 UTC.
+     */
+    public function test_la_programacion_se_lee_en_la_zona_del_sitio(): void
+    {
+        $GLOBALS['_cp_test_timezone'] = 'Europe/Madrid';
+        $GLOBALS['_cp_test_options']['convoca_publisher_metabox_nonce'] = 'nonce';
+        $_POST = [
+            'convoca_publisher_metabox_nonce'    => 'nonce',
+            'convoca_publisher_schedule_time'    => '2030-01-15T20:00',
+        ];
+
+        Metabox::save(20);
+
+        $guardado = (int) ($GLOBALS['_cp_test_postmeta'][20]['_convoca_publisher_schedule_time'] ?? 0);
+        $esperado = ( new \DateTimeImmutable( '2030-01-15 20:00', new \DateTimeZone( 'Europe/Madrid' ) ) )->getTimestamp();
+
+        $this->assertSame( $esperado, $guardado, 'las 20:00 de Madrid, no de UTC' );
+    }
 }
