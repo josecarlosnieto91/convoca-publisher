@@ -1,3 +1,13 @@
+## [1.24.15] — 2026-12-06
+
+### Corregido
+
+- **La cola filtra por fecha en el SQL, no en PHP (#104).** `retry_entries()` traía 100 filas y
+  `Vista_Cola` descartaba las de fuera del rango: con una cola larga, el día que se miraba podía no
+  estar entre ellas. Ahora el rango va en el `WHERE` (`filtro_rango()`).
+- **Los títulos se piden en bloque (#104, #105).** `_prime_post_caches()` sobre los `post_id` de la
+  tanda, tanto en la cola como en el panel de moderación: una consulta en vez de una por fila.
+
 ## [1.24.14] — 2026-12-06
 
 ### Corregido

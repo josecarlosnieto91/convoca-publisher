@@ -269,6 +269,40 @@ function get_post_type(int $post_id = 0)
     return $post_id > 0 ? 'post' : false;
 }
 
+/**
+ * Precarga la caché de posts, como WordPress.
+ *
+ * @param int[] $ids     Entradas.
+ * @param bool  $update_meta_cache Metas.
+ * @param bool  $update_term_cache Términos.
+ * @return void
+ */
+/**
+ * Saca una columna de una lista de arrays u objetos, como `wp_list_pluck()`.
+ *
+ * @param array  $lista  Lista.
+ * @param string $campo  Campo.
+ * @return array
+ */
+function wp_list_pluck(array $lista, string $campo): array
+{
+    $salida = [];
+    foreach ($lista as $elemento) {
+        if (is_array($elemento)) {
+            $salida[] = $elemento[$campo] ?? null;
+        } elseif (is_object($elemento)) {
+            $salida[] = $elemento->{$campo} ?? null;
+        }
+    }
+
+    return $salida;
+}
+
+function _prime_post_caches(array $ids, bool $update_meta_cache = true, bool $update_term_cache = true): void
+{
+    $GLOBALS['_cp_test_primed'] = array_values(array_unique($ids));
+}
+
 function get_post_status(int|\WP_Post|null $post = null): string|false
 {
     $id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;

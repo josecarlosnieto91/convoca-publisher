@@ -298,19 +298,54 @@ final class Queue {
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
-	public static function retry_entries( int $limit = 100 ): array {
+	/**
+	 * Condición de la consulta de reintentos: estados y, si se piden, rango de fechas.
+	 *
+	 * @param int $desde Desde (0 = sin tope).
+	 * @param int $hasta Hasta (0 = sin tope).
+	 * @return array{0: string, 1: array<int, mixed>}
+	 */
+	private static function filtro_rango( int $desde, int $hasta ): array {
+		$where = 'status IN (%s, %s, %s)';
+		$args  = array( Retry::STATUS_PENDING, Retry::STATUS_PROCESSING, Retry::STATUS_FAILED );
+
+		if ( $desde > 0 ) {
+			$where .= ' AND next_attempt >= %s';
+			$args[] = gmdate( 'Y-m-d H:i:s', $desde );
+		}
+
+		if ( $hasta > 0 ) {
+			$where .= ' AND next_attempt <= %s';
+			$args[] = gmdate( 'Y-m-d H:i:s', $hasta );
+		}
+
+		return array( $where, $args );
+	}
+
+	/**
+	 * Entradas de reintento, con sus datos de presentación.
+	 *
+	 * @param int $limit Cuántas como mucho.
+	 * @param int $desde Desde cuándo (0 = sin tope).
+	 * @param int $hasta Hasta cuándo (0 = sin tope).
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function retry_entries( int $limit = 100, int $desde = 0, int $hasta = 0 ): array {
 		global $wpdb;
 
 		$tabla = Retry::table_name();
-		$rows  = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT * FROM {$tabla} WHERE status IN (%s, %s, %s) ORDER BY next_attempt ASC, id ASC LIMIT %d",
-				Retry::STATUS_PENDING,
-				Retry::STATUS_PROCESSING,
-				Retry::STATUS_FAILED,
-				$limit
-			)
-		);
+
+		// El rango va en el SQL: antes se traían 100 filas y se descartaban en PHP, y en un sitio
+		// con cola larga el día que se miraba podía no estar entre ellas (publisher#104).
+		[ $where, $args ] = self::filtro_rango( $desde, $hasta );
+
+		$args[] = $limit;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $where son fragmentos propios, los valores van a prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$tabla} WHERE {$where} ORDER BY next_attempt ASC, id ASC LIMIT %d", ...$args ) );
+
+		// Una consulta para los títulos de todas las entradas, no una por fila.
+		_prime_post_caches( array_map( 'intval', array_column( (array) $rows, 'post_id' ) ), false, false );
 
 		$entries = array();
 

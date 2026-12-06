@@ -183,7 +183,7 @@ final class Vista_Cola {
 
 	private static function render_queue_list(): void {
 		$ahora    = time();
-		$proximos = array_merge( Queue::scheduled_entries( $ahora - DAY_IN_SECONDS, $ahora + ( 90 * DAY_IN_SECONDS ) ), Queue::retry_entries() );
+		$proximos = array_merge( Queue::scheduled_entries( $ahora - DAY_IN_SECONDS, $ahora + ( 90 * DAY_IN_SECONDS ) ), Queue::retry_entries( 100, $ahora - DAY_IN_SECONDS, $ahora + ( 90 * DAY_IN_SECONDS ) ) );
 		$futuros  = array_values( array_filter( $proximos, static fn( array $e ): bool => (int) ( $e['time'] ?? 0 ) >= $ahora ) );
 		$fallidos = array_values( array_filter( $proximos, static fn( array $e ): bool => (int) ( $e['time'] ?? 0 ) < $ahora ) );
 
@@ -304,10 +304,8 @@ final class Vista_Cola {
 	private static function queue_by_day( int $from, int $to ): array {
 		$entradas = Queue::scheduled_entries( $from, $to );
 
-		foreach ( Queue::retry_entries() as $reintento ) {
-			if ( ( $reintento['time'] ?? 0 ) >= $from && ( $reintento['time'] ?? 0 ) <= $to ) {
-				$entradas[] = $reintento;
-			}
+		foreach ( Queue::retry_entries( 100, $from, $to ) as $reintento ) {
+			$entradas[] = $reintento;
 		}
 
 		foreach ( Queue::sent_entries() as $salio ) {

@@ -240,7 +240,13 @@ endif;
 			<?php if ( array() === $propuestas ) : ?>
 				<p><?php echo esc_html__( 'No hay propuestas pendientes.', 'convoca-publisher' ); ?></p>
 			<?php else : ?>
-				<?php foreach ( $propuestas as $propuesta ) : ?>
+				<?php
+				// Una consulta para los títulos de todas las propuestas, no una por tarjeta
+				// (publisher#105).
+				_prime_post_caches( array_map( 'intval', wp_list_pluck( (array) $propuestas, 'post_id' ) ), false, false );
+
+				foreach ( $propuestas as $propuesta ) :
+					?>
 					<?php self::render_proposal( $propuesta ); ?>
 				<?php endforeach; ?>
 			<?php endif; ?>

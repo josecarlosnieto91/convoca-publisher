@@ -230,6 +230,7 @@ namespace ConvocaPublisher\Tests {
 
             $entradas = Queue::retry_entries();
 
+            $this->assertNotEmpty($GLOBALS['_cp_test_primed'] ?? [], 'los títulos se piden en bloque, no por fila (publisher#104)');
             $this->assertCount(1, $entradas);
             $this->assertSame('retry', $entradas[0]['kind']);
             $this->assertSame(5, $entradas[0]['id']);
