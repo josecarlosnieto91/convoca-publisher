@@ -76,7 +76,7 @@ class Facebook implements ChannelInterface {
 			if ( is_wp_error( $response ) ) {
 				return array(
 					'success' => false,
-					'error'   => $response->get_error_message(),
+					'error'   => \ConvocaPublisher\Crypto::redactar( (string) $response->get_error_message() ),
 				);
 			}
 
@@ -87,7 +87,7 @@ class Facebook implements ChannelInterface {
 				$error_msg = $body['error']['message'] ?? __( 'Meta no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 				return array(
 					'success' => false,
-					'error'   => $error_msg,
+					'error'   => \ConvocaPublisher\Crypto::redactar( (string) $error_msg ),
 				);
 			}
 

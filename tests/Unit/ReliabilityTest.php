@@ -311,5 +311,33 @@ namespace ConvocaPublisher\Tests {
 
             $this->assertStringNotContainsString('Se quedó atrás', $this->cola());
         }
+
+    /**
+     * Un error de red con el token dentro no llega al historial ni a la pantalla (publisher#83,
+     * #97, #98).
+     */
+    public function test_el_error_del_canal_sale_redactado(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_telegram_token']   = '123456:TOKEN-SUPER-SECRETO';
+        $GLOBALS['_cp_test_options']['convoca_publisher_telegram_chat_id'] = '-100';
+
+        $redactado = \ConvocaPublisher\Crypto::redactar(
+            'cURL error 28: https://api.telegram.org/bot123456:TOKEN-SUPER-SECRETO/sendMessage?access_token=abc'
+        );
+
+        $this->assertStringNotContainsString('TOKEN-SUPER-SECRETO', $redactado, 'el token no se cuela');
+        $this->assertStringNotContainsString('access_token=abc', $redactado);
+        $this->assertStringContainsString('bot***', $redactado, 'y se ve que había un token');
     }
+
+    /**
+     * Tampoco un volcado enorme de la API.
+     */
+    public function test_el_error_largo_se_recorta(): void
+    {
+        $this->assertLessThanOrEqual(300, mb_strlen(\ConvocaPublisher\Crypto::redactar(str_repeat('x', 5000))));
+    }
+    }
+
+
 }

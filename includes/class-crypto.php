@@ -50,6 +50,38 @@ class Crypto {
 	}
 
 	/**
+	 * Limpia un mensaje de error antes de guardarlo o enseñarlo.
+	 *
+	 * Los mensajes vienen de la red —o de `WP_Error`, que arrastra la URL de la petición— y varios
+	 * canales llevan el token dentro de la URL (`api.telegram.org/bot<token>/…`). Sacar el texto
+	 * crudo a la pantalla, al correo o al historial filtra la credencial (publisher#83, #97, #98).
+	 *
+	 * Recorta a 300 caracteres: un volcado de la API tampoco le sirve a nadie.
+	 *
+	 * @param string $texto Mensaje.
+	 * @return string
+	 */
+	public static function redactar( string $texto ): string {
+		$texto = wp_strip_all_tags( $texto );
+
+		foreach ( self::opciones_secretas() as $opcion ) {
+			$valor = (string) get_option( $opcion, '' );
+			$valor = self::decrypt_on_load( $valor, $opcion );
+
+			if ( strlen( $valor ) >= 8 ) {
+				$texto = str_replace( $valor, '***', $texto );
+			}
+		}
+
+		// Tokens dentro de una URL aunque la opción ya no esté (colas antiguas, mensajes de otra
+		// cuenta) y parámetros de token en claro.
+		$texto = (string) preg_replace( '#/bot[^/\s]+#', '/bot***', $texto );
+		$texto = (string) preg_replace( '#(access_token|api_key|token|secret)=[^&\s]+#i', '$1=***', $texto );
+
+		return mb_substr( $texto, 0, 300 );
+	}
+
+	/**
 	 * Cifrar un valor con AES-256-GCM.
 	 */
 	public static function encrypt( string $plaintext ): string {

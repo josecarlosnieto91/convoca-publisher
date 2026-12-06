@@ -1,3 +1,13 @@
+## [1.24.12] — 2026-12-06
+
+### Seguridad
+
+- **Los errores de las redes ya no pueden llevarse el token (#83, #97, #98).** `Crypto::redactar()`
+  sustituye por `***` cualquier valor de las opciones secretas, los `bot<token>` de las URLs y los
+  `access_token=`/`token=`/`secret=` en claro, y recorta a 300 caracteres.
+- Se aplica en el **único punto** por el que pasan todos los canales antes de ir al historial, al
+  correo y a la pantalla (`Publisher::redactar_resultado()`), y en los mensajes de error de Facebook.
+
 ## [1.24.11] — 2026-12-06
 
 ### Corregido

@@ -180,6 +180,22 @@ class Publisher {
 	 * @param string $channel_id Cuenta.
 	 * @param string $remote_id  Identificador en la red (si lo devolvió).
 	 */
+	/**
+	 * Limpia los textos de un resultado de canal antes de que salgan del plugin.
+	 *
+	 * @param array<string, mixed> $resultado Resultado del canal.
+	 * @return array<string, mixed>
+	 */
+	private static function redactar_resultado( array $resultado ): array {
+		foreach ( array( 'error', 'message', 'notice' ) as $clave ) {
+			if ( isset( $resultado[ $clave ] ) && is_string( $resultado[ $clave ] ) ) {
+				$resultado[ $clave ] = Crypto::redactar( $resultado[ $clave ] );
+			}
+		}
+
+		return $resultado;
+	}
+
 	public static function mark_sent( int $post_id, string $channel_id, string $remote_id = '' ): void {
 		// Escritura de una sola fila, sin leer el resto: dos cuentas a la vez ya no se pisan
 		// (publisher#62).
@@ -424,7 +440,13 @@ class Publisher {
 			}
 
 			try {
-				$result                 = $channel->publish( $post_id, $message, $url, $image_url );
+				$result = $channel->publish( $post_id, $message, $url, $image_url );
+
+				// El texto de error viene de la red (o de `WP_Error`, que arrastra la URL con el
+				// token dentro). Se limpia aquí, en el único punto por el que pasan todos los
+				// canales antes de ir al historial, al correo y a la pantalla (publisher#83).
+				$result = self::redactar_resultado( $result );
+
 				$results[ $channel_id ] = array_merge( $result, $avisos );
 				$sent_any               = true;
 
