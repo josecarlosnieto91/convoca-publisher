@@ -54,6 +54,12 @@ $GLOBALS['_cp_test_options'] = [];
 
 function get_option(string $option, mixed $default = false): mixed
 {
+    // Lo que la prueba haya escrito manda (antes esta clave se devolvía siempre, y una prueba no
+    // podía montar su propia clave heredada).
+    if (array_key_exists($option, $GLOBALS['_cp_test_options'])) {
+        return $GLOBALS['_cp_test_options'][$option];
+    }
+
     if ($option === 'convoca_publisher_encryption_key') {
         return 'SISo4fW6aYd2QYYabknhj3S9no1GI8HOjX0OMOEmsGA=';
     }

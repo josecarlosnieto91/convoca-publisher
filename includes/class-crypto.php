@@ -25,6 +25,31 @@ class Crypto {
 	private const KEY_OPTION = 'convoca_publisher_encryption_key';
 
 	/**
+	 * Opciones que se cifran al guardar y se descifran al leer.
+	 *
+	 * Una sola lista para las dos direcciones: antes el guardado cifraba por sufijo y la lectura
+	 * solo miraba una lista fija, así que un token nuevo se quedaba cifrado y el canal recibía
+	 * `convoca_publisher_enc:...` (auditoría 2026-12, publisher#63).
+	 *
+	 * @return string[]
+	 */
+	public static function opciones_secretas(): array {
+		return array(
+			'convoca_publisher_facebook_token',
+			'convoca_publisher_linkedin_token',
+			'convoca_publisher_twitter_bearer_token',
+			'convoca_publisher_tiktok_token',
+			'convoca_publisher_gmb_token',
+			'convoca_publisher_gmb_refresh_token',
+			'convoca_publisher_gmb_client_secret',
+			'convoca_publisher_telegram_token',
+			'convoca_publisher_mastodon_token',
+			'convoca_publisher_api_bearer_token',
+			'convoca_publisher_x_token',
+		);
+	}
+
+	/**
 	 * Cifrar un valor con AES-256-GCM.
 	 */
 	public static function encrypt( string $plaintext ): string {
@@ -34,7 +59,9 @@ class Crypto {
 		$ciphertext = openssl_encrypt( $plaintext, self::METHOD, $key, OPENSSL_RAW_DATA, $iv, $tag, '', 16 );
 
 		if ( $ciphertext === false ) {
-			return $plaintext;
+			// Nunca guardar el token en claro: si el cifrado falla, se aborta el guardado y se ve
+			// el error, en vez de dejar la credencial escrita tal cual (publisher#39).
+			throw new \RuntimeException( 'No se pudo cifrar la credencial; no se guarda en claro.' );
 		}
 
 		return base64_encode( $iv . $tag . $ciphertext );
@@ -55,27 +82,59 @@ class Crypto {
 		$encrypted = substr( $data, 28 );
 
 		$plaintext = openssl_decrypt( $encrypted, self::METHOD, $key, OPENSSL_RAW_DATA, $iv, $tag );
-		return $plaintext !== false ? $plaintext : $ciphertext;
+
+		if ( false === $plaintext ) {
+			// Clave antigua (la que se guardaba en la base) para los valores ya escritos.
+			$legacy = self::legacy_key();
+			if ( '' !== $legacy ) {
+				$plaintext = openssl_decrypt( $encrypted, self::METHOD, $legacy, OPENSSL_RAW_DATA, $iv, $tag );
+			}
+		}
+
+		if ( false === $plaintext ) {
+			// Antes se devolvía el texto cifrado y el canal lo mandaba como si fuera el token: el
+			// fallo era invisible (publisher#39). Ahora se registra y se devuelve vacío, que el
+			// canal trata como «sin credencial».
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- diagnóstico de cifrado.
+			error_log( 'Convoca Publisher: no se pudo descifrar una credencial (clave distinta o valor corrupto).' );
+
+			return '';
+		}
+
+		return $plaintext;
 	}
 
 	/**
 	 * Obtener o generar la clave de cifrado a partir de wp_salt().
 	 */
 	private static function get_key(): string {
-		$key = get_option( self::KEY_OPTION, '' );
-		if ( empty( $key ) ) {
-			$key = wp_salt( 'auth' ) . wp_salt( 'secure_auth' );
-			$key = hash( 'sha256', $key, true );
-			update_option( self::KEY_OPTION, base64_encode( $key ), true );
-		} else {
-			$decodificada = base64_decode( (string) $key, true );
-			if ( false === $decodificada ) {
-				// Una clave corrupta no puede producir tokens que luego nadie podrá descifrar.
-				throw new \RuntimeException( 'La clave de cifrado de tokens está corrupta.' );
-			}
-			$key = $decodificada;
+		// Una constante en wp-config manda (permite rotar la clave sin tocar la base).
+		$constante = defined( 'CONVOCA_PUBLISHER_ENCRYPTION_KEY' ) ? (string) CONVOCA_PUBLISHER_ENCRYPTION_KEY : '';
+
+		if ( '' !== $constante ) {
+			return hash( 'sha256', $constante, true );
 		}
-		return $key;
+
+		// Derivada de wp_salt(), que vive en wp-config.php y no en la base: antes se guardaba en
+		// una opción, así que un volcado de la BD bastaba para descifrar los tokens (publisher#38).
+		return hash( 'sha256', wp_salt( 'auth' ) . '|' . wp_salt( 'secure_auth' ) . '|convoca-publisher', true );
+	}
+
+	/**
+	 * Clave antigua (la que se guardaba en la base), solo para descifrar lo ya escrito.
+	 *
+	 * @return string Clave o cadena vacía.
+	 */
+	private static function legacy_key(): string {
+		$guardada = (string) get_option( self::KEY_OPTION, '' );
+
+		if ( '' === $guardada ) {
+			return '';
+		}
+
+		$decodificada = base64_decode( $guardada, true );
+
+		return false === $decodificada ? '' : $decodificada;
 	}
 
 	/**
@@ -94,15 +153,11 @@ class Crypto {
 		}
 
 		// Solo cifrar opciones propias del plugin — no tocar '_token' de terceros.
-		if ( ! str_starts_with( $option, 'convoca_publisher_' ) ) {
+		if ( ! in_array( $option, self::opciones_secretas(), true ) ) {
 			return $value;
 		}
 
 		if ( ! is_string( $value ) ) {
-			return $value;
-		}
-
-		if ( ! str_ends_with( $option, '_token' ) && ! str_ends_with( $option, '_bearer_token' ) && ! str_ends_with( $option, '_secret' ) ) {
 			return $value;
 		}
 

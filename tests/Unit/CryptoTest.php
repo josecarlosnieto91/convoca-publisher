@@ -76,6 +76,56 @@ class CryptoTest extends TestCase
     }
 
     /**
+     * La lista de opciones secretas cubre todo lo que el plugin guarda como token o secreto.
+     *
+     * Antes el guardado cifraba por sufijo y la lectura solo las de una lista: `api_bearer_token`
+     * y `x_token` quedaban cifradas y nunca se descifraban (publisher#63).
+     */
+    public function test_la_lista_cubre_las_opciones_cifradas(): void
+    {
+        $lista = Crypto::opciones_secretas();
+
+        foreach (['convoca_publisher_api_bearer_token', 'convoca_publisher_x_token'] as $clave) {
+            $this->assertContains($clave, $lista, 'se cifra al guardar y se descifra al leer');
+        }
+
+        // Cifrar y descifrar usan la misma lista: una opción fuera de ella se guarda en claro.
+        $this->assertStringStartsWith('convoca_publisher_enc:', (string) Crypto::encrypt_on_save('x', 'convoca_publisher_api_bearer_token'));
+        $this->assertSame('x', Crypto::encrypt_on_save('x', 'convoca_publisher_opcion_normal'));
+    }
+
+    /**
+     * Lo ya cifrado con la clave antigua se sigue leyendo.
+     */
+    public function test_descifra_con_la_clave_antigua(): void
+    {
+        $antigua = hash('sha256', wp_salt('auth') . wp_salt('secure_auth'), true);
+        update_option('convoca_publisher_encryption_key', base64_encode($antigua));
+
+        $iv = random_bytes(12);
+        $tag = '';
+        $cifrado = openssl_encrypt('token-viejo', 'aes-256-gcm', $antigua, OPENSSL_RAW_DATA, $iv, $tag, '', 16);
+
+        $this->assertSame('token-viejo', Crypto::decrypt(base64_encode($iv . $tag . $cifrado)), 'los tokens ya guardados siguen valiendo');
+
+        delete_option('convoca_publisher_encryption_key');
+    }
+
+    /**
+     * Si no se puede descifrar, no se devuelve el texto cifrado como si fuera el token.
+     */
+    public function test_un_valor_ilegible_no_se_devuelve_como_token(): void
+    {
+        delete_option('convoca_publisher_encryption_key');
+
+        $iv = random_bytes(12);
+        $tag = str_repeat('0', 16);
+        $basura = base64_encode($iv . $tag . 'no-es-un-token');
+
+        $this->assertSame('', Crypto::decrypt($basura), 'mejor vacío que basura enviada a la red social');
+    }
+
+    /**
      * @test
      * decrypt(encrypt(x)) === x (roundtrip).
      */
@@ -204,22 +254,16 @@ class CryptoTest extends TestCase
 
     /**
      * @test
-     * decrypt valid base64 with correct minimum length but garbage content
-     * should return the original (openssl_decrypt fails).
+     * Un valor cifrado ilegible no se devuelve tal cual como si fuera el token.
+     *
+     * Antes se devolvía el texto cifrado y el canal lo mandaba a la red social: el fallo era
+     * invisible (publisher#39). Ahora se devuelve vacío, que el canal lee como «sin credencial».
      */
-    public function testDecryptGarbageWithMinimumLengthReturnsOriginal(): void
+    public function testDecryptGarbageWithMinimumLengthReturnsEmpty(): void
     {
-        // Exactly 28 bytes of garbage — valid base64, meets length requirement,
-        // but openssl_decrypt will fail because it's not real encrypted data.
-        $garbage = base64_encode(str_repeat("\x00", 28));
+        $basura = base64_encode(str_repeat("\x00", 28));
 
-        $result = Crypto::decrypt($garbage);
-
-        $this->assertSame(
-            $garbage,
-            $result,
-            'Decrypting minimum-length garbage data should return the original string.'
-        );
+        $this->assertSame('', Crypto::decrypt($basura));
     }
 
     /**

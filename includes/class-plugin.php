@@ -92,17 +92,8 @@ class Plugin {
 	 * Registrar hooks de cifrado para todas las opciones de token.
 	 */
 	private function register_crypto_hooks(): void {
-		$token_options = array(
-			'convoca_publisher_facebook_token',
-			'convoca_publisher_linkedin_token',
-			'convoca_publisher_twitter_bearer_token',
-			'convoca_publisher_tiktok_token',
-			'convoca_publisher_gmb_token',
-			'convoca_publisher_gmb_refresh_token',
-			'convoca_publisher_gmb_client_secret',
-			'convoca_publisher_telegram_token',
-			'convoca_publisher_mastodon_token',
-		);
+		// La misma lista para cifrar y para descifrar (publisher#63).
+		$token_options = Crypto::opciones_secretas();
 
 		// WordPress pasa ( valor, opción, valor_anterior ) en este filtro: el nombre va
 		// SEGUNDO. Con tres argumentos y el orden supuesto, un valor anterior tipo array
