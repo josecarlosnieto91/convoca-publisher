@@ -90,7 +90,7 @@ class Telegram implements ChannelInterface {
 		if ( is_wp_error( $response ) ) {
 			return array(
 				'success' => false,
-				'error'   => $response->get_error_message(),
+				'error'   => \ConvocaPublisher\Secrets::redact( (string) $response->get_error_message() ),
 			);
 		}
 
@@ -105,7 +105,7 @@ class Telegram implements ChannelInterface {
 
 		return array(
 			'success' => false,
-			'error'   => $resp_body['description'] ?? __( 'Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ),
+			'error'   => \ConvocaPublisher\Secrets::redact( (string) ( $resp_body['description'] ?? __( 'Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) ) ),
 		);
 	}
 
