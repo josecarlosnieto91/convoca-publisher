@@ -15,6 +15,7 @@
 
 namespace ConvocaPublisher\Tests {
 
+    use ConvocaPublisher\Ajustes;
     use ConvocaPublisher\Channel_Profile;
     use ConvocaPublisher\Crypto;
     use ConvocaPublisher\Channels\Facebook;
@@ -158,9 +159,10 @@ namespace ConvocaPublisher\Tests {
         }
 
         /**
-         * El perfil guarda el token cifrado y `pre_option_*` corre antes que el
-         * `option_*` que descifra: sin descifrar en el gancho, el canal recibía el texto
-         * cifrado como si fuera el token (publisher#40).
+         * El perfil guarda el token cifrado: el canal tiene que recibirlo descifrado.
+         *
+         * Se descifra al montar el contexto de la cuenta (publisher#126; antes se hacía en un
+         * filtro `pre_option_*`, publisher#40).
          */
         public function testUnTokenCifradoLlegaAlCanalEnClaro(): void
         {
@@ -178,9 +180,42 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringNotContainsString('convoca_publisher_enc', $urls[0], 'El texto cifrado no viaja.');
         }
 
+
+        /**
+         * publisher#126 — el contexto de una cuenta no se filtra a quien mire la opción del sitio.
+         *
+         * Con `pre_option_*` cualquier código dentro del callback veía la credencial de la cuenta.
+         */
+        public function testElContextoDeUnaCuentaNoContaminaLasOpcionesDelSitio(): void
+        {
+            $GLOBALS['_cp_test_options']['convoca_publisher_telegram_token'] = 'TOKEN-DEL-SITIO';
+
+            $cuenta = $this->crearCuenta('telegram', 'Telegram — Cuenta', [
+                'convoca_publisher_telegram_token'   => 'TOKEN-DE-LA-CUENTA',
+                'convoca_publisher_telegram_chat_id' => '-100',
+            ]);
+
+            $visto = null;
+
+            $perfil = new Channel_Profile($cuenta, new Telegram());
+            $metodo = new \ReflectionMethod($perfil, 'with_profile_settings');
+
+            $metodo->invoke(
+                $perfil,
+                static function () use (&$visto): string {
+                    // Lo que vería otro plugin mirando la opción del sitio.
+                    $visto = get_option('convoca_publisher_telegram_token', '');
+
+                    return Ajustes::texto('convoca_publisher_telegram_token');
+                }
+            );
+
+            $this->assertSame('TOKEN-DEL-SITIO', $visto, 'un tercero no puede ver la credencial de la cuenta');
+        }
+
         /**
          * Dos publicaciones seguidas: la segunda no puede quedarse sin sus ajustes ni dejar
-         * el filtro puesto al salir (publisher#40).
+         * el contexto puesto al salir (publisher#40, #126).
          */
         public function testDosLlamadasSeguidasMantienenSusAjustesYSoltanElFiltro(): void
         {

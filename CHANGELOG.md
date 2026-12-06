@@ -1,3 +1,34 @@
+## [1.24.30] — 2026-12-06
+
+### Cambiado
+
+- **Los ajustes de una cuenta van por el plugin, no por un filtro global (#126).** Hasta ahora
+  `Channel_Profile` inyectaba el token de la cuenta con `pre_option_<opción>`, un filtro **global** de
+  WordPress con tres costes: cualquier código que corriera dentro del callback veía esas credenciales
+  como si fueran las del sitio; la corrección dependía de que nadie enganchara el mismo filtro con
+  más prioridad; y un canal nuevo no tenía forma de saber que sus credenciales venían de ahí.
+
+  Ahora hay un contexto en `Ajustes::con( $valores, $callback )`: una pila del plugin. `Ajustes::texto()`
+  mira arriba del todo y, si no hay nada, la opción del sitio. El contexto se quita con `finally`,
+  aunque la operación reviente.
+
+- **Y los 33 accesos a credenciales de los canales pasan por `Ajustes::texto()`.** Antes cada canal
+  leía `get_option()` a su manera. De paso se acaban los `TypeError` de #106 en todos ellos, no solo
+  en Facebook.
+
+### Nota de diseño
+
+El informe proponía añadir `set_settings()` a `ChannelInterface`. No hizo falta: el contexto cumple
+los tres puntos sin tocar la interfaz ni obligar a cada canal a recordar de dónde leer. Google sí
+tenía su propio `set_settings()` desde #26; se queda como está porque funciona y está probado.
+
+### Pruebas
+
+8 casos nuevos sobre el contexto: que sin contexto se lee el sitio, que con contexto manda la cuenta,
+que **un `get_option()` directo dentro del contexto sigue viendo el sitio** (el coste que se elimina),
+el anidamiento, la limpieza al fallar y los valores nulos. Y uno sobre el perfil real que comprueba que
+un tercero no ve la credencial de la cuenta. 688 pruebas, 2004 aserciones.
+
 ## [1.24.29] — 2026-12-06
 
 ### Corregido

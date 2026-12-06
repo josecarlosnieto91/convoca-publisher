@@ -32,7 +32,7 @@ class Telegram implements ChannelInterface {
 	}
 
 	public function is_available(): bool {
-		return ! empty( get_option( 'convoca_publisher_telegram_token', '' ) ) && ! empty( get_option( 'convoca_publisher_telegram_chat_id', '' ) );
+		return ! empty( Ajustes::texto( 'convoca_publisher_telegram_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_telegram_chat_id' ) );
 	}
 
 	/**
@@ -61,8 +61,8 @@ class Telegram implements ChannelInterface {
 	}
 
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
-		$token   = get_option( 'convoca_publisher_telegram_token', '' );
-		$chat_id = get_option( 'convoca_publisher_telegram_chat_id', '' );
+		$token   = Ajustes::texto( 'convoca_publisher_telegram_token' );
+		$chat_id = Ajustes::texto( 'convoca_publisher_telegram_chat_id' );
 
 		if ( empty( $token ) || empty( $chat_id ) ) {
 			return array(
@@ -85,7 +85,7 @@ class Telegram implements ChannelInterface {
 		// el mensaje. Una opción vacía aquí significa «lo de siempre», que es HTML.
 		// Lista blanca: Telegram solo acepta estos tres; cualquier otro valor hace que rechace el
 		// envío (publisher#118).
-		$parse_mode = (string) get_option( 'convoca_publisher_telegram_parse_mode', 'HTML' );
+		$parse_mode = Ajustes::texto( 'convoca_publisher_telegram_parse_mode', 'HTML' );
 		if ( ! in_array( $parse_mode, array( 'HTML', 'Markdown', 'MarkdownV2' ), true ) ) {
 			$parse_mode = 'HTML';
 		}
@@ -192,8 +192,8 @@ class Telegram implements ChannelInterface {
 	}
 
 	public function verify_connection(): array {
-		$token   = get_option( 'convoca_publisher_telegram_token', '' );
-		$chat_id = get_option( 'convoca_publisher_telegram_chat_id', '' );
+		$token   = Ajustes::texto( 'convoca_publisher_telegram_token' );
+		$chat_id = Ajustes::texto( 'convoca_publisher_telegram_chat_id' );
 
 		if ( empty( $token ) || empty( $chat_id ) ) {
 			return array(

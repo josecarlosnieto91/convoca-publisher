@@ -33,12 +33,12 @@ class Twitter implements ChannelInterface {
 	}
 
 	public function is_available(): bool {
-		$bearer = get_option( 'convoca_publisher_twitter_bearer_token', '' );
+		$bearer = Ajustes::texto( 'convoca_publisher_twitter_bearer_token' );
 		return ! empty( $bearer );
 	}
 
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
-		$bearer = get_option( 'convoca_publisher_twitter_bearer_token', '' );
+		$bearer = Ajustes::texto( 'convoca_publisher_twitter_bearer_token' );
 
 		if ( empty( $bearer ) ) {
 			return array(
@@ -182,7 +182,7 @@ class Twitter implements ChannelInterface {
 	}
 
 	public function verify_connection(): array {
-		$bearer = get_option( 'convoca_publisher_twitter_bearer_token', '' );
+		$bearer = Ajustes::texto( 'convoca_publisher_twitter_bearer_token' );
 
 		if ( empty( $bearer ) ) {
 			return array(

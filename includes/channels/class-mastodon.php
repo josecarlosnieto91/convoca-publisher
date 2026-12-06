@@ -33,13 +33,13 @@ class Mastodon implements ChannelInterface {
 	}
 
 	public function is_available(): bool {
-		return ! empty( get_option( 'convoca_publisher_mastodon_token', '' ) ) && ! empty( get_option( 'convoca_publisher_mastodon_server', '' ) );
+		return ! empty( Ajustes::texto( 'convoca_publisher_mastodon_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_mastodon_server' ) );
 	}
 
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
-		$token      = get_option( 'convoca_publisher_mastodon_token', '' );
-		$server     = rtrim( (string) get_option( 'convoca_publisher_mastodon_server', '' ), '/' );
-		$visibility = (string) get_option( 'convoca_publisher_mastodon_visibility', 'public' );
+		$token      = Ajustes::texto( 'convoca_publisher_mastodon_token' );
+		$server     = rtrim( (string) Ajustes::texto( 'convoca_publisher_mastodon_server' ), '/' );
+		$visibility = Ajustes::texto( 'convoca_publisher_mastodon_visibility', 'public' );
 
 		if ( empty( $token ) || empty( $server ) ) {
 			return array(
@@ -283,8 +283,8 @@ class Mastodon implements ChannelInterface {
 	}
 
 	public function verify_connection(): array {
-		$token  = get_option( 'convoca_publisher_mastodon_token', '' );
-		$server = rtrim( get_option( 'convoca_publisher_mastodon_server', '' ), '/' );
+		$token  = Ajustes::texto( 'convoca_publisher_mastodon_token' );
+		$server = rtrim( Ajustes::texto( 'convoca_publisher_mastodon_server' ), '/' );
 
 		if ( empty( $token ) || empty( $server ) ) {
 			return array(

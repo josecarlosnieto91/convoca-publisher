@@ -17,24 +17,74 @@ namespace ConvocaPublisher;
 final class Ajustes {
 
 	/**
+	 * Pila de contextos de cuenta (el último es el que manda).
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private static array $pila = array();
+
+	/**
 	 * Una opción, siempre como texto.
 	 *
 	 * `get_option()` devuelve `mixed` y una función con `: string` devolviéndolo es una promesa que
 	 * PHP no cumple: si alguien guardó un array, salta `TypeError` en mitad de un envío
 	 * (publisher#106).
 	 *
+	 * Si hay un contexto de cuenta abierto (`Ajustes::con()`), ese valor manda: es la credencial de
+	 * la cuenta que se está publicando, no la del sitio (publisher#126).
+	 *
 	 * @param string $clave   Nombre de la opción.
 	 * @param string $defecto Valor si no hay nada usable.
 	 * @return string
 	 */
 	public static function texto( string $clave, string $defecto = '' ): string {
-		$valor = get_option( $clave, $defecto );
+		$valor = self::$pila ? ( self::$pila[ count( self::$pila ) - 1 ][ $clave ] ?? null ) : null;
+
+		if ( null === $valor ) {
+			$valor = get_option( $clave, $defecto );
+		}
 
 		if ( is_scalar( $valor ) ) {
 			return (string) $valor;
 		}
 
 		return $defecto;
+	}
+
+
+	/**
+	 * Ajustes de una cuenta, mientras dure una operación.
+	 *
+	 * Antes, el perfil inyectaba sus valores con `pre_option_<opción>`: un filtro **global** de
+	 * WordPress. Cualquier código que corriera dentro del callback veía esos ajustes como si fueran
+	 * los del sitio, y la corrección dependía de que nadie más enganchara el mismo filtro con más
+	 * prioridad. Un canal nuevo no tenía forma de saber que sus credenciales venían de ahí
+	 * (publisher#126).
+	 *
+	 * Ahora es una pila del plugin: `Ajustes::texto()` mira arriba del todo y, si no, la opción del
+	 * sitio. El contexto se quita pase lo que pase.
+	 *
+	 * @param array<string, mixed> $valores Valores por nombre de opción.
+	 * @param callable             $callback Lo que se ejecuta con esos valores puestos.
+	 * @return mixed Lo que devuelva la llamada.
+	 */
+	public static function con( array $valores, callable $callback ): mixed {
+		self::$pila[] = $valores;
+
+		try {
+			return $callback();
+		} finally {
+			array_pop( self::$pila );
+		}
+	}
+
+	/**
+	 * Cuántos contextos hay puestos.
+	 *
+	 * @return int
+	 */
+	public static function contextos_abiertos(): int {
+		return count( self::$pila );
 	}
 
 	/**

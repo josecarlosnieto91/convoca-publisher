@@ -77,8 +77,8 @@ class Googlemybusiness implements ChannelInterface {
 			return $this->settings;
 		}
 
-		$token    = (string) get_option( 'convoca_publisher_gmb_token', '' );
-		$location = (string) get_option( 'convoca_publisher_gmb_location', '' );
+		$token    = (string) Ajustes::texto( 'convoca_publisher_gmb_token' );
+		$location = (string) Ajustes::texto( 'convoca_publisher_gmb_location' );
 
 		if ( '' !== $token || '' !== $location ) {
 			return array();

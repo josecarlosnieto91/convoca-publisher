@@ -33,12 +33,12 @@ class Tiktok implements ChannelInterface {
 	}
 
 	public function is_available(): bool {
-		return ! empty( get_option( 'convoca_publisher_tiktok_token', '' ) ) && ! empty( get_option( 'convoca_publisher_tiktok_open_id', '' ) );
+		return ! empty( Ajustes::texto( 'convoca_publisher_tiktok_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_tiktok_open_id' ) );
 	}
 
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
-		$token   = get_option( 'convoca_publisher_tiktok_token', '' );
-		$open_id = get_option( 'convoca_publisher_tiktok_open_id', '' );
+		$token   = Ajustes::texto( 'convoca_publisher_tiktok_token' );
+		$open_id = Ajustes::texto( 'convoca_publisher_tiktok_open_id' );
 
 		if ( empty( $token ) || empty( $open_id ) ) {
 			return array(
@@ -145,8 +145,8 @@ class Tiktok implements ChannelInterface {
 	}
 
 	public function verify_connection(): array {
-		$token   = get_option( 'convoca_publisher_tiktok_token', '' );
-		$open_id = get_option( 'convoca_publisher_tiktok_open_id', '' );
+		$token   = Ajustes::texto( 'convoca_publisher_tiktok_token' );
+		$open_id = Ajustes::texto( 'convoca_publisher_tiktok_open_id' );
 
 		if ( empty( $token ) || empty( $open_id ) ) {
 			return array(

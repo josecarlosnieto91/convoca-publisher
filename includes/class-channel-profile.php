@@ -43,7 +43,7 @@ final class Channel_Profile implements Channels\ChannelInterface {
 
 		// Copia por cuenta: el canal de la red se comparte entre perfiles y no puede quedarse
 		// con las credenciales del último que lo usó. Si el canal sabe recibir ajustes, se los
-		// damos; los demás siguen leyéndolos por `pre_option_*`.
+		// damos en la instancia; los demás los reciben por el contexto de `Ajustes` (publisher#126).
 		$this->channel = clone $channel;
 
 		if ( method_exists( $this->channel, 'set_settings' ) ) {
@@ -132,52 +132,26 @@ final class Channel_Profile implements Channels\ChannelInterface {
 	}
 
 	/**
-	 * Niveles de anidamiento por opción: una publicación dentro de otra no debe quitar el filtro
-	 * del nivel de fuera ni dejarlo colgado (publisher#40).
-	 *
-	 * @var array<string, int>
-	 */
-	private static array $profundidad = array();
-
-	/**
 	 * Ejecutar algo del canal con los ajustes de esta cuenta en su sitio.
+	 *
+	 * Los tokens del perfil están cifrados (`convoca_publisher_enc:…`), así que se descifran aquí y se
+	 * pasan por el contexto de `Ajustes`: el canal lee sus credenciales con `Ajustes::texto()` y
+	 * recibe las de **esta cuenta**, no las del sitio.
+	 *
+	 * Antes esto se hacía con `pre_option_<opción>`, un filtro global de WordPress: cualquier código
+	 * que corriera dentro del callback veía esos valores como si fueran la opción del sitio, y la
+	 * corrección dependía de que nadie enganchara el mismo filtro con más prioridad (publisher#126).
+	 *
+	 * @param callable $callback Lo que se ejecuta.
+	 * @return mixed
 	 */
 	private function with_profile_settings( callable $callback ): mixed {
-		$ganchos = array();
-		$puestas = array();
+		$valores = array();
 
 		foreach ( $this->get_settings() as $option => $value ) {
-			// El perfil guarda los tokens cifrados (`convoca_publisher_enc:…`). `pre_option_*` corre
-			// ANTES que el `option_*` que descifra, así que sin esto el canal recibía el texto
-			// cifrado y fallaba la publicación (publisher#40).
-			$plano  = Crypto::decrypt_on_load( $value, (string) $option );
-			$gancho = static fn(): string => (string) $plano;
-
-			$clave = (string) $option;
-
-			// Solo el primer nivel registra el filtro: los de dentro ya ven el valor puesto.
-			if ( 0 === ( self::$profundidad[ $clave ] ?? 0 ) ) {
-				add_filter( 'pre_option_' . $clave, $gancho, 100 );
-				$ganchos[ $clave ] = $gancho;
-			}
-
-			self::$profundidad[ $clave ] = ( self::$profundidad[ $clave ] ?? 0 ) + 1;
-			$puestas[]                   = $clave;
+			$valores[ (string) $option ] = Crypto::decrypt_on_load( $value, (string) $option );
 		}
 
-		try {
-			return $callback();
-		} finally {
-			foreach ( $puestas as $option ) {
-				self::$profundidad[ $option ] = max( 0, ( self::$profundidad[ $option ] ?? 1 ) - 1 );
-
-				if ( 0 === self::$profundidad[ $option ] ) {
-					if ( isset( $ganchos[ $option ] ) ) {
-						remove_filter( 'pre_option_' . $option, $ganchos[ $option ], 100 );
-					}
-					unset( self::$profundidad[ $option ] );
-				}
-			}
-		}
+		return Ajustes::con( $valores, $callback );
 	}
 }

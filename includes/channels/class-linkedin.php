@@ -33,12 +33,12 @@ class Linkedin implements ChannelInterface {
 	}
 
 	public function is_available(): bool {
-		return ! empty( get_option( 'convoca_publisher_linkedin_token', '' ) ) && ! empty( get_option( 'convoca_publisher_linkedin_urn', '' ) );
+		return ! empty( Ajustes::texto( 'convoca_publisher_linkedin_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_linkedin_urn' ) );
 	}
 
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
-		$token = get_option( 'convoca_publisher_linkedin_token', '' );
-		$urn   = get_option( 'convoca_publisher_linkedin_urn', '' );
+		$token = Ajustes::texto( 'convoca_publisher_linkedin_token' );
+		$urn   = Ajustes::texto( 'convoca_publisher_linkedin_urn' );
 
 		if ( empty( $token ) || empty( $urn ) ) {
 			return array(
@@ -152,7 +152,7 @@ class Linkedin implements ChannelInterface {
 	}
 
 	public function verify_connection(): array {
-		$token = get_option( 'convoca_publisher_linkedin_token', '' );
+		$token = Ajustes::texto( 'convoca_publisher_linkedin_token' );
 
 		if ( empty( $token ) ) {
 			return array(

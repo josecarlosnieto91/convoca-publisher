@@ -152,7 +152,7 @@ class Facebook implements ChannelInterface {
 	 * @return array{success: bool, error?: string}
 	 */
 	private function publish_instagram( string $message, string $image_url ): array {
-		$ig_id = (string) get_option( 'convoca_publisher_instagram_business_id', '' );
+		$ig_id = (string) Ajustes::texto( 'convoca_publisher_instagram_business_id' );
 		$token = $this->get_token();
 
 		if ( '' === $ig_id ) {
@@ -287,7 +287,7 @@ class Facebook implements ChannelInterface {
 	}
 
 	private function instagram_linked(): bool {
-		return ! empty( get_option( 'convoca_publisher_instagram_business_id', '' ) );
+		return ! empty( Ajustes::texto( 'convoca_publisher_instagram_business_id' ) );
 	}
 
 	/**
@@ -339,7 +339,7 @@ class Facebook implements ChannelInterface {
 
 		$real     = (string) $cuenta['id'];
 		$usuario  = (string) ( $cuenta['username'] ?? '' );
-		$guardado = (string) get_option( 'convoca_publisher_instagram_business_id', '' );
+		$guardado = (string) Ajustes::texto( 'convoca_publisher_instagram_business_id' );
 
 		if ( '' !== $guardado && $guardado !== $real ) {
 			return sprintf(
