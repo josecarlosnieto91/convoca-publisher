@@ -115,9 +115,11 @@ final class Vista_Registro {
 						(int) $paginado['pages']
 					);
 					?>
-					<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?action=convoca_publisher_delete_log' ), 'convoca_publisher_delete_log' ) ); ?>" class="button" onclick="return confirm('<?php echo esc_js( __( '¿Borrar todo el historial?', 'convoca-publisher' ) ); ?>');">
-						<?php echo esc_html__( 'Limpiar historial', 'convoca-publisher' ); ?>
-					</a>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-log__form" onsubmit="return confirm('<?php echo esc_js( __( '¿Borrar todo el historial?', 'convoca-publisher' ) ); ?>');">
+						<input type="hidden" name="action" value="convoca_publisher_delete_log">
+						<?php wp_nonce_field( 'convoca_publisher_delete_log' ); ?>
+						<button type="submit" class="button"><?php echo esc_html__( 'Limpiar historial', 'convoca-publisher' ); ?></button>
+					</form>
 				</p>
 
 				<?php if ( array() === $vista ) : ?>
@@ -137,16 +139,13 @@ final class Vista_Registro {
 								<?php endif; ?>
 								<span class="cp-log__id"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ) . ' #' . (int) ( $log['post_id'] ?? 0 ); ?></span>
 								<?php if ( Admin\Log_View::retryable( $log ) ) : ?>
-									<a class="cp-log__retry button-link" href="
-									<?php
-									echo esc_url(
-										wp_nonce_url(
-											admin_url( 'admin.php?action=convoca_publisher_retry_log&post=' . (int) $log['post_id'] . '&channel=' . rawurlencode( (string) $log['channel'] ) ),
-											'convoca_publisher_retry_log_' . (int) $log['post_id'] . '_' . (string) $log['channel']
-										)
-									);
-									?>
-									"><?php echo esc_html__( 'Reintentar', 'convoca-publisher' ); ?></a>
+									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-log__form">
+										<input type="hidden" name="action" value="convoca_publisher_retry_log">
+										<input type="hidden" name="post" value="<?php echo (int) $log['post_id']; ?>">
+										<input type="hidden" name="channel" value="<?php echo esc_attr( (string) $log['channel'] ); ?>">
+										<?php wp_nonce_field( 'convoca_publisher_retry_log_' . (int) $log['post_id'] . '_' . (string) $log['channel'] ); ?>
+										<button type="submit" class="cp-log__retry button-link"><?php echo esc_html__( 'Reintentar', 'convoca-publisher' ); ?></button>
+									</form>
 								<?php endif; ?>
 							</div>
 						<?php endforeach; ?>
@@ -263,10 +262,10 @@ endif;
 					<tbody>
 					<?php
 					foreach ( $items as $item ) :
-						$review_id   = (int) $item->id;
-						$post        = get_post( (int) $item->post_id );
-						$approve_url = wp_nonce_url( admin_url( 'admin-post.php?action=convoca_publisher_approve_review&id=' . $review_id ), 'convoca_publisher_review_' . $review_id );
-						$reject_url  = wp_nonce_url( admin_url( 'admin-post.php?action=convoca_publisher_reject_review&id=' . $review_id ), 'convoca_publisher_review_' . $review_id );
+						$review_id = (int) $item->id;
+						$post      = get_post( (int) $item->post_id );
+						// Aprobar y rechazar van por POST: son acciones con efecto y no deben
+						// dispararse desde un GET (auditoría 2026-12, publisher#96).
 						?>
 						<tr>
 							<td>
@@ -286,8 +285,18 @@ endif;
 							<td><?php echo esc_html( (string) $item->channel ); ?></td>
 							<td><?php echo esc_html( (string) ( $item->created_at ?? '' ) ); ?></td>
 							<td>
-								<a href="<?php echo esc_url( $approve_url ); ?>" class="button button-primary"><?php echo esc_html__( 'Aprobar', 'convoca-publisher' ); ?></a>
-								<a href="<?php echo esc_url( $reject_url ); ?>" class="button"><?php echo esc_html__( 'Rechazar', 'convoca-publisher' ); ?></a>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+									<input type="hidden" name="action" value="convoca_publisher_approve_review">
+									<input type="hidden" name="id" value="<?php echo (int) $review_id; ?>">
+									<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $review_id ); ?>
+									<button type="submit" class="button button-primary"><?php echo esc_html__( 'Aprobar', 'convoca-publisher' ); ?></button>
+								</form>
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+									<input type="hidden" name="action" value="convoca_publisher_reject_review">
+									<input type="hidden" name="id" value="<?php echo (int) $review_id; ?>">
+									<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $review_id ); ?>
+									<button type="submit" class="button"><?php echo esc_html__( 'Rechazar', 'convoca-publisher' ); ?></button>
+								</form>
 							</td>
 						</tr>
 					<?php endforeach; ?>
@@ -308,8 +317,7 @@ endif;
 			$propuesta_post   = get_post( (int) $propuesta->post_id );
 			$propuesta_cuenta = convoca_publisher()->get_channel( (string) $propuesta->channel );
 			$propuesta_check  = Preflight::validate( (int) $propuesta->post_id, (string) $propuesta->channel );
-			$aprobar_url      = wp_nonce_url( admin_url( 'admin-post.php?action=convoca_publisher_approve_review&id=' . $propuesta_id ), 'convoca_publisher_review_' . $propuesta_id );
-			$rechazar_url     = wp_nonce_url( admin_url( 'admin-post.php?action=convoca_publisher_reject_review&id=' . $propuesta_id ), 'convoca_publisher_review_' . $propuesta_id );
+			// Aprobar y descartar, por POST (publisher#96).
 		?>
 			<div class="cp-section" style="border:1px solid #dcdcde;padding:12px;margin-bottom:12px">
 				<p>
@@ -332,9 +340,19 @@ endif;
 				<?php endforeach; ?>
 				<p>
 					<?php if ( $propuesta_check['ok'] ) : ?>
-						<a href="<?php echo esc_url( $aprobar_url ); ?>" class="button button-primary"><?php echo esc_html__( 'Publicar ahora', 'convoca-publisher' ); ?></a>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+							<input type="hidden" name="action" value="convoca_publisher_approve_review">
+							<input type="hidden" name="id" value="<?php echo (int) $propuesta_id; ?>">
+							<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $propuesta_id ); ?>
+							<button type="submit" class="button button-primary"><?php echo esc_html__( 'Publicar ahora', 'convoca-publisher' ); ?></button>
+						</form>
 					<?php endif; ?>
-					<a href="<?php echo esc_url( $rechazar_url ); ?>" class="button"><?php echo esc_html__( 'Descartar', 'convoca-publisher' ); ?></a>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+					<input type="hidden" name="action" value="convoca_publisher_reject_review">
+					<input type="hidden" name="id" value="<?php echo (int) $propuesta_id; ?>">
+					<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $propuesta_id ); ?>
+					<button type="submit" class="button"><?php echo esc_html__( 'Descartar', 'convoca-publisher' ); ?></button>
+				</form>
 				</p>
 			</div>
 		<?php

@@ -26,12 +26,11 @@ class Admin {
 		add_action( 'admin_init', array( self::class, 'register_settings' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( self::class, 'aviso_redes_pro' ) );
-		// Los enlaces de la página de logs apuntan a admin.php?action=convoca_publisher_*,
-		// pero estos handlers se quedaron con el prefijo cp_ en el refactor de prefijos: el
-		// navegador pedía una acción que nadie atendía y los dos botones (Limpiar historial y
-		// Reintentar) no hacían nada. Ver docs/deuda-tecnica.md.
-		add_action( 'admin_action_convoca_publisher_delete_log', array( self::class, 'handle_delete_log' ) );
-		add_action( 'admin_action_convoca_publisher_retry_log', array( self::class, 'handle_retry_log' ) );
+		// «Limpiar historial» y «Reintentar» (página de registro) van por POST a admin-post.php.
+		// Estas dos acciones borran y reenvían: van por POST a `admin-post.php`, no por un enlace
+		// GET (auditoría 2026-12, publisher#96).
+		add_action( 'admin_post_convoca_publisher_delete_log', array( self::class, 'handle_delete_log' ) );
+		add_action( 'admin_post_convoca_publisher_retry_log', array( self::class, 'handle_retry_log' ) );
 		add_action( 'admin_post_convoca_publisher_verify_channel', array( self::class, 'handle_verify_channel' ) );
 		add_action( 'admin_post_convoca_publisher_save_account', array( self::class, 'handle_save_account' ) );
 		add_action( 'admin_post_convoca_publisher_delete_account', array( self::class, 'handle_delete_account' ) );
@@ -750,8 +749,8 @@ class Admin {
 	 * Reintentar un envío que falló, desde el historial.
 	 */
 	public static function handle_retry_log(): void {
-		$post_id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0;
-		$canal   = isset( $_GET['channel'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['channel'] ) ) : '';
+		$post_id = isset( $_POST['post'] ) ? (int) $_POST['post'] : 0;
+		$canal   = isset( $_POST['channel'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['channel'] ) ) : '';
 
 		if ( $post_id <= 0 || '' === $canal || ! current_user_can( 'edit_post', $post_id ) ) {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-publisher' ) );
@@ -867,7 +866,7 @@ class Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-publisher' ) );
 		}
-		$id = isset( $_GET['id'] ) ? intval( $_GET['id'] ) : 0;
+		$id = isset( $_POST['id'] ) ? intval( $_POST['id'] ) : 0;
 		check_admin_referer( 'convoca_publisher_review_' . $id );
 
 		$result = Retry::approve( $id );
@@ -891,7 +890,7 @@ class Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-publisher' ) );
 		}
-		$id = isset( $_GET['id'] ) ? intval( $_GET['id'] ) : 0;
+		$id = isset( $_POST['id'] ) ? intval( $_POST['id'] ) : 0;
 		check_admin_referer( 'convoca_publisher_review_' . $id );
 
 		Retry::reject( $id );
