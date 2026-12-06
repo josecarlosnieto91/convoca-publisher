@@ -18,6 +18,27 @@ class PublisherVerifyTest extends TestCase
         $this->assertNotEmpty($result['message']);
     }
 
+    /**
+     * El token de Facebook viaja en la cabecera, no en la URL (publisher#93).
+     */
+    public function testFacebookVerifyMandaElTokenEnLaCabecera(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_facebook_token']   = 'EAAG-token-con-caracteres+raros';
+        $GLOBALS['_cp_test_options']['convoca_publisher_facebook_page_id'] = '1234567890';
+        $GLOBALS['_cp_test_http'] = array();
+        $GLOBALS['_cp_test_http_queue'] = array(
+            array('response' => array('code' => 200), 'body' => '{"name":"Mi página"}'),
+        );
+
+        $resultado = (new \ConvocaPublisher\Channels\Facebook())->verify_connection();
+
+        $this->assertTrue($resultado['success']);
+
+        $llamada = $GLOBALS['_cp_test_http'][0];
+        $this->assertStringNotContainsString('EAAG-token', (string) $llamada['url'], 'el token no va en la URL');
+        $this->assertSame('Bearer EAAG-token-con-caracteres+raros', $llamada['args']['headers']['Authorization'] ?? '');
+    }
+
     public function testTelegramVerifyWithoutTokenReturnsError(): void
     {
         $channel = new \ConvocaPublisher\Channels\Telegram();

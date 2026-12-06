@@ -335,10 +335,13 @@ class Facebook implements ChannelInterface {
 			);
 		}
 
+		// El token va en la cabecera, no en la URL: en la query acaba en logs de proxy y se rompe
+		// con caracteres reservados (auditoría 2026-12, publisher#93).
 		$resp = wp_remote_get(
-			"https://graph.facebook.com/v22.0/{$page_id}?fields=name&access_token={$token}",
+			'https://graph.facebook.com/v22.0/' . rawurlencode( (string) $page_id ) . '?fields=name',
 			array(
 				'timeout' => 15,
+				'headers' => array( 'Authorization' => 'Bearer ' . $token ),
 			)
 		);
 
