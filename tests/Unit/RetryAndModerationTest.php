@@ -441,4 +441,35 @@ class RetryAndModerationTest extends TestCase
         $this->assertSame('processing', $first['data']['status'] ?? null);
         $this->assertSame('pending', $first['where']['status'] ?? null);
     }
+
+    /**
+     * El reenvío solo vale para una cuenta del plugin: un id inventado no llega a publicar
+     * (publisher#44).
+     */
+    public function testElReenvioRechazaUnCanalQueNoEsDelPlugin(): void
+    {
+        $_POST = ['post' => 12, 'channel' => 'canal-inventado'];
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/canal no existe/i');
+
+        \ConvocaPublisher\Admin::handle_retry_log();
+    }
+
+    /**
+     * Y solo para una entrada publicada: reintentar un borrador publicaba un enlace inexistente
+     * (publisher#44).
+     */
+    public function testElReenvioRechazaUnaEntradaSinPublicar(): void
+    {
+        $GLOBALS['_cp_test_status'][12] = 'draft';
+        $GLOBALS['_cp_test_options']['convoca_publisher_telegram_token']   = 'token';
+        $GLOBALS['_cp_test_options']['convoca_publisher_telegram_chat_id'] = '-100';
+        $_POST = ['post' => 12, 'channel' => 'telegram'];
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/no está publicada/i');
+
+        \ConvocaPublisher\Admin::handle_retry_log();
+    }
 }

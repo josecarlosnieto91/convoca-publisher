@@ -708,6 +708,12 @@ class Admin {
 
 			<?php
 			if ( isset( $_POST['convoca_publisher_do_test'] ) && check_admin_referer( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ) ) {
+				// El nonce prueba la intención, no el permiso: sin esto, cualquier usuario con la
+				// pantalla abierta podía lanzar una publicación real (publisher#42).
+				if ( ! current_user_can( 'publish_posts' ) ) {
+					wp_die( esc_html__( 'No tienes permisos para publicar.', 'convoca-publisher' ) );
+				}
+
 				$post_id = isset( $_POST['convoca_publisher_test_post_id'] ) ? intval( $_POST['convoca_publisher_test_post_id'] ) : 0;
 				if ( $post_id > 0 ) {
 					echo '<h3>' . esc_html__( 'Resultado:', 'convoca-publisher' ) . '</h3>';
@@ -754,6 +760,19 @@ class Admin {
 
 		if ( $post_id <= 0 || '' === $canal || ! current_user_can( 'edit_post', $post_id ) ) {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-publisher' ) );
+		}
+
+		// El canal tiene que ser una cuenta de ESTE plugin: con un id cualquiera se llegaba a
+		// `publish_to_accounts()` con una clave inventada (publisher#44).
+		$canales = array_map( 'strval', array_keys( Plugin::accounts() ) );
+		if ( ! in_array( $canal, $canales, true ) ) {
+			wp_die( esc_html__( 'Ese canal no existe.', 'convoca-publisher' ) );
+		}
+
+		// Y la entrada tiene que estar publicada: reintentar sobre un borrador no tiene sentido y
+		// publicaba un enlace que no existe (publisher#44).
+		if ( 'publish' !== get_post_status( $post_id ) ) {
+			wp_die( esc_html__( 'La entrada no está publicada.', 'convoca-publisher' ) );
 		}
 
 		check_admin_referer( 'convoca_publisher_retry_log_' . $post_id . '_' . $canal );
@@ -848,7 +867,14 @@ class Admin {
 		update_option( 'convoca_publisher_verify_status', $estados, false );
 
 		set_transient( 'convoca_publisher_verify_result_' . get_current_user_id(), $result, 30 );
-		wp_safe_redirect( add_query_arg( 'convoca_publisher_verified', $channel_id, wp_get_referer() ) );
+		// `wp_get_referer()` devuelve `false` sin cabecera: `add_query_arg` sobre `false` generaba
+		// una URL rota (publisher#47).
+		$volver = wp_get_referer();
+		if ( ! $volver ) {
+			$volver = admin_url( 'admin.php?page=convoca-publisher-canales' );
+		}
+
+		wp_safe_redirect( add_query_arg( 'convoca_publisher_verified', $channel_id, $volver ) );
 		exit;
 	}
 

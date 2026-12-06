@@ -211,6 +211,14 @@ function get_post(int|\WP_Post $post = null, ?string $output = null, string $fil
 
     return $p;
 }
+function get_post_status(int|\WP_Post|null $post = null): string|false
+{
+    $id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;
+    if ($id <= 0) {
+        return false;
+    }
+    return (string) ($GLOBALS['_cp_test_status'][$id] ?? 'publish');
+}
 function get_permalink(\WP_Post|int $post): string
 {
     return 'https://example.com/?p=' . ($post instanceof \WP_Post ? $post->ID : $post);
@@ -740,6 +748,18 @@ class wpdb
         $GLOBALS['_cp_test_db']['queries'][] = $query;
         return 1;
     }
+
+    /**
+     * Escapa `_` y `%` para un LIKE, como el `$wpdb` de verdad.
+     *
+     * @param string $texto Texto.
+     * @return string
+     */
+    public function esc_like(string $texto): string
+    {
+        return addcslashes($texto, '_%\\');
+    }
+
 
     /**
      * Columna de resultados: la prueba decide qué devuelve.

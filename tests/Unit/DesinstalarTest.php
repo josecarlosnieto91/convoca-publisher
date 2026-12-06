@@ -92,6 +92,12 @@ final class DesinstalarTest extends TestCase {
 		$consultas = implode( "\n", $GLOBALS['_cp_test_db']['queries'] ?? array() );
 		$this->assertStringContainsString( 'convoca_publisher_retry_queue', $consultas, 'la tabla de reintentos se dropea' );
 
+		// El `_` de la clave es comodín en LIKE: sin escapar, el borrado se llevaba por delante
+		// claves de otros plugins que empezaran igual (publisher#49).
+		$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/uninstall.php' );
+		$this->assertStringContainsString( 'esc_like(', $fuente, 'el guion bajo se escapa' );
+		$this->assertStringNotContainsString( "LIKE 'convoca_publisher_dismiss_%'", $fuente, 'sin LIKE literal' );
+
 		$cron = $GLOBALS['_cp_test_cleared_hooks'] ?? array();
 		foreach ( array(
 			'convoca_publisher_retry_failed_posts',

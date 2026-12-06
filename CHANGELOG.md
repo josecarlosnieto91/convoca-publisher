@@ -1,3 +1,22 @@
+## [1.24.9] — 2026-12-06
+
+### Corregido
+
+- **La prueba de publicación exige permiso (#42).** El nonce probaba la intención, no el permiso:
+  cualquier usuario con la pantalla abierta podía lanzar una publicación real. Se exige
+  `publish_posts` dentro del bloque.
+- **El reenvío valida canal y entrada (#43, #44).** El canal tiene que ser una cuenta de este plugin
+  y la entrada tiene que estar publicada; antes un id inventado llegaba a `publish_to_accounts()` y
+  un borrador publicaba un enlace que no existe.
+- **La redirección tras verificar no se rompe sin `Referer` (#47).** `wp_get_referer()` puede
+  devolver `false`; ahora cae a la pantalla de canales.
+- **La desinstalación no borra claves ajenas (#49).** El `_` de `convoca_publisher_dismiss_%` es
+  comodín en `LIKE`: se escapa con `$wpdb->esc_like()`.
+
+### Pruebas
+
+Dobles nuevos: `wpdb::esc_like()`, `get_post_status()` y `wp_kses()` con lista blanca.
+
 ## [1.24.8] — 2026-12-06
 
 ### Corregido

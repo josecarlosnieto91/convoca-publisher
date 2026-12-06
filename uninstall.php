@@ -92,7 +92,10 @@ $wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_schedul
 $wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_channels' ) );
 
 // 3. Eliminar user meta (dismissed notices)
-$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'convoca_publisher_dismiss_%'" );
+// `_` es comodín en LIKE: sin escapar, borraba claves que no eran del plugin (publisher#49).
+$prefijo_notices = $wpdb->esc_like( 'convoca_publisher_dismiss_' ) . '%';
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $prefijo_notices ) );
 
 // 4. Eliminar tabla de cola de reintentos
 $table = $wpdb->prefix . 'convoca_publisher_retry_queue';
