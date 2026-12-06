@@ -967,15 +967,8 @@ class Publisher {
 	 * @param array<string, mixed> $entry Entrada del historial.
 	 */
 	public function log_publish( array $entry ): void {
-		$logs   = get_option( 'convoca_publisher_publish_log', array() );
-		$logs[] = $entry;
-		if ( count( $logs ) > 200 ) {
-			$logs = array_slice( $logs, -200 );
-		}
-		update_option( 'convoca_publisher_publish_log', $logs, false );
-	}
-
-	/**
+		Historial::anadir( $entry );
+	}   /**
 	 * Vista previa de una plantilla sin guardarla: lo que se está escribiendo ahora mismo.
 	 */
 	public function ajax_preview_template(): void {

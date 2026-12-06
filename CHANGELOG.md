@@ -1,3 +1,14 @@
+## [1.24.14] — 2026-12-06
+
+### Corregido
+
+- **El historial de envíos ya no pierde entradas (#70, #86).** Era leer, añadir y escribir sobre una
+  sola opción: dos envíos a la vez partían de la misma lista y el segundo pisaba la entrada del
+  primero. Ahora `Historial::anadir()` toma un cerrojo con `add_option()` —que es atómico, es un
+  INSERT con clave única—, con reintento corto y caducidad a los 10 s para no quedarse colgado.
+- El almacén sale de `Publisher` (`includes/class-historial.php`): la clase pasaba del umbral de
+  tamaño y esto le sumaba un método y cuarenta líneas.
+
 ## [1.24.13] — 2026-12-06
 
 ### Corregido

@@ -95,6 +95,14 @@ function delete_option(string $option): bool
 }
 function add_option(string $option, mixed $value, string $deprecated = '', bool $autoload = true): bool
 {
+    // Como WordPress: si la opción ya existe, NO la sobrescribe y devuelve false. Es lo que
+    // permite usarla como cerrojo (publisher#70).
+    if (array_key_exists($option, $GLOBALS['_cp_test_options'])) {
+        return false;
+    }
+
+    $GLOBALS['_cp_test_options'][$option] = $value;
+
     return true;
 }
 function register_setting(string $option_group, string $option_name, array $args = []): void {}

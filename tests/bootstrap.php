@@ -30,6 +30,7 @@ require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/channels/class-googlemybus
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/channels/class-telegram.php';
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/channels/class-mastodon.php';
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/class-crypto.php';
+require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/class-historial.php';
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/class-scheduler.php';
 require_once CONVOCA_PUBLISHER_PLUGIN_DIR . 'includes/class-log-view.php';
 

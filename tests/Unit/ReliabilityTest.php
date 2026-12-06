@@ -333,6 +333,28 @@ namespace ConvocaPublisher\Tests {
     /**
      * Tampoco un volcado enorme de la API.
      */
+    /**
+     * Dos envíos seguidos dejan las dos entradas, y el cerrojo no se queda colgado
+     * (publisher#70, #86).
+     */
+    public function test_el_historial_no_pierde_entradas(): void
+    {
+        $publicador = new \ConvocaPublisher\Publisher([]);
+
+        $publicador->log_publish(['post_id' => 1, 'channel' => 'fb', 'success' => true, 'time' => '2030-01-01 10:00:00']);
+        $publicador->log_publish(['post_id' => 2, 'channel' => 'fb', 'success' => true, 'time' => '2030-01-01 10:01:00']);
+
+        $logs = (array) get_option('convoca_publisher_publish_log', []);
+
+        $this->assertCount(2, $logs, 'las dos entradas están');
+        $this->assertSame(2, (int) ($logs[1]['post_id'] ?? 0));
+        $this->assertArrayNotHasKey(
+            'convoca_publisher_publish_log_lock',
+            $GLOBALS['_cp_test_options'],
+            'el cerrojo se suelta al terminar'
+        );
+    }
+
     public function test_el_error_largo_se_recorta(): void
     {
         $this->assertLessThanOrEqual(300, mb_strlen(\ConvocaPublisher\Crypto::redactar(str_repeat('x', 5000))));
