@@ -1,3 +1,21 @@
+## [1.24.21] — 2026-12-06
+
+### Corregido
+
+- **Los enlaces que abren pestaña nueva llevan `rel` (#54, #107).** Catorce enlaces del panel y de las
+  guías de canales abrían `target="_blank"` sin `rel="noopener noreferrer"`: en navegadores antiguos la
+  página externa recibía `window.opener` y podía llevar la pestaña de origen a otro sitio; y con
+  `noreferrer` de menos, recibía la URL desde la que se abrió, que en el panel puede llevar un nonce.
+- **El calendario no desborda al mes siguiente (#108).** `queue_week_start()` acotaba el día a 31, así
+  que `2026-02-31` caía el 3 de marzo: en la vista de febrero el título decía «Semana del 2 de marzo».
+  Ahora el día se acota al último real del mes.
+
+### Pruebas
+
+7 casos nuevos: ningún `target="_blank"` sin `rel` en todo el plugin (recorre los ficheros, no una
+lista escrita a mano), y la semana del 31 de febrero, del 30, del 15 de julio, del 1 y del 29 de
+febrero bisiesto. 619 pruebas, 1867 aserciones.
+
 ## [1.24.20] — 2026-12-06
 
 ### Corregido

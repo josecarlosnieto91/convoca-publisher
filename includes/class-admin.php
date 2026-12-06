@@ -923,8 +923,8 @@ class Admin {
 				<p><?php echo esc_html__( 'Plugin de publicación automática en redes sociales para WordPress.', 'convoca-publisher' ); ?></p>
 				<p><?php echo esc_html__( 'Parte del ecosistema Convoca.', 'convoca-publisher' ); ?></p>
 				<ul>
-					<li>📘 <a href="https://github.com/josecarlosnieto91/convoca-publisher" target="_blank">GitHub</a></li>
-					<li>🐛 <a href="https://github.com/josecarlosnieto91/convoca-publisher/issues" target="_blank">Reportar un problema</a></li>
+					<li>📘 <a href="https://github.com/josecarlosnieto91/convoca-publisher" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+					<li>🐛 <a href="https://github.com/josecarlosnieto91/convoca-publisher/issues" target="_blank" rel="noopener noreferrer">Reportar un problema</a></li>
 				</ul>
 				<h3><?php echo esc_html__( 'Canales disponibles', 'convoca-publisher' ); ?></h3>
 				<ul>

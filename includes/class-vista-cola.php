@@ -439,7 +439,12 @@ final class Vista_Cola {
 	 * semana no podría avanzar, siempre caería en la semana del día que se le pase).
 	 */
 	private static function queue_week_start( int $year, int $month, int $day ): \DateTimeImmutable {
-		$ref = new \DateTimeImmutable( sprintf( '%04d-%02d-%02d', $year, $month, max( 1, min( 31, $day ) ) ), wp_timezone() );
+		// Primero el día 1 del mes, y después el día pedido acotado al último que tiene ese mes.
+		// Antes se acotaba a 31 y `2026-02-31` desbordaba a marzo: el título decía «Semana del 2 de
+		// marzo» en la vista de febrero (publisher#108).
+		$primero = new \DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $month ), wp_timezone() );
+		$ultimo  = (int) $primero->format( 't' );
+		$ref     = $primero->setDate( $year, $month, max( 1, min( $ultimo, $day ) ) );
 
 		return $ref->modify( '-' . ( (int) $ref->format( 'N' ) - 1 ) . ' days' )->setTime( 0, 0 );
 	}
@@ -511,7 +516,7 @@ final class Vista_Cola {
 						</td>
 						<td>
 							<?php if ( ! empty( $salio['permalink'] ) ) : ?>
-								<a href="<?php echo esc_url( (string) $salio['permalink'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'Ver entrada', 'convoca-publisher' ); ?></a>
+								<a href="<?php echo esc_url( (string) $salio['permalink'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'Ver entrada', 'convoca-publisher' ); ?></a>
 							<?php endif; ?>
 						</td>
 					</tr>

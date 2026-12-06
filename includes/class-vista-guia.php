@@ -73,7 +73,7 @@ final class Vista_Guia {
 				printf(
 					/* translators: %s: URL/link to the developer portal */
 					esc_html__( 'Ve a %s', 'convoca-publisher' ),
-					'<a href="https://developers.facebook.com/apps/" target="_blank">developers.facebook.com/apps/</a>'
+					'<a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">developers.facebook.com/apps/</a>'
 				);
 				?>
 				</li>
@@ -94,7 +94,7 @@ final class Vista_Guia {
 			<div class="notice notice-warning inline"><p><strong><?php esc_html_e( 'Imagen obligatoria en Instagram:', 'convoca-publisher' ); ?></strong> <?php esc_html_e( 'sin imagen destacada la publicación se salta y solo queda el aviso en el historial. Meta necesita una URL pública HTTPS que responda 200, en JPEG (WebP no sirve) y con proporción dentro de 4:5; un cartel A4 vertical se rechaza o se recorta.', 'convoca-publisher' ); ?></p></div>
 			<p class="description"><?php esc_html_e( 'Instagram no permite editar el pie ni borrar un medio publicado con estos permisos. Revisa el texto antes de enviar.', 'convoca-publisher' ); ?></p>
 			<p><strong><?php esc_html_e( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php esc_html_e( 'Page Access Token, Page ID, Instagram Business ID (opcional, pero necesario para publicar en Instagram).', 'convoca-publisher' ); ?></p>
-			<p><a href="https://developers.facebook.com/docs/pages/publishing/" target="_blank">📄 <?php esc_html_e( 'Documentación oficial de Meta', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://developers.facebook.com/docs/pages/publishing/" target="_blank" rel="noopener noreferrer">📄 <?php esc_html_e( 'Documentación oficial de Meta', 'convoca-publisher' ); ?></a></p>
 		</div>
 
 		<!-- LinkedIn -->
@@ -107,7 +107,7 @@ final class Vista_Guia {
 				printf(
 					/* translators: %s: URL/link to the developer portal */
 					esc_html__( 'Ve a %s', 'convoca-publisher' ),
-					'<a href="https://www.linkedin.com/developers/apps" target="_blank">linkedin.com/developers/apps</a>'
+					'<a href="https://www.linkedin.com/developers/apps" target="_blank" rel="noopener noreferrer">linkedin.com/developers/apps</a>'
 				);
 				?>
 					</li>
@@ -118,7 +118,7 @@ final class Vista_Guia {
 				<li><?php echo esc_html__( 'Para la URN: usa tu perfil (urn:li:person:...) o página de empresa (urn:li:organization:...)', 'convoca-publisher' ); ?></li>
 			</ol>
 			<p><strong><?php echo esc_html__( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php echo esc_html__( 'Access Token (OAuth 2.0), URN de perfil/página', 'convoca-publisher' ); ?></p>
-			<p><a href="https://learn.microsoft.com/en-us/linkedin/marketing/" target="_blank">📄 <?php echo esc_html__( 'Documentación oficial de LinkedIn', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://learn.microsoft.com/en-us/linkedin/marketing/" target="_blank" rel="noopener noreferrer">📄 <?php echo esc_html__( 'Documentación oficial de LinkedIn', 'convoca-publisher' ); ?></a></p>
 		</div>
 
 		<!-- Twitter / X -->
@@ -131,7 +131,7 @@ final class Vista_Guia {
 				printf(
 					/* translators: %s: URL/link to the developer portal */
 					esc_html__( 'Ve a %s', 'convoca-publisher' ),
-					'<a href="https://developer.twitter.com/en/portal/dashboard" target="_blank">developer.twitter.com</a>'
+					'<a href="https://developer.twitter.com/en/portal/dashboard" target="_blank" rel="noopener noreferrer">developer.twitter.com</a>'
 				);
 				?>
 					</li>
@@ -141,7 +141,7 @@ final class Vista_Guia {
 				<li><?php echo esc_html__( 'Copia el Bearer Token y pégalo en la pantalla del canal: Canales → Twitter / X', 'convoca-publisher' ); ?></li>
 			</ol>
 			<p><strong><?php echo esc_html__( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php echo esc_html__( 'Bearer Token (OAuth 2.0)', 'convoca-publisher' ); ?></p>
-			<p><a href="https://developer.twitter.com/en/docs/twitter-api" target="_blank">📄 <?php echo esc_html__( 'Documentación oficial de X API', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://developer.twitter.com/en/docs/twitter-api" target="_blank" rel="noopener noreferrer">📄 <?php echo esc_html__( 'Documentación oficial de X API', 'convoca-publisher' ); ?></a></p>
 		</div>
 
 		<!-- TikTok -->
@@ -154,7 +154,7 @@ final class Vista_Guia {
 				printf(
 					/* translators: %s: URL/link to the developer portal */
 					esc_html__( 'Ve a %s', 'convoca-publisher' ),
-					'<a href="https://developers.tiktok.com/" target="_blank">developers.tiktok.com</a>'
+					'<a href="https://developers.tiktok.com/" target="_blank" rel="noopener noreferrer">developers.tiktok.com</a>'
 				);
 				?>
 					</li>
@@ -164,7 +164,7 @@ final class Vista_Guia {
 				<li><?php echo esc_html__( 'Pega ambos en la pantalla del canal: Canales → TikTok', 'convoca-publisher' ); ?></li>
 			</ol>
 			<p><strong><?php echo esc_html__( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php echo esc_html__( 'Access Token, Open ID', 'convoca-publisher' ); ?></p>
-			<p><a href="https://developers.tiktok.com/documentation" target="_blank">📄 <?php echo esc_html__( 'Documentación oficial de TikTok', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://developers.tiktok.com/documentation" target="_blank" rel="noopener noreferrer">📄 <?php echo esc_html__( 'Documentación oficial de TikTok', 'convoca-publisher' ); ?></a></p>
 		</div>
 
 		<!-- Google My Business -->
@@ -173,7 +173,7 @@ final class Vista_Guia {
 			<p><strong><?php esc_html_e( 'Requiere:', 'convoca-publisher' ); ?></strong> <?php esc_html_e( 'Cuenta de Google, proyecto en Google Cloud Console, perfil de empresa y acceso aprobado a las APIs de Google Business Profile.', 'convoca-publisher' ); ?></p>
 
 			<h3><?php esc_html_e( '1. Pide el acceso (allowlist) ANTES de crear credenciales', 'convoca-publisher' ); ?></h3>
-			<p><?php esc_html_e( 'La API v4 no es de autoservicio. Con un proyecto nuevo responde 403 "Permission denied to get service". Hay que solicitar el acceso básico desde una cuenta que administre el perfil, indicando el número de proyecto, en:', 'convoca-publisher' ); ?> <a href="https://support.google.com/business/workflow/16726127" target="_blank"><?php esc_html_e( 'Solicitud de acceso básico a las APIs', 'convoca-publisher' ); ?></a>.</p> <!-- convoca-hygiene-ignore: dominio público de Google. -->
+			<p><?php esc_html_e( 'La API v4 no es de autoservicio. Con un proyecto nuevo responde 403 "Permission denied to get service". Hay que solicitar el acceso básico desde una cuenta que administre el perfil, indicando el número de proyecto, en:', 'convoca-publisher' ); ?> <a href="https://support.google.com/business/workflow/16726127" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Solicitud de acceso básico a las APIs', 'convoca-publisher' ); ?></a>.</p> <!-- convoca-hygiene-ignore: dominio público de Google. -->
 			<p><?php esc_html_e( 'La revisión tarda 7–10 días laborables y solo se admite una solicitud por proyecto. No la reenvíes: si está en revisión, espera.', 'convoca-publisher' ); ?></p>
 
 			<h3><?php esc_html_e( '2. Habilita las tres APIs, no solo una', 'convoca-publisher' ); ?></h3>
@@ -198,7 +198,7 @@ final class Vista_Guia {
 			<p><?php esc_html_e( 'El campo pide un Access Token OAuth 2.0 pegado a mano. Google lo caduca a los 60 minutos, así que el canal sirve para una publicación puntual, no para automatizar. Si el token se pega una hora antes, la publicación fallará al día siguiente.', 'convoca-publisher' ); ?></p>
 			<p class="description"><?php esc_html_e( 'Para automatizar de verdad haría falta un refresh token (client_id, client_secret y refresh_token) y refrescar en cada envío. Hoy el plugin no lo hace; no es un fallo del token.', 'convoca-publisher' ); ?></p>
 			<p><strong><?php esc_html_e( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php esc_html_e( 'Access Token (OAuth 2.0), Location ID.', 'convoca-publisher' ); ?></p>
-			<p><a href="https://developers.google.com/my-business" target="_blank">📄 <?php esc_html_e( 'Documentación oficial de Google Business Profile API', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://developers.google.com/my-business" target="_blank" rel="noopener noreferrer">📄 <?php esc_html_e( 'Documentación oficial de Google Business Profile API', 'convoca-publisher' ); ?></a></p>
 		</div>
 
 		<!-- Telegram -->
@@ -216,7 +216,7 @@ final class Vista_Guia {
 				<li><?php echo esc_html__( 'Pega token y chat ID en la pantalla del canal: Canales → Telegram', 'convoca-publisher' ); ?></li>
 			</ol>
 			<p><strong><?php echo esc_html__( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php echo esc_html__( 'Token del Bot, Chat ID', 'convoca-publisher' ); ?></p>
-			<p><a href="https://core.telegram.org/bots/api" target="_blank">📄 <?php echo esc_html__( 'Documentación oficial de Telegram Bot API', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://core.telegram.org/bots/api" target="_blank" rel="noopener noreferrer">📄 <?php echo esc_html__( 'Documentación oficial de Telegram Bot API', 'convoca-publisher' ); ?></a></p>
 		</div>
 
 		<!-- Mastodon -->
@@ -233,7 +233,7 @@ final class Vista_Guia {
 				<li><?php echo esc_html__( 'Pega ambos en la pantalla del canal: Canales → Mastodon', 'convoca-publisher' ); ?></li>
 			</ol>
 			<p><strong><?php echo esc_html__( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php echo esc_html__( 'Servidor (URL base), Access Token, Visibilidad (opcional)', 'convoca-publisher' ); ?></p>
-			<p><a href="https://docs.joinmastodon.org/api/" target="_blank">📄 <?php echo esc_html__( 'Documentación oficial de Mastodon API', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://docs.joinmastodon.org/api/" target="_blank" rel="noopener noreferrer">📄 <?php echo esc_html__( 'Documentación oficial de Mastodon API', 'convoca-publisher' ); ?></a></p>
 		</div>
 		<?php
 	}
