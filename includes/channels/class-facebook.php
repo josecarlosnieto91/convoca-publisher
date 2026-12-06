@@ -52,7 +52,7 @@ class Facebook implements ChannelInterface {
 		$clave_muro = '_convoca_publisher_fb_' . md5( (string) $page_id ) . '_post_id';
 		$muro_id    = (string) get_post_meta( $post_id, $clave_muro, true );
 
-		$api_url = "https://graph.facebook.com/v22.0/{$page_id}/feed";
+		$api_url = 'https://graph.facebook.com/v22.0/' . rawurlencode( $page_id ) . '/feed';
 
 		$data = array(
 			'message'      => $message,
@@ -60,7 +60,9 @@ class Facebook implements ChannelInterface {
 			'access_token' => $token,
 		);
 
-		if ( ! empty( $image_url ) ) {
+		// La imagen la descargan Meta y Google desde SUS servidores: si la URL apunta a la red
+		// interna, es un SSRF indirecto y además el enlace no le sirve a nadie (publisher#100).
+		if ( ! empty( $image_url ) && \ConvocaPublisher\Platform_Rules::url_segura( $image_url ) ) {
 			$data['picture'] = $image_url;
 		}
 
@@ -163,10 +165,19 @@ class Facebook implements ChannelInterface {
 			);
 		}
 
+		// Meta descarga la imagen desde SUS servidores: una URL que no sea pública y HTTPS no vale
+		// (publisher#100).
+		if ( ! \ConvocaPublisher\Platform_Rules::url_segura( $image_url ) ) {
+			return array(
+				'success' => false,
+				'error'   => __( 'la imagen destacada no es una URL pública por HTTPS: Instagram no puede descargarla', 'convoca-publisher' ),
+			);
+		}
+
 		$limite     = \ConvocaPublisher\Platform_Rules::limit( 'instagram' );
 		$pie        = mb_substr( $message, 0, $limite );
 		$contenedor = wp_remote_post(
-			"https://graph.facebook.com/v22.0/{$ig_id}/media",
+			'https://graph.facebook.com/v22.0/' . rawurlencode( (string) $ig_id ) . '/media',
 			array(
 				'timeout' => 30,
 				'body'    => array(
@@ -196,7 +207,7 @@ class Facebook implements ChannelInterface {
 		}
 
 		$publicacion = wp_remote_post(
-			"https://graph.facebook.com/v22.0/{$ig_id}/media_publish",
+			'https://graph.facebook.com/v22.0/' . rawurlencode( (string) $ig_id ) . '/media_publish',
 			array(
 				'timeout' => 30,
 				'body'    => array(
@@ -293,7 +304,7 @@ class Facebook implements ChannelInterface {
 		$page_id = $this->get_page_id();
 
 		$resp = wp_remote_get(
-			"https://graph.facebook.com/v22.0/{$page_id}?fields=instagram_business_account{username}&access_token=" . rawurlencode( $this->get_token() ),
+			'https://graph.facebook.com/v22.0/' . rawurlencode( (string) $page_id ) . '?fields=instagram_business_account{username}&access_token=' . rawurlencode( $this->get_token() ),
 			array( 'timeout' => 15 )
 		);
 

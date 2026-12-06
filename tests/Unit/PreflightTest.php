@@ -95,4 +95,37 @@ final class PreflightTest extends TestCase
         $this->assertFalse($check['ok']);
         $this->assertStringContainsString('no tiene título', implode(' ', $check['blockers']));
     }
+
+    /**
+     * Un HEAD que no responde (red caída) no bloquea: es «no se pudo comprobar», no «imagen mala»
+     * (publisher#65).
+     */
+    public function test_un_head_sin_respuesta_no_bloquea(): void
+    {
+        $GLOBALS['_cp_test_head_response'] = new \WP_Error('http_request_failed', 'timeout');
+
+        $resultado = Preflight::validate(10, 'instagram');
+
+        $this->assertStringNotContainsString(
+            'devolvió',
+            implode(' ', (array) $resultado['blockers']),
+            'sin respuesta no se puede afirmar que la imagen esté mal'
+        );
+    }
+
+    /**
+     * Y una imagen que no es pública por HTTPS no se manda a Meta (publisher#100).
+     */
+    public function test_la_imagen_no_publica_no_se_manda(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_facebook_token']   = 'token';
+        $GLOBALS['_cp_test_options']['convoca_publisher_facebook_page_id'] = '123';
+        $GLOBALS['_cp_test_http'] = [];
+
+        (new \ConvocaPublisher\Channels\Facebook())->publish(1, 'Hola', 'https://example.test/x', 'http://192.168.1.10/foto.jpg');
+
+        $body = $GLOBALS['_cp_test_http'][0]['args']['body'] ?? [];
+
+        $this->assertArrayNotHasKey('picture', (array) $body, 'una foto interna no viaja a Meta');
+    }
 }

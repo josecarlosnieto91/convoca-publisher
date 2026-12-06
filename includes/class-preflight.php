@@ -94,13 +94,20 @@ final class Preflight {
 			);
 		}
 
-		if ( $check_url && 200 !== self::url_status( (string) $image['url'] ) ) {
-			$blockers[] = sprintf(
-				/* translators: 1: código HTTP, 2: URL de la imagen */
-				__( 'Instagram necesita una imagen pública que responda 200; %1$s devolvió %2$d.', 'convoca-publisher' ),
-				(string) $image['url'],
-				self::url_status( (string) $image['url'] )
-			);
+		if ( $check_url ) {
+			$estado = self::url_status( (string) $image['url'] );
+
+			// Un 0 es «no se pudo comprobar» (red caída, timeout), no «la imagen está mal»: un
+			// HEAD rechazado con 405/403 en un CDN que solo admite GET bloqueaba el envío aunque
+			// la imagen fuera servible (publisher#65).
+			if ( 0 !== $estado && 200 !== $estado ) {
+				$blockers[] = sprintf(
+					/* translators: 1: URL de la imagen, 2: código HTTP */
+					__( 'Instagram necesita una imagen pública que responda 200; %1$s devolvió %2$d.', 'convoca-publisher' ),
+					(string) $image['url'],
+					$estado
+				);
+			}
 		}
 
 		return $blockers;

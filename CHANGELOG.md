@@ -1,3 +1,17 @@
+## [1.24.16] — 2026-12-06
+
+### Corregido
+
+- **Los ids de Meta van codificados en la URL (#99).** `page_id` e `ig_id` venían de Ajustes y se
+  interpolaban tal cual: ahora `rawurlencode()` en las cinco llamadas a `graph.facebook.com`.
+- **La imagen tiene que ser pública para viajar a Meta (#100).** Meta la descarga desde sus
+  servidores: una URL `http://192.168.x.x/foto.jpg` era un SSRF indirecto y no le servía de nada.
+  Se valida con `Platform_Rules::url_segura()` en Facebook e Instagram, con un mensaje propio
+  cuando la imagen existe pero la URL no vale.
+- **Un `HEAD` sin respuesta ya no bloquea el envío (#65).** `url_status()` devuelve 0 cuando no pudo
+  comprobar, y un 0 no es «la imagen está mal»: un CDN que rechaza `HEAD` con 405 impedía publicar
+  aunque la imagen fuera servible. De paso, el código se pide una vez, no dos.
+
 ## [1.24.15] — 2026-12-06
 
 ### Corregido
