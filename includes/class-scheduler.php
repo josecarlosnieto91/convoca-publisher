@@ -178,6 +178,27 @@ class Scheduler {
 		return $fallidas;
 	}
 
+	/**
+	 * Quita de la lista las cuentas que ya constan como enviadas.
+	 *
+	 * Los fallos del historial pueden ser viejos: si la cuenta salió después por otra vía, el
+	 * reintento la duplicaba (auditoría 2026-12, publisher#80).
+	 *
+	 * @param int      $post_id Entrada.
+	 * @param string[] $canales Cuentas a reintentar.
+	 * @return string[]
+	 */
+	private static function sin_las_ya_enviadas( int $post_id, array $canales ): array {
+		$enviadas = Publisher::sent_map( $post_id );
+
+		return array_values(
+			array_filter(
+				$canales,
+				static fn( string $cuenta ): bool => ! isset( $enviadas[ $cuenta ] )
+			)
+		);
+	}
+
 	public static function retry_failed(): void {
 		$logs = get_option( 'convoca_publisher_publish_log', array() );
 
@@ -206,17 +227,7 @@ class Scheduler {
 			$estado  = self::estado_reintentos( $post_id );
 			$debidas = self::canales_debidos( $post_id, $canales, $estado );
 
-			// Los fallos del historial pueden ser viejos: si la cuenta ya consta como enviada
-			// (salió por otra vía, o un reintento anterior lo consiguió), no se repite. Antes se
-			// miraba solo `failed_accounts` y se volvía a publicar (auditoría 2026-12,
-			// publisher#80).
-			$enviadas = Publisher::sent_map( $post_id );
-			$debidas  = array_values(
-				array_filter(
-					$debidas,
-					static fn( string $cuenta ): bool => ! isset( $enviadas[ $cuenta ] )
-				)
-			);
+			$debidas = self::sin_las_ya_enviadas( $post_id, $debidas );
 
 			if ( array() === $debidas ) {
 				continue;
