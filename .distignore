@@ -48,3 +48,9 @@ phpstan-stubs/
 wpml-config.xml
 # Política del proyecto: los .htaccess no viajan (el empaquetador ya los quita).
 .htaccess
+
+# Herramientas de desarrollo: no van al paquete que se instala.
+.specify/
+.quality/
+.pre-commit-config.yaml
+specs/
