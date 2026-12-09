@@ -2,7 +2,7 @@
 Contributors: josecarlosnietoramos
 Tags: social-media, publishing, scheduling, telegram, mastodon
 Requires at least: 6.4
-Tested up to: 7.1.5
+Tested up to: 7.2
 Requires PHP: 8.2
 Stable tag: 1.24.32
 License: GPL-2.0-or-later
