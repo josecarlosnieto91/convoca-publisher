@@ -236,7 +236,7 @@ class Publisher {
 
 		$cuentas = Queue::accounts_for_post( $post_id, $this->channels );
 		if ( array() === $cuentas ) {
-			update_post_meta( $post_id, '_convoca_publisher_proposal_note', Routing::no_match_note( $post_id ) ?: __( 'No hay cuentas disponibles para esta entrada.', 'convoca-publisher' ) );
+			update_post_meta( $post_id, '_convoca_publisher_proposal_note', $this->nota_sin_cuentas( $post_id ) );
 			return 0;
 		}
 
@@ -588,6 +588,15 @@ class Publisher {
 	}
 
 	/**
+	 * Nota para el editor cuando el enrutado no deja ninguna cuenta.
+	 *
+	 * @param int $post_id Entrada.
+	 */
+	private function nota_sin_cuentas( int $post_id ): string {
+		return Routing::no_match_note( $post_id ) ?: __( 'No hay cuentas disponibles para esta entrada.', 'convoca-publisher' );
+	}
+
+	/**
 	 * ¿Esta cuenta ya tiene propuesta u observación, o está en `observar`?
 	 *
 	 * Observar no crea propuesta aprobable: se registra la observación y nada más.
@@ -636,6 +645,24 @@ class Publisher {
 	}
 
 	/**
+	 * Resultado de la simulación para una cuenta que sí enviaría.
+	 *
+	 * @param \ConvocaPublisher\Channels\ChannelInterface $channel Cuenta.
+	 * @return array<string, mixed>
+	 */
+	private static function preview_ok( \ConvocaPublisher\Channels\ChannelInterface $channel ): array {
+		return array(
+			'success' => true,
+			'dry_run' => true,
+			'message' => sprintf(
+				/* translators: %s: channel name */
+				__( 'Simulación: se publicaría en %s.', 'convoca-publisher' ),
+				$channel->get_name()
+			),
+		);
+	}
+
+	/**
 	 * Simular el envío normal sin publicar en ninguna red (issue #30).
 	 *
 	 * Se usa cuando la pantalla de pruebas no tiene un canal configurado: antes publicaba
@@ -655,20 +682,9 @@ class Publisher {
 			$channel_id = (string) $channel_id;
 			$policy     = Policy::policy_for( $channel_id );
 
-			if ( Policy::MANUAL === $policy || Policy::OBSERVE === $policy ) {
-				$results[ $channel_id ] = self::preview_skip( $policy, $channel );
-				continue;
-			}
-
-			$results[ $channel_id ] = array(
-				'success' => true,
-				'dry_run' => true,
-				'message' => sprintf(
-					/* translators: %s: channel name */
-					__( 'Simulación: se publicaría en %s.', 'convoca-publisher' ),
-					$channel->get_name()
-				),
-			);
+			$results[ $channel_id ] = ( Policy::MANUAL === $policy || Policy::OBSERVE === $policy )
+				? self::preview_skip( $policy, $channel )
+				: self::preview_ok( $channel );
 		}
 
 		return $results;
