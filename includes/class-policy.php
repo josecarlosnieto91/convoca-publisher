@@ -17,8 +17,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Decide qué se hace con cada cuenta al publicar una entrada.
  *
- * Dos modos —`auto` (gratis) y `cola` (PRO)— y tres estados por cuenta dentro de `cola`:
- * `auto` envía, `revisar` deja una propuesta y `manual` no hace nada hasta que alguien comparte.
+ * Dos modos —`auto` (gratis) y `cola` (PRO)— y cuatro estados por cuenta: `auto` envía,
+ * `revisar` deja una propuesta, `manual` no hace nada hasta que alguien comparte y `observar`
+ * registra lo que habría publicado sin llamar al canal ni crear propuesta aprobable.
  *
  * Las reglas viven aquí, sin tocar WordPress más que para leer opciones, para poder probarlas a pelo:
  * el motor no vuelve a decidir por su cuenta a qué cuenta manda cada entrada (publisher#20).
@@ -52,12 +53,18 @@ final class Policy {
 	public const MANUAL = 'manual';
 
 	/**
+	 * Registra lo que habría publicado sin llamar al canal. Es una salvaguarda: no depende
+	 * de licencia ni de modo, y nunca envía.
+	 */
+	public const OBSERVE = 'observar';
+
+	/**
 	 * Estados válidos por cuenta.
 	 *
 	 * @return string[]
 	 */
 	public static function states(): array {
-		return array( self::AUTO, self::REVIEW, self::MANUAL );
+		return array( self::AUTO, self::REVIEW, self::MANUAL, self::OBSERVE );
 	}
 
 	/**
@@ -92,6 +99,8 @@ final class Policy {
 	 *
 	 * - En modo `auto` todo publica, salvo lo que esté en `manual`. Un `revisar` guardado se trata
 	 *   como `manual`: cambiar de modo no puede publicar sin revisión lo que estaba esperando.
+	 * - `observar` se traduce a sí mismo en cualquier modo y con o sin licencia: no publica nada,
+	 *   así que perder la licencia o cambiar de modo no puede volverlo más permisivo.
 	 * - Sin licencia PRO, `revisar` también cae a `manual` (nada sale solo por haber perdido la
 	 *   licencia); `auto` sigue publicando, que es la función gratis.
 	 *
@@ -103,6 +112,10 @@ final class Policy {
 
 		if ( ! in_array( $estado, self::states(), true ) ) {
 			$estado = self::AUTO;
+		}
+
+		if ( self::OBSERVE === $estado ) {
+			return self::OBSERVE;
 		}
 
 		if ( self::MODE_AUTO === self::mode() ) {

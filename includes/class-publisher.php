@@ -247,7 +247,12 @@ class Publisher {
 		foreach ( $cuentas as $channel_id => $channel ) {
 			$channel_id = (string) $channel_id;
 
-			if ( isset( $enviadas[ $channel_id ] ) || Retry::has_proposal( $post_id, $channel_id ) ) {
+			if ( isset( $enviadas[ $channel_id ] ) || Retry::has_proposal( $post_id, $channel_id ) || Retry::has_observed( $post_id, $channel_id ) ) {
+				continue;
+			}
+
+			// Observar no crea propuesta aprobable: se registra la observación y nada más.
+			if ( Policy::OBSERVE === Policy::policy_for( $channel_id ) ) {
 				continue;
 			}
 
@@ -377,6 +382,35 @@ class Publisher {
 			}
 
 			$message = $cabe['message'];
+
+			// Observar: se registra lo que se habría publicado y no se toca el canal.
+			// No crea propuesta aprobable ni fila de reintento (estado `observado`), así que
+			// el cron de reintentos no la toca y nadie puede «aprobar» un envío que no hubo.
+			if ( Policy::OBSERVE === $policy && ! $force ) {
+				$nuevo = ! Retry::has_observed( $post_id, $channel_id );
+				Retry::observe( $post_id, $channel_id, $message );
+
+				$results[ $channel_id ] = array(
+					'success'  => false,
+					'observed' => true,
+				);
+
+				if ( $nuevo ) {
+					$this->log_publish(
+						array(
+							'post_id'   => $post_id,
+							'title'     => $post->post_title,
+							'channel'   => $channel_id,
+							'permalink' => $url,
+							'success'   => false,
+							'observed'  => true,
+							'time'      => current_time( 'mysql' ),
+							'response'  => __( 'Observado: no se ha publicado (cuenta en modo observar).', 'convoca-publisher' ),
+						)
+					);
+				}
+				continue;
+			}
 
 			// Moderación (PRO): la cuenta en `revisar` deja una propuesta, no se envía.
 			if ( Policy::REVIEW === $policy && ! $approved ) {
@@ -586,6 +620,21 @@ class Publisher {
 					'message' => sprintf(
 						/* translators: %s: channel name */
 						__( 'Simulación: %s está en modo manual y no se enviaría.', 'convoca-publisher' ),
+						$channel->get_name()
+					),
+				);
+				continue;
+			}
+
+			if ( Policy::OBSERVE === $policy ) {
+				$results[ $channel_id ] = array(
+					'success'  => false,
+					'skipped'  => Policy::OBSERVE,
+					'observed' => true,
+					'dry_run'  => true,
+					'message'  => sprintf(
+						/* translators: %s: channel name */
+						__( 'Simulación: %s está en modo observar y no se enviaría.', 'convoca-publisher' ),
 						$channel->get_name()
 					),
 				);

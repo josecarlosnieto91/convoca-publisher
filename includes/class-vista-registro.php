@@ -91,6 +91,7 @@ final class Vista_Registro {
 						<option value=""><?php echo esc_html__( 'Todos', 'convoca-publisher' ); ?></option>
 						<option value="ok" <?php selected( $estado, 'ok' ); ?>><?php echo esc_html__( 'Salió', 'convoca-publisher' ); ?> (<?php echo (int) $datos['statuses']['ok']; ?>)</option>
 						<option value="fail" <?php selected( $estado, 'fail' ); ?>><?php echo esc_html__( 'Falló', 'convoca-publisher' ); ?> (<?php echo (int) $datos['statuses']['fail']; ?>)</option>
+						<option value="observado" <?php selected( $estado, 'observado' ); ?>><?php echo esc_html__( 'Observado (sin enviar)', 'convoca-publisher' ); ?> (<?php echo (int) $datos['statuses']['observado']; ?>)</option>
 					</select>
 
 					<button type="submit" class="button"><?php echo esc_html__( 'Filtrar', 'convoca-publisher' ); ?></button>
@@ -127,9 +128,14 @@ final class Vista_Registro {
 				<?php else : ?>
 					<div class="cp-log__scroll">
 						<?php foreach ( $paginado['entries'] as $log ) : ?>
+							<?php
+							$log_estado = Admin\Log_View::status( $log );
+							$log_clase  = 'ok' === $log_estado ? 'ok' : ( 'observado' === $log_estado ? 'observado' : 'fail' );
+							$log_texto  = 'ok' === $log_estado ? 'OK' : ( 'observado' === $log_estado ? __( 'OBSERVADO', 'convoca-publisher' ) : 'FAIL' );
+							?>
 							<div class="cp-log__row">
-								<span class="cp-status <?php echo ! empty( $log['success'] ) ? 'ok' : 'fail'; ?>">
-									<?php echo ! empty( $log['success'] ) ? 'OK' : 'FAIL'; ?>
+								<span class="cp-status <?php echo esc_attr( $log_clase ); ?>">
+									<?php echo esc_html( $log_texto ); ?>
 								</span>
 								<span class="cp-log__time"><?php echo isset( $log['time'] ) ? esc_html( (string) $log['time'] ) : ''; ?></span>
 								<span class="cp-log__channel"><?php echo esc_html( Admin\Log_View::label( (string) ( $log['channel'] ?? '' ), $redes, $nombres ) ); ?></span>

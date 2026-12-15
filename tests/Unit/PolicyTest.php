@@ -113,4 +113,39 @@ final class PolicyTest extends TestCase {
 
 		$this->assertSame( Policy::AUTO, Policy::policy_for( 'telegram' ) );
 	}
+
+	public function test_observar_es_un_estado_valido(): void {
+		$this->assertContains( Policy::OBSERVE, Policy::states() );
+	}
+
+	public function test_en_modo_auto_observar_se_queda_observar(): void {
+		update_option( Policy::MODE_OPTION, Policy::MODE_AUTO );
+		update_option( Policy::POLICY_OPTION, array( '*' => Policy::AUTO, 'telegram' => Policy::OBSERVE ) );
+
+		$this->assertSame( Policy::OBSERVE, Policy::policy_for( 'telegram' ), 'observar no cae a manual ni publica' );
+		$this->assertSame( Policy::AUTO, Policy::policy_for( 'facebook' ) );
+	}
+
+	public function test_sin_licencia_observar_sigue_observar(): void {
+		update_option( Policy::MODE_OPTION, Policy::MODE_QUEUE );
+		update_option( Policy::POLICY_OPTION, array( '*' => Policy::OBSERVE ) );
+
+		$this->assertSame( Policy::OBSERVE, Policy::policy_for( 'telegram' ) );
+	}
+
+	public function test_con_licencia_en_modo_cola_observar_se_respeta(): void {
+		$this->con_licencia();
+		update_option( Policy::MODE_OPTION, Policy::MODE_QUEUE );
+		update_option( Policy::POLICY_OPTION, array( '*' => Policy::AUTO, 'telegram' => Policy::OBSERVE ) );
+
+		$this->assertSame( Policy::OBSERVE, Policy::policy_for( 'telegram' ) );
+		$this->assertSame( Policy::AUTO, Policy::policy_for( 'facebook' ) );
+	}
+
+	public function test_la_migracion_no_genera_observar(): void {
+		foreach ( array( array( false, 'off', array() ), array( true, 'all', array() ), array( true, 'canal', array( 'telegram' ) ), array( true, 'off', array() ) ) as $caso ) {
+			$mapa = Policy::migration( ...$caso );
+			$this->assertNotContains( Policy::OBSERVE, $mapa['policy'], 'las opciones viejas no pueden dejar una cuenta observando' );
+		}
+	}
 }

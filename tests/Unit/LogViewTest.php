@@ -113,7 +113,7 @@ final class LogViewTest extends TestCase
         $datos = Log_View::facets($this->historial(), ['telegram-apuntes' => 'telegram']);
 
         $this->assertSame(5, $datos['total']);
-        $this->assertSame(['ok' => 2, 'fail' => 3], $datos['statuses']);
+        $this->assertSame(['ok' => 2, 'fail' => 3, 'observado' => 0], $datos['statuses']);
         $this->assertSame(['facebook', 'linkedin', 'telegram'], $datos['networks']);
         $this->assertArrayHasKey('telegram-apuntes', $datos['accounts']);
     }

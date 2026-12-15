@@ -134,13 +134,14 @@ final class Vista_Ajustes {
 							<select name="<?php echo esc_attr( Policy::POLICY_OPTION . '[' . $id . ']' ); ?>" id="convoca_policy_<?php echo esc_attr( $id ); ?>">
 								<option value="<?php echo esc_attr( Policy::AUTO ); ?>" <?php selected( $estado, Policy::AUTO ); ?>><?php echo esc_html__( 'Enviar al publicar', 'convoca-publisher' ); ?></option>
 								<option value="<?php echo esc_attr( Policy::REVIEW ); ?>" <?php selected( $estado, Policy::REVIEW ); ?>><?php echo esc_html__( 'Dejar propuesta para revisar', 'convoca-publisher' ); ?></option>
+								<option value="<?php echo esc_attr( Policy::OBSERVE ); ?>" <?php selected( $estado, Policy::OBSERVE ); ?>><?php echo esc_html__( 'Observar (registra sin publicar)', 'convoca-publisher' ); ?></option>
 								<option value="<?php echo esc_attr( Policy::MANUAL ); ?>" <?php selected( $estado, Policy::MANUAL ); ?>><?php echo esc_html__( 'No enviar: solo a mano', 'convoca-publisher' ); ?></option>
 							</select>
 						</td>
 					</tr>
 				<?php endforeach; ?>
 			</table>
-			<p class="description"><?php echo esc_html__( 'En modo automático todo envía al publicar salvo lo marcado «solo a mano». «Dejar propuesta» solo funciona con el modo cola y licencia PRO; sin licencia se trata como «solo a mano».', 'convoca-publisher' ); ?></p>
+			<p class="description"><?php echo esc_html__( 'En modo automático todo envía al publicar salvo lo marcado «solo a mano» u «observar». «Dejar propuesta» solo funciona con el modo cola y licencia PRO; sin licencia se trata como «solo a mano». «Observar» no envía nunca: deja constancia en el historial de lo que se habría publicado.', 'convoca-publisher' ); ?></p>
 		</div>
 
 		<?php submit_button(); ?>

@@ -142,6 +142,11 @@ class Metabox {
 				continue;
 			}
 			$nombre = isset( $channels[ $channel_id ] ) ? $channels[ $channel_id ]->get_name() : (string) $channel_id;
+			if ( ! empty( $result['observed'] ) ) {
+				echo '<p class="cp-meta__row">👁 <strong>' . esc_html( $nombre ) . '</strong>: ';
+				echo esc_html__( 'Observado (registrado, no enviado)', 'convoca-publisher' ) . '</p>';
+				continue;
+			}
 			echo '<p class="cp-meta__row">❌ <strong>' . esc_html( $nombre ) . '</strong>: ';
 			echo '<span class="cp-meta__fail">' . esc_html( (string) ( $result['error'] ?? __( 'Error', 'convoca-publisher' ) ) ) . '</span></p>';
 		}
@@ -161,6 +166,9 @@ class Metabox {
 		}
 		if ( isset( $por_hacer[ Policy::REVIEW ] ) ) {
 			echo '<p>' . esc_html__( 'Quedará propuesta para revisar:', 'convoca-publisher' ) . ' ' . esc_html( implode( ', ', $por_hacer[ Policy::REVIEW ] ) ) . '</p>';
+		}
+		if ( isset( $por_hacer[ Policy::OBSERVE ] ) ) {
+			echo '<p>' . esc_html__( 'Se observará sin publicar:', 'convoca-publisher' ) . ' ' . esc_html( implode( ', ', $por_hacer[ Policy::OBSERVE ] ) ) . '</p>';
 		}
 		if ( isset( $por_hacer[ Policy::MANUAL ] ) ) {
 			echo '<p>' . esc_html__( 'Solo a mano (Compartir ahora):', 'convoca-publisher' ) . ' ' . esc_html( implode( ', ', $por_hacer[ Policy::MANUAL ] ) ) . '</p>';

@@ -58,6 +58,13 @@ class Retry {
 	public const STATUS_FAILED = 'failed';
 
 	/**
+	 * Cuenta en `observar`: se registra lo que se habría publicado, sin enviar ni ofrecer
+	 * aprobación. El cron de reintentos solo mira `pending` y `processing`, así que esta
+	 * fila queda fuera de él.
+	 */
+	public const STATUS_OBSERVED = 'observado';
+
+	/**
 	 * Nombre completo de la tabla de la cola (con el prefijo del sitio).
 	 */
 	public static function table_name(): string {
@@ -356,6 +363,39 @@ class Retry {
 	 * ¿Hay ya una propuesta para esta entrada y cuenta?
 	 */
 	public static function has_proposal( int $post_id, string $channel ): bool {
+		return self::has_status( $post_id, $channel, self::STATUS_PROPOSAL );
+	}
+
+	/**
+	 * Registrar una observación: lo que se habría publicado en una cuenta en `observar`.
+	 *
+	 * Idempotente por la clave única (entrada, cuenta, estado): publicar varias veces la misma
+	 * entrada no multiplica filas.
+	 *
+	 * @param int    $post_id ID del post.
+	 * @param string $channel ID de la cuenta.
+	 * @param string $payload Mensaje que se habría enviado.
+	 * @return int ID de la fila.
+	 */
+	public static function observe( int $post_id, string $channel, string $payload = '' ): int {
+		if ( self::has_observed( $post_id, $channel ) ) {
+			return 0;
+		}
+
+		return self::enqueue( $post_id, $channel, $payload, 0, self::STATUS_OBSERVED );
+	}
+
+	/**
+	 * ¿Esta entrada ya tiene una fila de observación en esta cuenta?
+	 */
+	public static function has_observed( int $post_id, string $channel ): bool {
+		return self::has_status( $post_id, $channel, self::STATUS_OBSERVED );
+	}
+
+	/**
+	 * ¿Existe una fila de la cola con este estado para la entrada y la cuenta?
+	 */
+	private static function has_status( int $post_id, string $channel, string $status ): bool {
 		global $wpdb;
 		$table = $wpdb->prefix . self::TABLE;
 
@@ -364,7 +404,7 @@ class Retry {
 				"SELECT id FROM {$table} WHERE post_id = %d AND channel = %s AND status = %s LIMIT 1",
 				$post_id,
 				$channel,
-				self::STATUS_PROPOSAL
+				$status
 			)
 		);
 	}

@@ -125,6 +125,10 @@ class Log_View {
 	 * @param array<string, mixed> $entry Fila del historial.
 	 */
 	public static function status( array $entry ): string {
+		if ( ! empty( $entry['observed'] ) ) {
+			return 'observado';
+		}
+
 		return ! empty( $entry['success'] ) ? 'ok' : 'fail';
 	}
 
@@ -154,8 +158,9 @@ class Log_View {
 		$nets     = array();
 		$accounts = array();
 		$statuses = array(
-			'ok'   => 0,
-			'fail' => 0,
+			'ok'        => 0,
+			'fail'      => 0,
+			'observado' => 0,
 		);
 		$total    = 0;
 
@@ -198,8 +203,8 @@ class Log_View {
 	 * @param array<string, mixed> $entry Fila del historial.
 	 */
 	public static function retryable( array $entry ): bool {
-		if ( empty( $entry['success'] ) === false || ! self::is_entry( $entry ) ) {
-			return false; // Ya salió, o no es un envío.
+		if ( empty( $entry['success'] ) === false || ! empty( $entry['observed'] ) || ! self::is_entry( $entry ) ) {
+			return false; // Ya salió, se observó sin enviar, o no es un envío.
 		}
 
 		return ( (int) ( $entry['post_id'] ?? 0 ) ) > 0;
