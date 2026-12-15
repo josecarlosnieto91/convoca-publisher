@@ -247,12 +247,7 @@ class Publisher {
 		foreach ( $cuentas as $channel_id => $channel ) {
 			$channel_id = (string) $channel_id;
 
-			if ( isset( $enviadas[ $channel_id ] ) || Retry::has_proposal( $post_id, $channel_id ) || Retry::has_observed( $post_id, $channel_id ) ) {
-				continue;
-			}
-
-			// Observar no crea propuesta aprobable: se registra la observación y nada más.
-			if ( Policy::OBSERVE === Policy::policy_for( $channel_id ) ) {
+			if ( isset( $enviadas[ $channel_id ] ) || $this->cuenta_apartada( $post_id, $channel_id ) ) {
 				continue;
 			}
 
@@ -593,6 +588,54 @@ class Publisher {
 	}
 
 	/**
+	 * ¿Esta cuenta ya tiene propuesta u observación, o está en `observar`?
+	 *
+	 * Observar no crea propuesta aprobable: se registra la observación y nada más.
+	 *
+	 * @param int    $post_id    Entrada.
+	 * @param string $channel_id Cuenta.
+	 */
+	private function cuenta_apartada( int $post_id, string $channel_id ): bool {
+		return Retry::has_proposal( $post_id, $channel_id )
+			|| Retry::has_observed( $post_id, $channel_id )
+			|| Policy::OBSERVE === Policy::policy_for( $channel_id );
+	}
+
+	/**
+	 * Resultado de la simulación para una cuenta que no envía (manual u observar).
+	 *
+	 * @param string                                                   $policy  Estado efectivo.
+	 * @param \ConvocaPublisher\Channels\ChannelInterface              $channel Cuenta.
+	 * @return array<string, mixed>
+	 */
+	private static function preview_skip( string $policy, \ConvocaPublisher\Channels\ChannelInterface $channel ): array {
+		if ( Policy::OBSERVE === $policy ) {
+			return array(
+				'success'  => false,
+				'skipped'  => Policy::OBSERVE,
+				'observed' => true,
+				'dry_run'  => true,
+				'message'  => sprintf(
+					/* translators: %s: channel name */
+					__( 'Simulación: %s está en modo observar y no se enviaría.', 'convoca-publisher' ),
+					$channel->get_name()
+				),
+			);
+		}
+
+		return array(
+			'success' => false,
+			'skipped' => Policy::MANUAL,
+			'dry_run' => true,
+			'message' => sprintf(
+				/* translators: %s: channel name */
+				__( 'Simulación: %s está en modo manual y no se enviaría.', 'convoca-publisher' ),
+				$channel->get_name()
+			),
+		);
+	}
+
+	/**
 	 * Simular el envío normal sin publicar en ninguna red (issue #30).
 	 *
 	 * Se usa cuando la pantalla de pruebas no tiene un canal configurado: antes publicaba
@@ -612,32 +655,8 @@ class Publisher {
 			$channel_id = (string) $channel_id;
 			$policy     = Policy::policy_for( $channel_id );
 
-			if ( Policy::MANUAL === $policy ) {
-				$results[ $channel_id ] = array(
-					'success' => false,
-					'skipped' => Policy::MANUAL,
-					'dry_run' => true,
-					'message' => sprintf(
-						/* translators: %s: channel name */
-						__( 'Simulación: %s está en modo manual y no se enviaría.', 'convoca-publisher' ),
-						$channel->get_name()
-					),
-				);
-				continue;
-			}
-
-			if ( Policy::OBSERVE === $policy ) {
-				$results[ $channel_id ] = array(
-					'success'  => false,
-					'skipped'  => Policy::OBSERVE,
-					'observed' => true,
-					'dry_run'  => true,
-					'message'  => sprintf(
-						/* translators: %s: channel name */
-						__( 'Simulación: %s está en modo observar y no se enviaría.', 'convoca-publisher' ),
-						$channel->get_name()
-					),
-				);
+			if ( Policy::MANUAL === $policy || Policy::OBSERVE === $policy ) {
+				$results[ $channel_id ] = self::preview_skip( $policy, $channel );
 				continue;
 			}
 
