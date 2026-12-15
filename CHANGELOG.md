@@ -1,3 +1,20 @@
+## [1.24.33] — 2026-12-15
+
+### Añadido
+
+- **Estado `observar` por cuenta.** Una cuenta marcada «Observar (registra sin publicar)» deja
+  constancia de lo que se habría publicado en el historial (etiqueta `OBSERVADO`, filtro propio y sin
+  botón de reintentar) y una fila `observado` en la cola, fuera del cron de reintentos y sin
+  aprobación posible. No se llama al canal y no se crea propuesta. Se respeta en modo `auto` y sin
+  licencia PRO; el default de las cuentas existentes no cambia.
+
+### Pruebas
+
+- `Policy`: combinaciones con `observar`, en modo `auto`/`cola` y con/sin licencia, y que la
+  migración no produce `observar`.
+- Integración con canal doble: `observar` → 0 llamadas y 1 fila `observado`; pasar a `auto` publica una
+  vez; idempotencia al republicar; observación no aprobable; vista previa y log view.
+
 ## [1.24.32] — 2026-12-07
 
 ### Traducciones
