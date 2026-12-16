@@ -24,8 +24,6 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: wordpress
-        ports:
-          - 3306:3306
         options: >-
           --health-cmd="mysqladmin ping --silent"
           --health-interval=10s
@@ -105,7 +103,7 @@ jobs:
           unzip -oq "$RUNNER_TEMP/pcp-archivos/wordpress.zip" -d "$RUNNER_TEMP/wp"
           cp -r build-dir/convoca-publisher "$RUNNER_TEMP/wp/wordpress/wp-content/plugins/convoca-publisher"
           wp config create --path="$RUNNER_TEMP/wp/wordpress" --dbname=wordpress \
-            --dbuser=root --dbpass=root --dbhost=127.0.0.1
+            --dbuser=root --dbpass=root --dbhost=mysql
           wp core install --path="$RUNNER_TEMP/wp/wordpress" --url=http://localhost:8880 \
             --title=Convoca --admin_user=admin --admin_password=NoEsUnSecreto123 \
             --admin_email=ci@example.org --skip-email
