@@ -103,8 +103,10 @@ final class InstagramVerificationTest extends TestCase
 
         $this->assertNotEmpty($conInstagram, 'Hay que preguntarle a la página por su cuenta de Instagram.');
 
-        // Sin credencial Meta responde «(#200) Provide valid app ID»: la consulta tiene que llevarla.
-        $this->assertStringContainsString('access_token=', $conInstagram[0]['url']);
+        // Sin credencial Meta responde «(#200) Provide valid app ID»: la consulta tiene que llevarla,
+        // pero en la cabecera: en la URL acaba en logs de proxy y servidor (H-124).
+        $this->assertStringNotContainsString('access_token=', $conInstagram[0]['url'], 'el token no va en la URL');
+        $this->assertSame('Bearer TOKEN', $conInstagram[0]['args']['headers']['Authorization'] ?? '');
     }
 
     public function testNoPreguntaPorLaCuotaDePublicacionRetirada(): void
