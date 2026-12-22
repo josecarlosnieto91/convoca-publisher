@@ -2,6 +2,7 @@
 
 namespace ConvocaPublisher\Tests\Unit;
 
+use ConvocaPublisher\Admin;
 use ConvocaPublisher\Ajustes;
 use ConvocaPublisher\Channels\Linkedin;
 use ConvocaPublisher\Channels\Tiktok;
@@ -58,6 +59,58 @@ final class AjustesCredencialesTest extends TestCase {
 		$token = 'abc+def/ghi=123<>"\'jkl';
 
 		$this->assertSame( $token, Ajustes::credencial( $token ) );
+	}
+
+	/**
+	 * El formulario de una cuenta no puede pasar la credencial por texto visible (H-123).
+	 */
+	public function test_el_formulario_de_cuenta_conserva_el_token_tal_cual(): void {
+		$campos = array(
+			'convoca_publisher_telegram_token'   => array( 'type' => 'password' ),
+			'convoca_publisher_telegram_chat_id' => array( 'type' => 'text' ),
+		);
+		$valor  = 'abc' . '<def>ghi% jkl  mn';
+		$salida = Admin::ajustes_del_formulario(
+			$campos,
+			array(
+				'convoca_publisher_telegram_token'   => $valor,
+				'convoca_publisher_telegram_chat_id' => '-100',
+			)
+		);
+
+		$this->assertSame( $valor, $salida['convoca_publisher_telegram_token'], 'La credencial no se corrompe al guardar.' );
+	}
+
+	/**
+	 * Un secreto vacío conserva el anterior.
+	 */
+	public function test_el_formulario_de_cuenta_conserva_el_secreto_vacio(): void {
+		$campos = array(
+			'convoca_publisher_telegram_token' => array( 'type' => 'password' ),
+		);
+
+		$salida = Admin::ajustes_del_formulario(
+			$campos,
+			array( 'convoca_publisher_telegram_token' => '' ),
+			array( 'convoca_publisher_telegram_token' => 'anterior-de-prueba' )
+		);
+
+		$this->assertSame( 'anterior-de-prueba', $salida['convoca_publisher_telegram_token'] );
+	}
+
+	/**
+	 * Guardar una cuenta valida con el canal: un valor con espacios se rechaza antes (H-123).
+	 */
+	public function test_el_formulario_de_cuenta_valida_con_el_canal(): void {
+		$errores = Admin::validar_ajustes(
+			'linkedin',
+			array(
+				'convoca_publisher_linkedin_token' => 'tok en',
+				'convoca_publisher_linkedin_urn'   => 'organization:123',
+			)
+		);
+
+		$this->assertCount( 2, $errores, 'El canal dice qué campos no valen.' );
 	}
 
 	/**

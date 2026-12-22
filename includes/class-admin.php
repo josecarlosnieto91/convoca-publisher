@@ -1102,6 +1102,11 @@ class Admin {
 		}
 
 		$settings = self::ajustes_del_formulario( $campos, (array) wp_unslash( $_POST ), $anteriores );
+		$errores  = self::validar_ajustes( $network_id, $settings );
+
+		if ( array() !== $errores ) {
+			wp_die( esc_html( implode( ' ', $errores ) ) );
+		}
 
 		if ( $existe ) {
 			Profile_Store::update(
@@ -1156,9 +1161,16 @@ class Admin {
 				continue;
 			}
 
-			$valor = sanitize_text_field( (string) $enviado[ $option ] );
+			$es_credencial = 'password' === ( $campos[ $option ]['type'] ?? '' );
 
-			if ( 'password' === $campos[ $option ]['type'] && '' === $valor && isset( $anteriores[ $option ] ) ) {
+			// Un token puede llevar `<`, `>`, `%` o dos espacios: `sanitize_text_field` está
+			// hecho para texto visible y le cambia bytes que el proveedor rechaza después
+			// (H-123). Se limpia como credencial y solo se conserva el anterior si llega vacío.
+			$valor = $es_credencial
+				? Ajustes::credencial( $enviado[ $option ] )
+				: sanitize_text_field( (string) $enviado[ $option ] );
+
+			if ( $es_credencial && '' === $valor && isset( $anteriores[ $option ] ) ) {
 				$valor = (string) $anteriores[ $option ];
 			}
 
@@ -1166,6 +1178,19 @@ class Admin {
 		}
 
 		return $settings;
+	}
+
+	/**
+	 * Valida los ajustes de una cuenta con las reglas de su canal.
+	 *
+	 * @param string               $network_id Red.
+	 * @param array<string, mixed> $settings   Ajustes ya limpios.
+	 * @return string[] Errores; vacío si valen.
+	 */
+	public static function validar_ajustes( string $network_id, array $settings ): array {
+		$networks = Plugin::networks();
+
+		return isset( $networks[ $network_id ] ) ? $networks[ $network_id ]->validate_settings( $settings ) : array();
 	}
 
 	/**
