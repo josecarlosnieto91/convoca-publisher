@@ -412,7 +412,18 @@ class Metabox {
 
 		$resultado = $publicador->publish_to_accounts( $post_id, array( $cuenta ), true, false );
 		$envio     = $resultado[ $cuenta ] ?? array();
-		$ok        = ! empty( $envio['success'] );
+
+		self::responder_envio( $cuenta, $envio );
+	}
+
+	/**
+	 * Respuesta JSON del envío a una cuenta: resultado, mensaje y avisos.
+	 *
+	 * @param string               $cuenta Cuenta de destino.
+	 * @param array<string, mixed> $envio  Resultado de esa cuenta.
+	 */
+	private static function responder_envio( string $cuenta, array $envio ): void {
+		$ok = ! empty( $envio['success'] );
 
 		wp_send_json(
 			array(
