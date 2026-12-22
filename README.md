@@ -136,7 +136,7 @@ GPL v2 o posterior. Ver [LICENSE](LICENSE).
 
 ## 👤 Autor
 
-**José Carlos Nieto Ramos** — [josecarlosnietoramos.wordpress.com](https://josecarlosnietoramos.wordpress.com)
+Proyecto **Convoca** — [getconvoca.app](https://getconvoca.app)
 
 ---
 
