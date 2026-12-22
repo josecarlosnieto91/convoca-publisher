@@ -381,7 +381,8 @@ class Publisher {
 			// Observar: se registra lo que se habría publicado y no se toca el canal.
 			// No crea propuesta aprobable ni fila de reintento (estado `observado`), así que
 			// el cron de reintentos no la toca y nadie puede «aprobar» un envío que no hubo.
-			if ( Policy::OBSERVE === $policy && ! $force ) {
+			// Ni siquiera `force` lo salta: es una salvaguarda, no una preferencia (H-033).
+			if ( Policy::OBSERVE === $policy ) {
 				$nuevo = ! Retry::has_observed( $post_id, $channel_id );
 				Retry::observe( $post_id, $channel_id, $message );
 
