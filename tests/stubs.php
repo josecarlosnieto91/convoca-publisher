@@ -435,6 +435,11 @@ function delete_post_meta(int $post_id, string $meta_key, mixed $meta_value = ''
 
     return $existia;
 }
+function get_edit_post_link(int $post_id = 0, string $context = 'display'): ?string
+{
+    unset($context);
+    return 'http://example.com/wp-admin/post.php?post=' . $post_id . '&action=edit';
+}
 function get_posts(array $args = []): array
 {
     // El harness no tiene base de datos, pero sí tiene que **mirar los argumentos**: si
