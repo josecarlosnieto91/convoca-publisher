@@ -54,3 +54,7 @@ wpml-config.xml
 .quality/
 .pre-commit-config.yaml
 specs/
+
+# Documentación interna y guiones de desarrollo: no van en el paquete.
+.hermes/
+bin/
