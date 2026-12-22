@@ -172,6 +172,23 @@ final class RetryProcesoTest extends TestCase
         $this->assertCount(0, $canal->sent, 'no se publica dos veces');
     }
 
+    public function test_el_reintento_manda_la_imagen_destacada(): void
+    {
+        $canal = $this->canal();
+        $GLOBALS['_cp_test_thumbnail_id'] = 10;
+        $GLOBALS['_cp_test_attachment_url'] = 'https://example.test/foto.jpg';
+        $GLOBALS['_cp_test_db']['results'] = [$this->entrada()];
+
+        try {
+            Retry::process_queue();
+        } finally {
+            unset($GLOBALS['_cp_test_thumbnail_id'], $GLOBALS['_cp_test_attachment_url']);
+        }
+
+        $this->assertCount(1, $canal->sent);
+        $this->assertSame('https://example.test/foto.jpg', $canal->sent[0]['image_url'], 'el reintento no puede perder la imagen');
+    }
+
     public function test_una_fila_reclamada_y_publicada_con_exito_se_borra(): void
     {
         $canal = $this->canal();

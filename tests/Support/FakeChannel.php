@@ -18,7 +18,7 @@ final class FakeChannel implements ChannelInterface
     /**
      * Lo que se le ha mandado, en orden: permite afirmar qué llegó y con qué texto.
      *
-     * @var array<int, array{message: string, url: string}>
+     * @var array<int, array{message: string, url: string, image_url: string}>
      */
     public array $sent = [];
 
@@ -58,7 +58,7 @@ final class FakeChannel implements ChannelInterface
 
     public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
     {
-        $this->sent[] = ['message' => $message, 'url' => $url];
+        $this->sent[] = ['message' => $message, 'url' => $url, 'image_url' => $image_url];
 
         if ($this->explota) {
             // Falla DESPUÉS de haber mandado: es el caso ambiguo de publisher#61.
