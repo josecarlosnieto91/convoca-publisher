@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Convoca Publisher 1.18.1\n"
+"Project-Id-Version: Convoca Publisher 1.24.33\n"
 "Report-Msgid-Bugs-To: https://getconvoca.app\n"
-"POT-Creation-Date: 2026-09-11 18:00+0200\n"
-"PO-Revision-Date: 2026-09-11 18:00+0200\n"
+"POT-Creation-Date: 2026-12-22T00:00:00+00:00\n"
+"PO-Revision-Date: 2026-12-22T00:00:00+00:00\n"
 "Last-Translator: Convoca\n"
 "Language-Team: English (United States)\n"
 "Language: en_US\n"
@@ -1970,3 +1970,819 @@ msgstr "Test post: it went out."
 
 msgid "Prueba de publicación: falló."
 msgstr "Test post: it failed."
+
+#. Plugin Name of the plugin
+#: convoca-publisher.php
+#: convoca-publisher.php:69
+#: includes/class-admin.php:50
+#: includes/class-admin.php:51
+#: includes/class-admin.php:519
+#: includes/class-admin.php:935
+#: includes/class-dashboard.php:41
+msgid "Convoca Publisher"
+msgstr "Convoca Publisher"
+
+#: includes/channels/class-facebook.php:92
+#: includes/channels/class-facebook.php:411
+msgid "Meta no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "Meta has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#: includes/channels/class-facebook.php:177
+msgid "la imagen destacada no es una URL pública por HTTPS: Instagram no puede descargarla"
+msgstr "the featured image is not a public HTTPS URL: Instagram cannot download it"
+
+#. translators: %s: error message from Meta
+#: includes/channels/class-facebook.php:329
+#, php-format
+msgid "❌ Instagram: Meta respondió con un error (%s)"
+msgstr "❌ Instagram: Meta responded with an error (%s)"
+
+#: includes/channels/class-facebook.php:337
+msgid "⚠️ Instagram: la página no tiene ninguna cuenta de Instagram vinculada."
+msgstr "⚠️ Instagram: the page has no linked Instagram account."
+
+#. translators: 1: configured account ID, 2: correct account ID
+#: includes/channels/class-facebook.php:347
+#, php-format
+msgid "❌ Instagram: el ID configurado (%1$s) no es el de la cuenta vinculada a la página. El correcto es %2$s."
+msgstr "❌ Instagram: the configured ID (%1$s) is not the one of the account linked to the page. The correct one is %2$s."
+
+#. translators: 1: Instagram username, 2: Instagram account ID
+#: includes/channels/class-facebook.php:355
+#, php-format
+msgid "✅ Instagram: cuenta vinculada @%1$s (%2$s). Se publica por la API: primero el contenedor y luego la publicación, además del muro de la Página."
+msgstr "✅ Instagram: linked account @%1$s (%2$s). Published through the API: first the container and then the post, in addition to the Page wall."
+
+#: includes/channels/class-facebook.php:356
+msgid "sin nombre de usuario"
+msgstr "no username"
+
+#: includes/channels/class-googlemybusiness.php:115
+msgid "La ubicación de GMB no está configurada."
+msgstr "GMB location is not configured."
+
+#: includes/channels/class-googlemybusiness.php:184
+#: includes/channels/class-googlemybusiness.php:853
+msgid "El token de Google ha caducado o no es válido. Configura el refresh token para que se renueve solo, o vuelve a conectar la cuenta en Ajustes."
+msgstr "Google token has expired or is invalid. Configure the refresh token so it renews itself, or reconnect the account in Settings."
+
+#: includes/channels/class-googlemybusiness.php:258
+msgid "GMB no tiene token. Conecta la cuenta en Ajustes."
+msgstr "GMB has no token. Connect the account in Settings."
+
+#: includes/channels/class-googlemybusiness.php:288
+msgid "No se pudo renovar el token de Google: "
+msgstr "Could not refresh the Google token: "
+
+#: includes/channels/class-googlemybusiness.php:319
+msgid "No se pudo renovar el token de Google. Revisa el refresh token, o vuelve a conectar la cuenta en Ajustes."
+msgstr "Could not refresh the Google token. Check the refresh token, or reconnect the account in Settings."
+
+#: includes/channels/class-googlemybusiness.php:387
+msgid "Google My Business no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "Google My Business has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#: includes/channels/class-googlemybusiness.php:423
+msgid "La imagen destacada no es JPEG/PNG; Google no la acepta. Se envió sin foto."
+msgstr "The featured image is not JPEG/PNG; Google does not accept it. Sent without a photo."
+
+#: includes/channels/class-googlemybusiness.php:743
+msgid "Refresh token (recomendado)"
+msgstr "Refresh token (recommended)"
+
+#: includes/channels/class-googlemybusiness.php:745
+msgid "Con refresh token, client ID y client secret el canal pide un access token nuevo antes de cada envío: la conexión no caduca a la hora."
+msgstr "With refresh token, client ID and client secret the channel requests a new access token before each send: the connection does not expire after an hour."
+
+#: includes/channels/class-googlemybusiness.php:748
+msgid "Client ID de OAuth"
+msgstr "OAuth Client ID"
+
+#: includes/channels/class-googlemybusiness.php:750
+msgid "El de la aplicación de Google Cloud con la API de Business Profile habilitada."
+msgstr "The one from the Google Cloud application with the Business Profile API enabled."
+
+#: includes/channels/class-googlemybusiness.php:753
+msgid "Client secret de OAuth"
+msgstr "OAuth client secret"
+
+#: includes/channels/class-googlemybusiness.php:755
+msgid "Se guarda cifrado, igual que los tokens."
+msgstr "Stored encrypted, like the tokens."
+
+#: includes/channels/class-googlemybusiness.php:778
+msgid "Hace falta el access token o el refresh token de Google."
+msgstr "The Google access token or refresh token is required."
+
+#: includes/channels/class-googlemybusiness.php:782
+msgid "Con refresh token hacen falta también el client ID y el client secret."
+msgstr "With a refresh token, the client ID and client secret are also required."
+
+#: includes/channels/class-googlemybusiness.php:795
+msgid "El Location ID de GMB no está configurado."
+msgstr "The GMB Location ID is not configured."
+
+#: includes/channels/class-googlemybusiness.php:917
+msgid "✅ Conexión correcta. Location ID válido y el token se renueva solo."
+msgstr "✅ Connection OK. Valid Location ID and the token renews itself."
+
+#: includes/channels/class-googlemybusiness.php:920
+msgid "✅ Conexión correcta. Location ID válido y accesible. El token caduca en una hora: configura el refresh token para que no haya que renovarlo a mano."
+msgstr "✅ Connection OK. Valid and accessible Location ID. The token expires in an hour: configure the refresh token so it does not have to be renewed by hand."
+
+#: includes/channels/class-linkedin.php:113
+#: includes/channels/class-linkedin.php:196
+msgid "LinkedIn no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "LinkedIn has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#: includes/channels/class-linkedin.php:148
+msgid "El token de LinkedIn"
+msgstr "LinkedIn token"
+
+#: includes/channels/class-linkedin.php:149
+msgid "La URN de LinkedIn"
+msgstr "LinkedIn URN"
+
+#: includes/channels/class-mastodon.php:57
+msgid "El servidor de Mastodon no es una URL HTTPS pública válida."
+msgstr "The Mastodon server is not a valid public HTTPS URL."
+
+#: includes/channels/class-mastodon.php:140
+#: includes/channels/class-mastodon.php:328
+msgid "Mastodon no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "Mastodon has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#: includes/channels/class-mastodon.php:213
+msgid "No se pudo descargar la imagen destacada: el estado sale sin foto."
+msgstr "Could not download the featured image: the status goes out without a photo."
+
+#: includes/channels/class-mastodon.php:236
+msgid "Mastodon no aceptó la imagen: el estado sale sin foto."
+msgstr "Mastodon did not accept the image: the status goes out without a photo."
+
+#: includes/channels/class-mastodon.php:245
+msgid "Mastodon no devolvió la imagen subida: el estado sale sin foto."
+msgstr "Mastodon did not return the uploaded image: the status goes out without a photo."
+
+#: includes/channels/class-telegram.php:149
+#: includes/channels/class-telegram.php:230
+msgid "Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "Telegram has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#: includes/channels/class-tiktok.php:61
+msgid "TikTok necesita un vídeo (mp4, mov o webm) en la entrada; esta publicación no lo tiene."
+msgstr "TikTok needs a video (mp4, mov or webm) in the post; this publication does not have one."
+
+#: includes/channels/class-tiktok.php:109
+msgid "TikTok no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "TikTok has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#. translators: %s: motivo (vacío, espacios, demasiado largo)
+#: includes/channels/class-tiktok.php:168
+#, php-format
+msgid "El token de TikTok %s."
+msgstr "The TikTok token %s."
+
+#: includes/channels/class-tiktok.php:200
+msgid "Error de conexión con TikTok: "
+msgstr "Connection error with TikTok: "
+
+#: includes/channels/class-tiktok.php:215
+msgid "El token de TikTok pertenece a otra cuenta distinta del Open ID configurado."
+msgstr "The TikTok token belongs to a different account than the configured Open ID."
+
+#. translators: %s: TikTok display name.
+#: includes/channels/class-tiktok.php:225
+#, php-format
+msgid "Conexión correcta con TikTok (%s)."
+msgstr "Connection OK with TikTok (%s)."
+
+#: includes/channels/class-tiktok.php:226
+msgid "Conexión correcta con TikTok."
+msgstr "Connection OK with TikTok."
+
+#. translators: %d: HTTP status code.
+#: includes/channels/class-tiktok.php:232
+#, php-format
+msgid "respuesta HTTP %d"
+msgstr "HTTP response %d"
+
+#: includes/channels/class-tiktok.php:236
+msgid "TikTok rechazó la conexión: "
+msgstr "TikTok rejected the connection: "
+
+#: includes/channels/class-twitter.php:74
+msgid "El tuit salió sin imagen: no se pudo subir el adjunto."
+msgstr "The tweet went out without an image: the attachment could not be uploaded."
+
+#: includes/channels/class-twitter.php:113
+#: includes/channels/class-twitter.php:226
+msgid "X (Twitter) no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "X (Twitter) has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#: includes/channels/class-twitter.php:167
+msgid "Token OAuth 2.0 **de usuario** (no de aplicación) con permisos tweet.read, tweet.write y media.write: publicar y subir imágenes con un token de aplicación no funciona."
+msgstr "OAuth 2.0 **user** token (not application token) with tweet.read, tweet.write and media.write permissions: publishing and uploading images with an application token does not work."
+
+#: includes/class-admin.php:585
+#: includes/class-metabox.php:382
+msgid "No tienes permisos para publicar."
+msgstr "You do not have permission to publish."
+
+#: includes/class-admin.php:627
+msgid "Simulación: no se publica."
+msgstr "Simulation: nothing is published."
+
+#: includes/class-admin.php:631
+msgid "La red no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgstr "The network has not explained the failure. Retry the publication; if it happens again, check the channel credentials in Settings."
+
+#: includes/class-admin.php:813
+msgid "🔎 Simular publicación"
+msgstr "🔎 Simulate publication"
+
+#: includes/class-admin.php:817
+msgid "Sin canal de pruebas, esto solo simula: no publica en ninguna red."
+msgstr "Without a test channel, this only simulates: it does not publish to any network."
+
+#: includes/class-admin.php:856
+msgid "Ese canal no existe."
+msgstr "That channel does not exist."
+
+#: includes/class-admin.php:862
+msgid "La entrada no está publicada."
+msgstr "The post is not published."
+
+#. translators: %s: lista de redes.
+#: includes/class-admin.php:1400
+#, php-format
+msgid "Estas redes van con la licencia PRO del Publisher y ahora no se ofrecen: %s. Con la licencia se activan solas."
+msgstr "These networks require the Publisher PRO license and are not offered right now: %s. With the license they are enabled automatically."
+
+#: includes/class-ajustes.php:129
+msgid "está vacío"
+msgstr "is empty"
+
+#: includes/class-ajustes.php:133
+msgid "tiene espacios en medio; un token no los lleva"
+msgstr "has spaces in the middle; a token does not carry them"
+
+#. translators: %d: número de caracteres
+#: includes/class-ajustes.php:138
+#, php-format
+msgid "es demasiado largo (%d caracteres)"
+msgstr "is too long (%d characters)"
+
+#: includes/class-ajustes.php:143
+msgid "no empieza por urn:li:"
+msgstr "does not start with urn:li:"
+
+#: includes/class-manejador-cola.php:42
+msgid "No se ha podido quitar: ese envío ya no estaba en la cola."
+msgstr "Could not remove it: that send was no longer in the queue."
+
+#: includes/class-manejador-cola.php:70
+msgid "La fecha no es válida: revisa el día y la hora."
+msgstr "The date is not valid: check the day and time."
+
+#: includes/class-manejador-cola.php:82
+msgid "Esa fecha ya ha pasado: el envío saldría en la siguiente pasada de la cola."
+msgstr "That date has already passed: the send would go out on the next queue pass."
+
+#: includes/class-manejador-cola.php:89
+msgid "No se ha podido reprogramar: ese envío ya no estaba en la cola."
+msgstr "Could not reschedule: that send was no longer in the queue."
+
+#: includes/class-manejador-cola.php:191
+msgid "Vuelve a pulsar para seguir con los siguientes."
+msgstr "Press again to continue with the next ones."
+
+#: includes/class-metabox.php:106
+msgid "Publicar en RRSS"
+msgstr "Publish to social media"
+
+#: includes/class-metabox.php:147
+msgid "Observado (registrado, no enviado)"
+msgstr "Observed (logged, not sent)"
+
+#: includes/class-metabox.php:165
+msgid "Se enviará al guardar:"
+msgstr "Will be sent on save:"
+
+#: includes/class-metabox.php:168
+msgid "Quedará propuesta para revisar:"
+msgstr "Will be left as a proposal to review:"
+
+#: includes/class-metabox.php:171
+msgid "Se observará sin publicar:"
+msgstr "Will be observed without publishing:"
+
+#: includes/class-metabox.php:174
+msgid "Solo a mano (Compartir ahora):"
+msgstr "Manual only (Share now):"
+
+#: includes/class-metabox.php:386
+msgid "Esa cuenta no existe."
+msgstr "That account does not exist."
+
+#: includes/class-preflight.php:78
+msgid "La entrada no tiene título."
+msgstr "The post has no title."
+
+#: includes/class-preflight.php:86
+msgid "Instagram exige una imagen destacada: sin ella la publicación se saltaría."
+msgstr "Instagram requires a featured image: without it the publication would be skipped."
+
+#. translators: %s: MIME de la imagen
+#: includes/class-preflight.php:92
+#, php-format
+msgid "Instagram solo acepta JPEG; la imagen es %s. Cambia la imagen destacada o expórtala en JPEG."
+msgstr "Instagram only accepts JPEG; the image is %s. Change the featured image or export it as JPEG."
+
+#: includes/class-preflight.php:93
+msgid "de tipo desconocido"
+msgstr "unknown type"
+
+#. translators: 1: URL de la imagen, 2: código HTTP
+#: includes/class-preflight.php:106
+#, php-format
+msgid "Instagram necesita una imagen pública que responda 200; %1$s devolvió %2$d."
+msgstr "Instagram needs a public image that returns 200; %1$s returned %2$d."
+
+#: includes/class-preflight.php:129
+msgid "No hay imagen destacada; la publicación saldrá solo con texto."
+msgstr "There is no featured image; the publication will go out with text only."
+
+#: includes/class-preflight.php:134
+msgid "La proporción de la imagen se sale de 4:5–1.91:1: Instagram la recortará."
+msgstr "The image ratio is outside 4:5–1.91:1: Instagram will crop it."
+
+#: includes/class-preflight.php:136
+msgid "Instagram no permite editar el pie ni borrar el medio después de publicar: revisa el texto antes de aprobar."
+msgstr "Instagram does not allow editing the caption or deleting the media after publishing: check the text before approving."
+
+#. translators: 1: red, 2: caracteres, 3: límite
+#: includes/class-preflight.php:142
+#, php-format
+msgid "El texto no cabe en %1$s: se recortará de %2$d a %3$d caracteres."
+msgstr "The text does not fit in %1$s: it will be trimmed from %2$d to %3$d characters."
+
+#: includes/class-preflight.php:259
+msgid "La entrada o la cuenta no existen."
+msgstr "The post or the account do not exist."
+
+#: includes/class-publisher.php:403
+msgid "Observado: no se ha publicado (cuenta en modo observar)."
+msgstr "Observed: not published (account in observe mode)."
+
+#: includes/class-publisher.php:437
+msgid "Límite diario de esta cuenta alcanzado; no se ha enviado."
+msgstr "Daily limit for this account reached; not sent."
+
+#. translators: %s: nombre de la cuenta
+#: includes/class-publisher.php:441
+#, php-format
+msgid "No se envió a %s: límite diario alcanzado."
+msgstr "Not sent to %s: daily limit reached."
+
+#: includes/class-publisher.php:529
+msgid "Envío ambiguo: excepción tras la llamada, comprueba en la red si salió — "
+msgstr "Ambiguous send: exception after the call, check on the network whether it went out — "
+
+#: includes/class-publisher.php:596
+msgid "No hay cuentas disponibles para esta entrada."
+msgstr "There are no accounts available for this post."
+
+#. translators: %s: channel name
+#: includes/class-publisher.php:629
+#, php-format
+msgid "Simulación: %s está en modo observar y no se enviaría."
+msgstr "Simulation: %s is in observe mode and would not be sent."
+
+#. translators: %s: channel name
+#: includes/class-publisher.php:641
+#, php-format
+msgid "Simulación: %s está en modo manual y no se enviaría."
+msgstr "Simulation: %s is in manual mode and would not be sent."
+
+#. translators: %s: channel name
+#: includes/class-publisher.php:659
+#, php-format
+msgid "Simulación: se publicaría en %s."
+msgstr "Simulation: would be published on %s."
+
+#: includes/class-publisher.php:806
+msgid "Texto anterior al «seguir leyendo», o el extracto si no lo lleva"
+msgstr "Text before \"read more\", or the excerpt if it does not have one"
+
+#: includes/class-publisher.php:813
+msgid "Primeras 5 categorías como hashtags"
+msgstr "First 5 categories as hashtags"
+
+#: includes/class-rest.php:127
+msgid "No tienes permisos sobre esta entrada."
+msgstr "You do not have permission on this post."
+
+#: includes/class-routing.php:128
+msgid "Esta entrada no coincide con ninguna regla de categoría o etiqueta: no se propone a ninguna cuenta."
+msgstr "This post matches no category or tag rule: it is not proposed to any account."
+
+#: includes/class-routing.php:148
+msgid "La regla de esta categoría o etiqueta apunta a cuentas que ya no existen: revisa el enrutado en los ajustes."
+msgstr "The rule for this category or tag points to accounts that no longer exist: check the routing in settings."
+
+#: includes/class-routing.php:151
+msgid "Las cuentas de esta regla no tienen las credenciales puestas: no se propone ninguna."
+msgstr "The accounts in this rule do not have credentials configured: none is proposed."
+
+#: includes/class-vista-ajustes.php:48
+msgid "Modo de publicación"
+msgstr "Publication mode"
+
+#: includes/class-vista-ajustes.php:51
+msgid "Automático — al publicar, sale en las cuentas configuradas (gratis)"
+msgstr "Automatic — on publish, goes out to the configured accounts (free)"
+
+#: includes/class-vista-ajustes.php:52
+msgid "Cola de moderación — cada cuenta decide: enviar, revisar o esperar (PRO)"
+msgstr "Moderation queue — each account decides: send, review or wait (PRO)"
+
+#: includes/class-vista-ajustes.php:58
+msgid "En modo cola, una cuenta en «revisar» deja una propuesta para aprobar y una en «manual» no envía nada hasta que la compartas a mano."
+msgstr "In queue mode, an account in \"review\" leaves a proposal to approve and one in \"manual\" sends nothing until you share it by hand."
+
+#: includes/class-vista-ajustes.php:59
+msgid "La cola de moderación necesita licencia PRO. Mientras no la haya, las cuentas en «revisar» se tratan como «manual»: nada sale solo."
+msgstr "The moderation queue requires a PRO license. Until then, accounts in \"review\" are treated as \"manual\": nothing goes out on its own."
+
+#: includes/class-vista-ajustes.php:95
+msgid "Límite diario por cuenta"
+msgstr "Daily limit per account"
+
+#: includes/class-vista-ajustes.php:98
+msgid "Máximo de publicaciones correctas por cuenta y día. 0 = sin límite. Evita ráfagas que el algoritmo penaliza."
+msgstr "Maximum successful publications per account and day. 0 = no limit. Avoid bursts that the algorithm penalizes."
+
+#: includes/class-vista-ajustes.php:123
+msgid "Qué hace cada cuenta"
+msgstr "What each account does"
+
+#: includes/class-vista-ajustes.php:135
+msgid "Enviar al publicar"
+msgstr "Send on publish"
+
+#: includes/class-vista-ajustes.php:136
+msgid "Dejar propuesta para revisar"
+msgstr "Leave a proposal to review"
+
+#: includes/class-vista-ajustes.php:137
+msgid "Observar (registra sin publicar)"
+msgstr "Observe (log without publishing)"
+
+#: includes/class-vista-ajustes.php:138
+msgid "No enviar: solo a mano"
+msgstr "Do not send: manual only"
+
+#: includes/class-vista-ajustes.php:144
+msgid "En modo automático todo envía al publicar salvo lo marcado «solo a mano» u «observar». «Dejar propuesta» solo funciona con el modo cola y licencia PRO; sin licencia se trata como «solo a mano». «Observar» no envía nunca: deja constancia en el historial de lo que se habría publicado."
+msgstr "In automatic mode everything sends on publish except what is marked \"manual only\" or \"observe\". \"Leave a proposal\" only works in queue mode with a PRO license; without a license it is treated as \"manual only\". \"Observe\" never sends: it records in the history what would have been published."
+
+#: includes/class-vista-ajustes.php:157
+msgid "Enrutado por categoría o etiqueta"
+msgstr "Routing by category or tag"
+
+#: includes/class-vista-ajustes.php:165
+msgid "Configura primero una cuenta para poder enrutar."
+msgstr "Configure an account first to be able to route."
+
+#: includes/class-vista-ajustes.php:167
+msgid "Sin reglas, todas las cuentas reciben las entradas. Con reglas, solo las cuentas marcadas en las categorías o etiquetas que coinciden; si nada coincide, la entrada no se propone a nadie."
+msgstr "Without rules, all accounts receive the posts. With rules, only the accounts marked in the matching categories or tags; if nothing matches, the post is not proposed to anyone."
+
+#: includes/class-vista-ajustes.php:169
+msgid "Criterio"
+msgstr "Criterion"
+
+#: includes/class-vista-ajustes.php:193
+msgid "Categorías"
+msgstr "Categories"
+
+#: includes/class-vista-ajustes.php:200
+msgid "Etiquetas"
+msgstr "Tags"
+
+#: includes/class-vista-canales.php:296
+msgid "Guardado. Déjalo en blanco para no cambiarlo."
+msgstr "Saved. Leave it blank to keep it unchanged."
+
+#: includes/class-vista-canales.php:472
+msgid "Sin comprobar"
+msgstr "Not checked"
+
+#. translators: %s: nombre del sitio donde se genera el token.
+#: includes/class-vista-canales.php:533
+#, php-format
+msgid "El token se genera en %s."
+msgstr "The token is generated in %s."
+
+#. translators: 1: nombre del panel de desarrollador, 2: enlace a ese panel.
+#: includes/class-vista-canales.php:540
+#, php-format
+msgid "El token se genera en %1$s: %2$s"
+msgstr "The token is generated in %1$s: %2$s"
+
+#: includes/class-vista-cola.php:501
+msgid "Enlace"
+msgstr "Link"
+
+#: includes/class-vista-cola.php:519
+msgid "Ver entrada"
+msgstr "View post"
+
+#: includes/class-vista-guia.php:43
+msgid "Caducidad y límites que conviene saber"
+msgstr "Expiry and limits worth knowing"
+
+#: includes/class-vista-guia.php:44
+msgid "El plugin guarda el token que se pega a mano; no lo refresca solo. Estos son los plazos reales de cada red:"
+msgstr "The plugin stores the token you paste by hand; it does not refresh it automatically. These are the real deadlines for each network:"
+
+#: includes/class-vista-guia.php:46
+msgid "Duración de la credencial"
+msgstr "Credential lifetime"
+
+#: includes/class-vista-guia.php:46
+msgid "Límite o requisito"
+msgstr "Limit or requirement"
+
+#: includes/class-vista-guia.php:48
+msgid "Facebook"
+msgstr "Facebook"
+
+#: includes/class-vista-guia.php:48
+msgid "No caduca si es token de página"
+msgstr "Does not expire if it is a page token"
+
+#: includes/class-vista-guia.php:48
+msgid "Un token de usuario caduca a los 60 días; por eso el campo pide el de página."
+msgstr "A user token expires after 60 days; that is why the field asks for the page one."
+
+#: includes/class-vista-guia.php:49
+msgid "Instagram"
+msgstr "Instagram"
+
+#: includes/class-vista-guia.php:49
+msgid "La del token de página"
+msgstr "Same as the page token"
+
+#: includes/class-vista-guia.php:49
+msgid "Imagen JPEG, HTTPS y proporción 4:5; no se puede editar el pie después."
+msgstr "JPEG image, HTTPS and 4:5 ratio; the caption cannot be edited afterwards."
+
+#: includes/class-vista-guia.php:50
+msgid "60 días"
+msgstr "60 days"
+
+#: includes/class-vista-guia.php:50
+msgid "El token de refresco de 365 días solo lo tienen apps partner; aquí se pega el de acceso."
+msgstr "Only partner apps have the 365-day refresh token; here you paste the access one."
+
+#: includes/class-vista-guia.php:51
+msgid "1 día (24 h)"
+msgstr "1 day (24 h)"
+
+#: includes/class-vista-guia.php:51
+msgid "Exige vídeo; el token de acceso se renueva a mano."
+msgstr "Requires video; the access token is renewed by hand."
+
+#: includes/class-vista-guia.php:52
+msgid "El aviso del plugin usa 1 día de margen; el token real dura 60 minutos."
+msgstr "The plugin notice uses a 1-day margin; the real token lasts 60 minutes."
+
+#: includes/class-vista-guia.php:53
+msgid "Twitter/X, Telegram y Mastodon"
+msgstr "Twitter/X, Telegram and Mastodon"
+
+#: includes/class-vista-guia.php:53
+msgid "No caducan por su cuenta"
+msgstr "Do not expire on their own"
+
+#: includes/class-vista-guia.php:53
+msgid "Telegram: el bot debe ser administrador del grupo y el Chat ID es negativo. Los pies con imagen se limitan a 1024 caracteres."
+msgstr "Telegram: the bot must be an administrator of the group and the Chat ID is negative. Captions with an image are limited to 1024 characters."
+
+#: includes/class-vista-guia.php:61
+msgid "Página de Facebook, cuenta de Instagram profesional vinculada a esa página y una app de Meta for Developers."
+msgstr "Facebook page, professional Instagram account linked to that page and a Meta for Developers app."
+
+#: includes/class-vista-guia.php:63
+msgid "1. Comprueba el vínculo Instagram ↔ página"
+msgstr "1. Check the Instagram ↔ page link"
+
+#: includes/class-vista-guia.php:65
+msgid "Convierte la cuenta de Instagram en profesional (Business o Creator). Una cuenta personal no publica por API."
+msgstr "Convert the Instagram account to professional (Business or Creator). A personal account does not publish via API."
+
+#: includes/class-vista-guia.php:66
+msgid "En la página de Facebook: Configuración → Cuentas vinculadas → Instagram. La cuenta debe aparecer ahí; si no, el canal publicará en Facebook y se saltará Instagram."
+msgstr "On the Facebook page: Settings → Linked accounts → Instagram. The account must appear there; if not, the channel will publish to Facebook and skip Instagram."
+
+#: includes/class-vista-guia.php:69
+msgid "2. Crea la app y autoriza solo lo necesario"
+msgstr "2. Create the app and authorize only what is needed"
+
+#: includes/class-vista-guia.php:80
+msgid "Crea una app tipo \"Business\"."
+msgstr "Create a \"Business\" app."
+
+#: includes/class-vista-guia.php:81
+msgid "En Productos, añade \"Facebook Login\" e \"Instagram Graph API\"."
+msgstr "Under Products, add \"Facebook Login\" and \"Instagram Graph API\"."
+
+#: includes/class-vista-guia.php:82
+msgid "Permisos exactos: pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic e instagram_content_publish."
+msgstr "Exact permissions: pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic and instagram_content_publish."
+
+#: includes/class-vista-guia.php:83
+msgid "En la ventana de consentimiento elige \"solo las cuentas actuales\" y marca únicamente la página y la cuenta de Instagram que se van a usar. No marques \"todas las actuales y futuras\": eso da acceso a páginas que no tocan."
+msgstr "In the consent window choose \"only current accounts\" and select only the page and Instagram account to be used. Do not select \"all current and future\": that grants access to pages you do not manage."
+
+#: includes/class-vista-guia.php:84
+msgid "Mientras la app esté en modo desarrollo funciona para administradores de la app, sin revisión de Meta. No pidas revisión hasta que la integración esté probada."
+msgstr "While the app is in development mode it works for app administrators, without Meta review. Do not request review until the integration is tested."
+
+#: includes/class-vista-guia.php:87
+msgid "3. Obtén el token de página y los dos ID"
+msgstr "3. Get the page token and both IDs"
+
+#: includes/class-vista-guia.php:89
+msgid "Genera un token de PÁGINA, no de usuario. El de página derivado de un usuario de larga duración no caduca; el de usuario caduca en 60 días."
+msgstr "Generate a PAGE token, not a user token. The page token derived from a long-lived user does not expire; the user token expires in 60 days."
+
+#: includes/class-vista-guia.php:90
+msgid "Copia el Page ID de la página de Facebook."
+msgstr "Copy the Page ID of the Facebook page."
+
+#: includes/class-vista-guia.php:91
+msgid "El Instagram Business ID no se teclea de memoria. Léelo con el token de página:"
+msgstr "The Instagram Business ID is not typed from memory. Read it with the page token:"
+
+#: includes/class-vista-guia.php:92
+msgid "Pega el Page Access Token, el Page ID y el Instagram Business ID en Canales → Facebook / Instagram."
+msgstr "Paste the Page Access Token, Page ID and Instagram Business ID in Channels → Facebook / Instagram."
+
+#: includes/class-vista-guia.php:94
+msgid "Imagen obligatoria en Instagram:"
+msgstr "Mandatory image on Instagram:"
+
+#: includes/class-vista-guia.php:94
+msgid "sin imagen destacada la publicación se salta y solo queda el aviso en el historial. Meta necesita una URL pública HTTPS que responda 200, en JPEG (WebP no sirve) y con proporción dentro de 4:5; un cartel A4 vertical se rechaza o se recorta."
+msgstr "without a featured image the publication is skipped and only the warning remains in the history. Meta needs a public HTTPS URL that returns 200, in JPEG (WebP does not work) and with a ratio within 4:5; a vertical A4 poster is rejected or cropped."
+
+#: includes/class-vista-guia.php:95
+msgid "Instagram no permite editar el pie ni borrar un medio publicado con estos permisos. Revisa el texto antes de enviar."
+msgstr "Instagram does not allow editing the caption or deleting a published media with these permissions. Check the text before sending."
+
+#: includes/class-vista-guia.php:96
+msgid "Page Access Token, Page ID, Instagram Business ID (opcional, pero necesario para publicar en Instagram)."
+msgstr "Page Access Token, Page ID, Instagram Business ID (optional, but required to publish on Instagram)."
+
+#: includes/class-vista-guia.php:173
+msgid "Cuenta de Google, proyecto en Google Cloud Console, perfil de empresa y acceso aprobado a las APIs de Google Business Profile."
+msgstr "Google account, project in Google Cloud Console, business profile and approved access to the Google Business Profile APIs."
+
+#: includes/class-vista-guia.php:175
+msgid "1. Pide el acceso (allowlist) ANTES de crear credenciales"
+msgstr "1. Request access (allowlist) BEFORE creating credentials"
+
+#: includes/class-vista-guia.php:176
+msgid "La API v4 no es de autoservicio. Con un proyecto nuevo responde 403 \"Permission denied to get service\". Hay que solicitar el acceso básico desde una cuenta que administre el perfil, indicando el número de proyecto, en:"
+msgstr "The v4 API is not self-service. With a new project it responds 403 \"Permission denied to get service\". Basic access must be requested from an account that manages the profile, indicating the project number, at:"
+
+#: includes/class-vista-guia.php:176
+msgid "Solicitud de acceso básico a las APIs"
+msgstr "Basic API access request"
+
+#: includes/class-vista-guia.php:177
+msgid "La revisión tarda 7–10 días laborables y solo se admite una solicitud por proyecto. No la reenvíes: si está en revisión, espera."
+msgstr "The review takes 7–10 business days and only one request per project is accepted. Do not resend it: if it is under review, wait."
+
+#: includes/class-vista-guia.php:179
+msgid "2. Habilita las tres APIs, no solo una"
+msgstr "2. Enable all three APIs, not just one"
+
+#: includes/class-vista-guia.php:181
+msgid "publicaciones (API v4)."
+msgstr "publications (API v4)."
+
+#: includes/class-vista-guia.php:182
+msgid "listar cuentas."
+msgstr "list accounts."
+
+#: includes/class-vista-guia.php:183
+msgid "leer ubicaciones."
+msgstr "read locations."
+
+#: includes/class-vista-guia.php:185
+msgid "Se pueden habilitar por autoservicio, pero mientras el proyecto no esté aprobado responden 429 con quota_limit_value: 0. La API está encendida y la cuota es cero: ese 429 es el bloqueo real, no un token mal copiado."
+msgstr "They can be enabled by self-service, but while the project is not approved they respond 429 with quota_limit_value: 0. The API is on and the quota is zero: that 429 is the real block, not a badly copied token."
+
+#: includes/class-vista-guia.php:187
+msgid "3. Credenciales OAuth y scope"
+msgstr "3. OAuth credentials and scope"
+
+#: includes/class-vista-guia.php:188
+msgid "Crea credenciales OAuth 2.0 y autoriza el scope exacto:"
+msgstr "Create OAuth 2.0 credentials and authorize the exact scope:"
+
+#: includes/class-vista-guia.php:190
+msgid "4. Obtén el Location ID después de la aprobación"
+msgstr "4. Get the Location ID after approval"
+
+#: includes/class-vista-guia.php:192
+msgid "Lista las cuentas a las que tiene acceso el usuario:"
+msgstr "List the accounts the user has access to:"
+
+#: includes/class-vista-guia.php:193
+msgid "Lista las ubicaciones de la cuenta y copia el name completo:"
+msgstr "List the account locations and copy the full name:"
+
+#: includes/class-vista-guia.php:194
+msgid "El valor que se pega tiene la forma accounts/{accountId}/locations/{locationId}."
+msgstr "The value to paste has the form accounts/{accountId}/locations/{locationId}."
+
+#: includes/class-vista-guia.php:197
+msgid "5. El token dura una hora"
+msgstr "5. The token lasts one hour"
+
+#: includes/class-vista-guia.php:198
+msgid "El campo pide un Access Token OAuth 2.0 pegado a mano. Google lo caduca a los 60 minutos, así que el canal sirve para una publicación puntual, no para automatizar. Si el token se pega una hora antes, la publicación fallará al día siguiente."
+msgstr "The field asks for a hand-pasted OAuth 2.0 Access Token. Google expires it after 60 minutes, so the channel is good for a one-off publication, not for automation. If the token is pasted an hour early, the publication will fail the next day."
+
+#: includes/class-vista-guia.php:199
+msgid "Para automatizar de verdad haría falta un refresh token (client_id, client_secret y refresh_token) y refrescar en cada envío. Hoy el plugin no lo hace; no es un fallo del token."
+msgstr "To automate for real a refresh token would be needed (client_id, client_secret and refresh_token) and refresh on each send. Today the plugin does not do that; it is not a token failure."
+
+#: includes/class-vista-guia.php:200
+msgid "Access Token (OAuth 2.0), Location ID."
+msgstr "Access Token (OAuth 2.0), Location ID."
+
+#: includes/class-vista-guia.php:201
+msgid "Documentación oficial de Google Business Profile API"
+msgstr "Official Google Business Profile API documentation"
+
+#: includes/class-vista-registro.php:94
+msgid "Observado (sin enviar)"
+msgstr "Observed (not sent)"
+
+#. translators: 1: primera fila que se ve, 2: última, 3: total, 4: página, 5: páginas.
+#: includes/class-vista-registro.php:111
+#, php-format
+msgid "Mostrando %1$d-%2$d de %3$d (página %4$d de %5$d)."
+msgstr "Showing %1$d-%2$d of %3$d (page %4$d of %5$d)."
+
+#: includes/class-vista-registro.php:134
+msgid "OBSERVADO"
+msgstr "OBSERVED"
+
+#: includes/class-vista-registro.php:144
+msgid "prueba"
+msgstr "test"
+
+#: includes/class-vista-registro.php:181
+msgid "Anterior"
+msgstr "Previous"
+
+#. translators: 1: página actual, 2: total de páginas.
+#: includes/class-vista-registro.php:187
+#, php-format
+msgid "Página %1$d de %2$d"
+msgstr "Page %1$d of %2$d"
+
+#: includes/class-vista-registro.php:194
+msgid "Siguiente"
+msgstr "Next"
+
+#: includes/class-vista-registro.php:254
+msgid "Propuestas de publicación"
+msgstr "Publication proposals"
+
+#: includes/class-vista-registro.php:255
+msgid "Publicar una entrada no envía nada: crea una propuesta por cuenta. Revisa el texto y la imagen; aprobar es el envío."
+msgstr "Publishing a post sends nothing: it creates a proposal per account. Review the text and image; approving is the send."
+
+#: includes/class-vista-registro.php:257
+msgid "No hay propuestas pendientes."
+msgstr "No pending proposals."
+
+#: includes/class-vista-registro.php:353
+msgid "Sin imagen destacada."
+msgstr "No featured image."
+
+#: includes/class-vista-registro.php:369
+msgid "Publicar ahora"
+msgstr "Publish now"
+
+#: includes/class-vista-registro.php:376
+msgid "Descartar"
+msgstr "Dismiss"

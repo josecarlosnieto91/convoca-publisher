@@ -431,10 +431,27 @@ final class Queue {
 		usort( $entries, static fn( array $a, array $b ): int => ( $a['time'] ?? 0 ) <=> ( $b['time'] ?? 0 ) );
 
 		$anterior = null;
+		$por_post = array();
 
 		foreach ( $entries as $i => $entry ) {
+			$when = (int) ( $entry['time'] ?? 0 );
+
+			// Un programado con varias cuentas es un solo envío: todas sus filas comparten
+			// hora y se mueven juntas, sin contarse como envíos distintos (H-032).
+			if ( 'schedule' === ( $entry['kind'] ?? '' ) && isset( $entry['post_id'] ) ) {
+				$clave = (int) $entry['post_id'];
+
+				if ( isset( $por_post[ $clave ] ) ) {
+					$entry['time']  = $por_post[ $clave ]['time'];
+					$entry['moved'] = $por_post[ $clave ]['moved'];
+					$entries[ $i ]  = $entry;
+					continue;
+				}
+			} else {
+				$clave = null;
+			}
+
 			$entry['moved'] = false;
-			$when           = (int) ( $entry['time'] ?? 0 );
 
 			if ( null !== $anterior && $interval > 0 && $when < $anterior + $interval ) {
 				$when           = $anterior + $interval;
@@ -444,6 +461,13 @@ final class Queue {
 
 			$anterior      = $when;
 			$entries[ $i ] = $entry;
+
+			if ( null !== $clave ) {
+				$por_post[ $clave ] = array(
+					'time'  => $when,
+					'moved' => $entry['moved'],
+				);
+			}
 		}
 
 		return $entries;
@@ -468,18 +492,29 @@ final class Queue {
 		);
 
 		$movidos = 0;
+		$posts   = array();
 
 		foreach ( self::spaced( $entries, $interval ) as $entry ) {
 			if ( empty( $entry['moved'] ) ) {
 				continue;
 			}
 
-			++$movidos;
-
 			if ( 'schedule' === $entry['kind'] ) {
-				update_post_meta( (int) $entry['post_id'], self::SCHEDULE_META, (int) $entry['time'] );
+				$post_id = (int) $entry['post_id'];
+
+				// El meta es del post, no de la cuenta: se escribe y se cuenta una vez aunque
+				// el post tenga varias cuentas (H-032).
+				if ( isset( $posts[ $post_id ] ) ) {
+					continue;
+				}
+
+				$posts[ $post_id ] = true;
+				++$movidos;
+				update_post_meta( $post_id, self::SCHEDULE_META, (int) $entry['time'] );
 				continue;
 			}
+
+			++$movidos;
 
 			self::reschedule_retry( (int) $entry['id'], (int) $entry['time'] );
 		}

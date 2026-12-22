@@ -65,6 +65,28 @@ class CatalogoDeTraduccionTest extends TestCase
         return [ $codigo, implode("\n", $salida) ];
     }
 
+    /**
+     * Mensajes de un catálogo, con su msgid decodificado y sin el de cabecera.
+     *
+     * @return array<string, true>
+     */
+    private function mensajes(string $fichero): array
+    {
+        $texto = (string) file_get_contents($fichero);
+        $ids   = array();
+
+        preg_match_all('/^msgid "(.*)"$/m', $texto, $m);
+
+        foreach ($m[1] as $id) {
+            $id = stripcslashes($id);
+            if ('' !== $id) {
+                $ids[$id] = true;
+            }
+        }
+
+        return $ids;
+    }
+
     public function test_msgfmt_esta_disponible(): void
     {
         [$codigo, $salida] = $this->msgfmt([ '--version' ]);
@@ -110,5 +132,35 @@ class CatalogoDeTraduccionTest extends TestCase
             );
             unlink($temporal);
         }
+    }
+
+    public function test_todas_las_cadenas_del_pot_estan_en_el_po(): void
+    {
+        $pot = $this->mensajes($this->raiz() . '/languages/convoca-publisher.pot');
+        $po  = $this->mensajes($this->raiz() . '/languages/convoca-publisher-en_US.po');
+
+        $faltan = array_values(array_diff(array_keys($pot), array_keys($po)));
+
+        $this->assertSame(
+            array(),
+            $faltan,
+            'Cadenas del POT sin traducir en el PO: ' . implode(' | ', array_slice($faltan, 0, 5))
+        );
+    }
+
+    public function test_el_pot_apunta_al_soporte_del_plugin(): void
+    {
+        $pot = (string) file_get_contents($this->raiz() . '/languages/convoca-publisher.pot');
+
+        $this->assertStringNotContainsString('pub-src2', $pot, 'el slug pub-src2 no es el del plugin');
+        $this->assertStringContainsString('Report-Msgid-Bugs-To: https://getconvoca.app', $pot);
+    }
+
+    public function test_el_paquete_excluye_la_documentacion_interna(): void
+    {
+        $dist = (string) file_get_contents($this->raiz() . '/.distignore');
+
+        $this->assertMatchesRegularExpression('/^\.hermes\/$/m', $dist, '.hermes/ no puede viajar en el paquete');
+        $this->assertMatchesRegularExpression('/^bin\/$/m', $dist, 'bin/ no puede viajar en el paquete');
     }
 }

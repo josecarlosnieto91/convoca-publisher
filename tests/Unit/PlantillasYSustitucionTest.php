@@ -117,6 +117,36 @@ final class PlantillasYSustitucionTest extends TestCase {
 	// ── #76 ────────────────────────────────────────────────────────────────────────────
 
 	/**
+	 * El AJAX de Plantillas devuelve el objeto que pinta el JS (H-127).
+	 */
+	public function test_el_ajax_de_plantillas_devuelve_la_vista_previa_completa(): void {
+		$GLOBALS['_cp_test_titles'][77] = 'Taller de huerto';
+		$GLOBALS['_cp_test_status'][77] = 'publish';
+		$GLOBALS['_cp_test_posts']      = array( 77 );
+		$_POST = array(
+			'post_id'  => '77',
+			'network'  => 'twitter',
+			'template' => str_repeat( 'x', 400 ),
+		);
+
+		try {
+			$this->publicador()->ajax_preview_template();
+			$this->fail( 'El AJAX debía contestar con JSON.' );
+		} catch ( \RuntimeException $e ) {
+			$json  = substr( $e->getMessage(), strlen( 'wp_send_json called: ' ) );
+			$datos = json_decode( $json, true );
+		}
+
+		$this->assertIsArray( $datos, 'El JS espera un objeto con message/count/limit/restante.' );
+		$this->assertArrayHasKey( 'message', $datos );
+		$this->assertArrayHasKey( 'recortado', $datos );
+		$this->assertArrayHasKey( 'count', $datos );
+		$this->assertArrayHasKey( 'limit', $datos );
+		$this->assertArrayHasKey( 'restante', $datos );
+		$this->assertTrue( $datos['recortado'], '400 caracteres no caben en X.' );
+	}
+
+	/**
 	 * El extracto se lee de lo guardado, sin pasar por `get_the_excerpt`.
 	 */
 	public function test_el_extracto_sale_de_lo_guardado(): void {

@@ -685,7 +685,8 @@ class Retry {
 
 			$url     = get_permalink( $post );
 			$message = (string) ( $item->payload ?? '' );
-			$result  = $channel->publish( (int) $item->post_id, $message, $url );
+			$image   = (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( (int) $item->post_id ), 'full' );
+			$result  = $channel->publish( (int) $item->post_id, $message, $url, $image );
 
 			if ( ! empty( $result['success'] ) ) {
 				$wpdb->delete( $table, array( 'id' => $item->id ) );

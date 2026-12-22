@@ -382,6 +382,12 @@ class Metabox {
 			wp_send_json_error( array( 'message' => __( 'No tienes permisos para publicar.', 'convoca-publisher' ) ), 403 );
 		}
 
+		$post = get_post( $post_id );
+
+		if ( ! $post || 'post' !== $post->post_type || 'publish' !== $post->post_status ) {
+			wp_send_json_error( array( 'message' => __( 'Solo se puede compartir una entrada publicada.', 'convoca-publisher' ) ), 403 );
+		}
+
 		if ( ! in_array( $cuenta, array_map( 'strval', array_keys( Plugin::accounts() ) ), true ) ) {
 			wp_send_json_error( array( 'message' => __( 'Esa cuenta no existe.', 'convoca-publisher' ) ), 404 );
 		}
@@ -391,7 +397,20 @@ class Metabox {
 			wp_send_json_error( array( 'message' => __( 'El publicador no está disponible.', 'convoca-publisher' ) ), 500 );
 		}
 
-		$resultado = $publicador->publish_to_accounts( $post_id, array( $cuenta ), true, true );
+		$enviadas = Publisher::sent_map( $post_id );
+
+		if ( isset( $enviadas[ $cuenta ] ) ) {
+			wp_send_json(
+				array(
+					'success'  => true,
+					'cuenta'   => $cuenta,
+					'message'  => __( 'Ya se había compartido en esta cuenta.', 'convoca-publisher' ),
+					'warnings' => array(),
+				)
+			);
+		}
+
+		$resultado = $publicador->publish_to_accounts( $post_id, array( $cuenta ), true, false );
 		$envio     = $resultado[ $cuenta ] ?? array();
 		$ok        = ! empty( $envio['success'] );
 

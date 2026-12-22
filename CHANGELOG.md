@@ -1,3 +1,17 @@
+## [1.24.34] — 2026-12-22
+
+### Corregido
+
+- **H-032** — El recolocado por espaciado pospone sin fin una entrada programada con varias cuentas
+- **H-033** — «Compartir ahora» publica borradores/privados y se salta moderación y observar
+- **H-123** — Los tokens de los perfiles se sanitizan con sanitize_text_field y se corrompen
+- **H-124** — El token de página de Facebook vuelve a la query string al comprobar Instagram
+- **H-125** — Los reintentos automáticos publican sin la imagen destacada
+- **H-126** — La desinstalación deja meta de entradas, adjuntos y transients (incluido un access token)
+- **H-127** — La vista previa y el contador de la pestaña Plantillas no pueden funcionar
+- **H-128** — La pestaña de Moderación hace un HEAD síncrono por propuesta al abrirse
+- **H-130** — Catálogo inglés desfasado, cabecera POT con slug ajeno y .distignore deja pasar el plan interno
+
 ## [1.24.33] — 2026-12-15
 
 ### Añadido

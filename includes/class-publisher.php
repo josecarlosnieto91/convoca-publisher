@@ -381,7 +381,8 @@ class Publisher {
 			// Observar: se registra lo que se habría publicado y no se toca el canal.
 			// No crea propuesta aprobable ni fila de reintento (estado `observado`), así que
 			// el cron de reintentos no la toca y nadie puede «aprobar» un envío que no hubo.
-			if ( Policy::OBSERVE === $policy && ! $force ) {
+			// Ni siquiera `force` lo salta: es una salvaguarda, no una preferencia (H-033).
+			if ( Policy::OBSERVE === $policy ) {
 				$nuevo = ! Retry::has_observed( $post_id, $channel_id );
 				Retry::observe( $post_id, $channel_id, $message );
 
@@ -1102,6 +1103,8 @@ class Publisher {
 		// La plantilla llega sin guardar y sin sustituir: sale del área de texto.
 		$template = wp_kses_post( wp_unslash( (string) ( $_POST['template'] ?? '' ) ) );
 
-		wp_send_json( $this->preview_message( $post_id, $network_id, $template ) );
+		// La vista de Plantillas manda el id de la RED (`data-cp-network`), no el de una cuenta,
+		// y el JS espera el objeto con message/count/limit/recortado/restante (H-127).
+		wp_send_json( $this->preview_for_network( $post_id, $network_id, $template ) );
 	}
 }

@@ -1102,6 +1102,11 @@ class Admin {
 		}
 
 		$settings = self::ajustes_del_formulario( $campos, (array) wp_unslash( $_POST ), $anteriores );
+		$errores  = self::validar_ajustes( $network_id, $settings );
+
+		if ( array() !== $errores ) {
+			wp_die( esc_html( implode( ' ', $errores ) ) );
+		}
 
 		if ( $existe ) {
 			Profile_Store::update(
@@ -1156,9 +1161,16 @@ class Admin {
 				continue;
 			}
 
-			$valor = sanitize_text_field( (string) $enviado[ $option ] );
+			$es_credencial = 'password' === ( $campos[ $option ]['type'] ?? '' );
 
-			if ( 'password' === $campos[ $option ]['type'] && '' === $valor && isset( $anteriores[ $option ] ) ) {
+			// Un token puede llevar `<`, `>`, `%` o dos espacios: `sanitize_text_field` está
+			// hecho para texto visible y le cambia bytes que el proveedor rechaza después
+			// (H-123). Se limpia como credencial y solo se conserva el anterior si llega vacío.
+			$valor = $es_credencial
+				? Ajustes::credencial( $enviado[ $option ] )
+				: sanitize_text_field( (string) $enviado[ $option ] );
+
+			if ( $es_credencial && '' === $valor && isset( $anteriores[ $option ] ) ) {
 				$valor = (string) $anteriores[ $option ];
 			}
 
@@ -1166,6 +1178,19 @@ class Admin {
 		}
 
 		return $settings;
+	}
+
+	/**
+	 * Valida los ajustes de una cuenta con las reglas de su canal.
+	 *
+	 * @param string               $network_id Red.
+	 * @param array<string, mixed> $settings   Ajustes ya limpios.
+	 * @return string[] Errores; vacío si valen.
+	 */
+	public static function validar_ajustes( string $network_id, array $settings ): array {
+		$networks = Plugin::networks();
+
+		return isset( $networks[ $network_id ] ) ? $networks[ $network_id ]->validate_settings( $settings ) : array();
 	}
 
 	/**
@@ -1231,50 +1256,99 @@ class Admin {
 	 * @return array<string, string>
 	 */
 	public static function row_action( array $acciones, \WP_Post $post ): array {
-		if ( 'post' !== $post->post_type || ! current_user_can( 'edit_post', $post->ID ) || array() === Plugin::accounts() ) {
+		// Compartir publica en las cuentas oficiales: solo una entrada ya publicada, con
+		// permiso para publicar y por POST con nonce (H-033).
+		if (
+			'post' !== $post->post_type
+			|| 'publish' !== $post->post_status
+			|| ! current_user_can( 'edit_post', $post->ID )
+			|| ! current_user_can( 'publish_posts' )
+			|| array() === Plugin::accounts()
+		) {
 			return $acciones;
 		}
 
 		$acciones['convoca_compartir'] = sprintf(
-			'<a href="%s">%s</a>',
-			esc_url( self::share_now_url( $post->ID ) ),
+			'<form method="post" action="%s" class="cp-share-now">'
+			. '<input type="hidden" name="action" value="convoca_publisher_share_now" />'
+			. '<input type="hidden" name="post" value="%d" />'
+			. '%s'
+			. '<button type="submit" class="button-link">%s</button>'
+			. '</form>',
+			esc_url( admin_url( 'admin-post.php' ) ),
+			(int) $post->ID,
+			wp_nonce_field( 'convoca_publisher_share_now_' . (int) $post->ID, '_wpnonce', false, false ),
 			esc_html__( 'Compartir ahora', 'convoca-publisher' )
 		);
 
 		return $acciones;
 	}
 
-	private static function share_now_url( int $post_id ): string {
-		return wp_nonce_url(
-			admin_url( 'admin-post.php?action=convoca_publisher_share_now&post=' . $post_id ),
-			'convoca_publisher_share_now_' . $post_id
-		);
-	}
-
 	/**
 	 * Compartir desde el listado: lanza la publicación y vuelve a la lista.
 	 */
 	public static function handle_share_now(): void {
-		$post_id = isset( $_GET['post'] ) ? (int) $_GET['post'] : 0;
+		$post_id = isset( $_POST['post'] ) ? absint( $_POST['post'] ) : 0;
 
-		if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+		if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( 'publish_posts' ) ) {
 			wp_die( esc_html__( 'No tienes permisos.', 'convoca-publisher' ) );
+		}
+
+		$post = get_post( $post_id );
+
+		if ( ! $post || 'post' !== $post->post_type || 'publish' !== $post->post_status ) {
+			wp_die( esc_html__( 'Solo se puede compartir una entrada publicada.', 'convoca-publisher' ) );
 		}
 
 		check_admin_referer( 'convoca_publisher_share_now_' . $post_id );
 
-		$publicador = Publisher::instance();
-		$enviados   = $publicador ? $publicador->publish_to_accounts( $post_id, array(), true, true ) : array();
+		$enviados = self::share_now( $post_id );
 
 		set_transient(
 			'convoca_publisher_queue_notice_' . get_current_user_id(),
 			array() === $enviados
-				? __( 'No había ninguna cuenta a la que enviar esta entrada.', 'convoca-publisher' )
+				? __( 'No había ninguna cuenta pendiente a la que enviar esta entrada.', 'convoca-publisher' )
 				: __( 'Compartido. Mirando la cola, lo tienes.', 'convoca-publisher' ),
 			30
 		);
 		wp_safe_redirect( self::tab_url( 'queue' ) );
 		exit;
+	}
+
+	/**
+	 * Enviar a las cuentas pendientes de una entrada publicada, sin repetir las que ya salieron.
+	 *
+	 * Es la lógica de «Compartir ahora», separada del `exit` para poder probarla. Respeta
+	 * `observar` y `revisar` (no pasa `approved`): solo la cuenta en `manual` se salta su
+	 * política a propósito, y el mapa `sent` evita que un doble clic republique (H-033).
+	 *
+	 * @param int $post_id Entrada publicada.
+	 * @return array<string, mixed>
+	 */
+	public static function share_now( int $post_id ): array {
+		$publicador = Publisher::instance();
+		$post       = get_post( $post_id );
+
+		if ( ! $publicador || ! $post || 'post' !== $post->post_type || 'publish' !== $post->post_status ) {
+			return array();
+		}
+
+		$enviadas   = Publisher::sent_map( $post_id );
+		$pendientes = array();
+
+		foreach ( array_keys( Queue::accounts_for_post( $post_id ) ) as $cuenta ) {
+			$cuenta = (string) $cuenta;
+
+			if ( ! isset( $enviadas[ $cuenta ] ) ) {
+				$pendientes[] = $cuenta;
+			}
+		}
+
+		if ( array() === $pendientes ) {
+			return array();
+		}
+
+		return $publicador->publish_to_accounts( $post_id, $pendientes, true, false );
 	}
 
 	/**

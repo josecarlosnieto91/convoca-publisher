@@ -249,6 +249,16 @@ endif;
 		 * @var array<int, object{id: int|string, post_id: int|string, channel: string, payload?: string}> $propuestas
 		 */
 		$propuestas = Retry::get_proposals();
+
+		// Se pagina de 20 en 20: con muchas propuestas, pintar todas disparaba una tarjeta
+		// completa por cada una en una sola pantalla (H-128).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo se lee para paginar.
+		$pagina_propuestas  = isset( $_GET['cp-pagina'] ) ? max( 1, (int) $_GET['cp-pagina'] ) : 1;
+		$por_pagina         = 20;
+		$total_propuestas   = count( $propuestas );
+		$paginas_propuestas = max( 1, (int) ceil( $total_propuestas / $por_pagina ) );
+		$pagina_propuestas  = min( $pagina_propuestas, $paginas_propuestas );
+		$visibles           = array_slice( $propuestas, ( $pagina_propuestas - 1 ) * $por_pagina, $por_pagina );
 		?>
 		<div class="cp-section">
 			<h2><?php echo esc_html__( 'Propuestas de publicación', 'convoca-publisher' ); ?></h2>
@@ -259,12 +269,35 @@ endif;
 				<?php
 				// Una consulta para los títulos de todas las propuestas, no una por tarjeta
 				// (publisher#105).
-				_prime_post_caches( array_map( 'intval', wp_list_pluck( (array) $propuestas, 'post_id' ) ), false, false );
+				_prime_post_caches( array_map( 'intval', wp_list_pluck( (array) $visibles, 'post_id' ) ), false, false );
 
-				foreach ( $propuestas as $propuesta ) :
+				foreach ( $visibles as $propuesta ) :
 					?>
 					<?php self::render_proposal( $propuesta ); ?>
 				<?php endforeach; ?>
+				<?php if ( $paginas_propuestas > 1 ) : ?>
+					<p class="cp-paginacion">
+						<?php
+						$convoca_enlace_propuesta = static function ( int $destino ): string {
+							return add_query_arg(
+								array(
+									'page'      => 'convoca-publisher',
+									'tab'       => 'moderation',
+									'cp-pagina' => $destino,
+								),
+								admin_url( 'admin.php' )
+							);
+						};
+	?>
+						<?php if ( $pagina_propuestas > 1 ) : ?>
+							<a class="button" href="<?php echo esc_url( $convoca_enlace_propuesta( $pagina_propuestas - 1 ) ); ?>">&laquo; <?php echo esc_html__( 'Anterior', 'convoca-publisher' ); ?></a>
+						<?php endif; ?>
+						<span><?php echo esc_html( sprintf( __( 'Página %1$d de %2$d', 'convoca-publisher' ), $pagina_propuestas, $paginas_propuestas ) ); ?></span>
+						<?php if ( $pagina_propuestas < $paginas_propuestas ) : ?>
+							<a class="button" href="<?php echo esc_url( $convoca_enlace_propuesta( $pagina_propuestas + 1 ) ); ?>"><?php echo esc_html__( 'Siguiente', 'convoca-publisher' ); ?> &raquo;</a>
+						<?php endif; ?>
+					</p>
+				<?php endif; ?>
 			<?php endif; ?>
 		</div>
 		<div class="cp-section">
@@ -338,10 +371,12 @@ endif;
 			$propuesta_id     = (int) $propuesta->id;
 			$propuesta_post   = get_post( (int) $propuesta->post_id );
 			$propuesta_cuenta = convoca_publisher()->get_channel( (string) $propuesta->channel );
-			$propuesta_check  = Preflight::validate( (int) $propuesta->post_id, (string) $propuesta->channel );
+			// Sin HEAD por propuesta al abrir el listado: la comprobación de la URL de la imagen
+			// se queda para la aprobación (H-128).
+			$propuesta_check = Preflight::validate( (int) $propuesta->post_id, (string) $propuesta->channel, false );
 			// Aprobar y descartar, por POST (publisher#96).
 		?>
-			<div class="cp-section" style="border:1px solid #dcdcde;padding:12px;margin-bottom:12px">
+			<div class="cp-section" data-cp-propuesta="<?php echo (int) $propuesta_id; ?>" style="border:1px solid #dcdcde;padding:12px;margin-bottom:12px">
 				<p>
 					<strong><?php echo $propuesta_post ? esc_html( $propuesta_post->post_title ) : esc_html__( '(entrada eliminada)', 'convoca-publisher' ); ?></strong>
 					— <?php echo esc_html( $propuesta_cuenta ? $propuesta_cuenta->get_name() : (string) $propuesta->channel ); ?>

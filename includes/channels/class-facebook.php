@@ -307,9 +307,14 @@ class Facebook implements ChannelInterface {
 	private function instagram_state(): string {
 		$page_id = $this->get_page_id();
 
+		// El token en la cabecera, no en la URL: en la query acaba en los logs de proxy y
+		// del servidor (H-124, igual que en `verify_connection()`).
 		$resp = wp_remote_get(
-			'https://graph.facebook.com/v22.0/' . rawurlencode( (string) $page_id ) . '?fields=instagram_business_account{username}&access_token=' . rawurlencode( $this->get_token() ),
-			array( 'timeout' => 15 )
+			'https://graph.facebook.com/v22.0/' . rawurlencode( (string) $page_id ) . '?fields=instagram_business_account{username}',
+			array(
+				'timeout' => 15,
+				'headers' => array( 'Authorization' => 'Bearer ' . $this->get_token() ),
+			)
 		);
 
 		if ( is_wp_error( $resp ) ) {
