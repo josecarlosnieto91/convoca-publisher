@@ -1103,6 +1103,8 @@ class Publisher {
 		// La plantilla llega sin guardar y sin sustituir: sale del área de texto.
 		$template = wp_kses_post( wp_unslash( (string) ( $_POST['template'] ?? '' ) ) );
 
-		wp_send_json( $this->preview_message( $post_id, $network_id, $template ) );
+		// La vista de Plantillas manda el id de la RED (`data-cp-network`), no el de una cuenta,
+		// y el JS espera el objeto con message/count/limit/recortado/restante (H-127).
+		wp_send_json( $this->preview_for_network( $post_id, $network_id, $template ) );
 	}
 }
