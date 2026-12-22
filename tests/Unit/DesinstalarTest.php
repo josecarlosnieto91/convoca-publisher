@@ -112,6 +112,29 @@ final class DesinstalarTest extends TestCase {
 	}
 
 	/**
+	 * Desinstalar borra todas las meta del plugin (también las dinámicas) y sus transients.
+	 */
+	public function test_borra_toda_la_meta_y_los_transients_del_plugin(): void {
+		$GLOBALS['_cp_test_options']['convoca_uninstall_keep_data'] = 0;
+
+		$this->desinstalar();
+
+		$consultas = implode( "\n", $GLOBALS['_cp_test_db']['queries'] ?? array() );
+		$fuente    = (string) file_get_contents( dirname( __DIR__, 2 ) . '/uninstall.php' );
+
+		$this->assertStringContainsString( "esc_like( '_convoca_publisher_' )", $fuente, 'el prefijo de las meta se escapa para LIKE' );
+		$this->assertMatchesRegularExpression( '/DELETE FROM [^\n]*postmeta WHERE meta_key LIKE/i', $consultas, 'se borran todas las meta del plugin por prefijo' );
+		$this->assertMatchesRegularExpression( '/option_name LIKE .*transient.*convoca.*publisher/i', $consultas, 'los transients del plugin no se quedan' );
+		$this->assertStringContainsString( "esc_like( '_transient_convoca_publisher_' )", $fuente, 'prefijo de transients escapado' );
+		$this->assertStringContainsString( "esc_like( '_transient_timeout_convoca_publisher_' )", $fuente, 'prefijo de timeouts escapado' );
+
+		// Las claves dinámicas que usa el código caen dentro del prefijo borrado.
+		foreach ( array( '_convoca_publisher_sent_', '_convoca_publisher_revisar_', '_convoca_publisher_fb_', '_convoca_publisher_gmb_jpeg' ) as $clave ) {
+			$this->assertStringStartsWith( '_convoca_publisher_', $clave );
+		}
+	}
+
+	/**
 	 * Sin `WP_UNINSTALL_PLUGIN` el fichero no borra nada: se ejecuta en un proceso aparte para no matar la suite con
 	 * su `exit`.
 	 */

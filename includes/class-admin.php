@@ -1333,7 +1333,7 @@ class Admin {
 			return array();
 		}
 
-		$enviadas  = Publisher::sent_map( $post_id );
+		$enviadas   = Publisher::sent_map( $post_id );
 		$pendientes = array();
 
 		foreach ( array_keys( Queue::accounts_for_post( $post_id ) ) as $cuenta ) {

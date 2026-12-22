@@ -83,13 +83,21 @@ foreach ( $options as $option ) {
 	delete_option( $option );
 }
 
-// 2. Eliminar metadatos de posts
-$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_published' ) );
-$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_publish_results' ) );
-$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_disabled_channels' ) );
-$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_scheduled_publish' ) );
-$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_schedule_time' ) );
-$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => '_convoca_publisher_channels' ) );
+// 2. Eliminar TODOS los metadatos de posts del plugin, incluidos los dinámicos
+// (`_sent_<md5>`, `_revisar_<md5>`, `_fb_<md5>_post_id`, `_gmb_jpeg`…). `_` se escapa
+// para que LIKE no se lleve claves de otros plugins (H-126).
+$prefijo_meta = $wpdb->esc_like( '_convoca_publisher_' ) . '%';
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $prefijo_meta ) );
+
+// Los transients del plugin (incluidos los tokens de acceso de GMB y los avisos de cola)
+// se guardan en options con prefijo `_transient_` y no los borraba el LIKE anterior.
+$prefijo_transient = $wpdb->esc_like( '_transient_convoca_publisher_' ) . '%';
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $prefijo_transient ) );
+$prefijo_timeout = $wpdb->esc_like( '_transient_timeout_convoca_publisher_' ) . '%';
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $prefijo_timeout ) );
 
 // 3. Eliminar user meta (dismissed notices)
 // `_` es comodín en LIKE: sin escapar, borraba claves que no eran del plugin (publisher#49).
@@ -117,8 +125,9 @@ wp_clear_scheduled_hook( 'convoca_publisher_async_publish' );
 // Y los perfiles de canal, que guardan los tokens cifrados: sin esto se quedaban en la base.
 // Se borran TODAS las opciones del plugin, que casi todas guardan credenciales o ajustes suyos.
 // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+$prefijo_opciones           = $wpdb->esc_like( 'convoca_publisher_' ) . '%';
 $convoca_publisher_opciones = $wpdb->get_col(
-	"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'convoca_publisher_%'"
+	$wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $prefijo_opciones )
 );
 foreach ( $convoca_publisher_opciones as $convoca_publisher_opcion ) {
 	delete_option( $convoca_publisher_opcion );
