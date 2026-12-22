@@ -274,6 +274,40 @@ namespace ConvocaPublisher\Tests {
             $this->assertSame($base + Queue::interval(), (int) get_post_meta(32, Queue::SCHEDULE_META, true));
         }
 
+        /**
+         * Un post con dos cuentas es un solo envío programado: no se recoloca a sí mismo.
+         */
+        public function testDosCuentasDelMismoPostNoSeRecolocanSolas(): void
+        {
+            $this->dosCuentas();
+            $base = time() + 3600;
+            $this->postProgramado(33, $base, 'Con dos cuentas');
+
+            $this->assertSame(0, Queue::apply_spacing(), 'Un post con dos cuentas no se mueve solo.');
+            $this->assertSame($base, (int) get_post_meta(33, Queue::SCHEDULE_META, true));
+
+            $this->assertSame(0, Queue::apply_spacing(), 'Y la siguiente pasada tampoco.');
+            $this->assertSame($base, (int) get_post_meta(33, Queue::SCHEDULE_META, true), 'No se pospone sin fin.');
+        }
+
+        /**
+         * Las cuentas de un mismo post se mueven juntas, una sola vez.
+         */
+        public function testLasCuentasDelMismoPostSeMuevenJuntas(): void
+        {
+            $this->dosCuentas();
+            $base = time() + 3600;
+            $this->postProgramado(34, $base, 'Primera');
+            $this->postProgramado(35, $base, 'Segunda con dos cuentas');
+
+            $this->assertSame(1, Queue::apply_spacing(), 'Solo se recoloca el segundo post, no cada cuenta.');
+            $this->assertSame($base, (int) get_post_meta(34, Queue::SCHEDULE_META, true));
+            $this->assertSame($base + Queue::interval(), (int) get_post_meta(35, Queue::SCHEDULE_META, true));
+
+            $this->assertSame(0, Queue::apply_spacing(), 'Ya está separado: no se vuelve a mover.');
+            $this->assertSame($base + Queue::interval(), (int) get_post_meta(35, Queue::SCHEDULE_META, true));
+        }
+
         public function testSinEspaciadoNoSeRecolocaNada(): void
         {
             Queue::save_interval(0);
