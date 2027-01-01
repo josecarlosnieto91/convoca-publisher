@@ -51,4 +51,28 @@ final class NotificationsTest extends TestCase
         $this->assertStringNotContainsString('publicaciones pendientes de reintentar', $html, 'Y hablan de envíos, no de publicaciones distintas.');
         $this->assertStringContainsString('2 envíos fallaron definitivamente', $html);
     }
+
+    public function test_el_aviso_global_de_privacidad_no_se_repite_en_configuracion(): void
+    {
+        $GLOBALS['_cp_test_screen_id']    = 'toplevel_page_convoca-publisher';
+        $GLOBALS['_cp_test_options']['convoca_publisher_privacy_acknowledged'] = false;
+
+        $_GET = ['page' => 'convoca-publisher', 'tab' => 'channels'];
+        try {
+            $en_canales = $this->html();
+        } finally {
+            unset($_GET);
+        }
+
+        $this->assertStringContainsString('Aviso de privacidad', $en_canales, 'En las demás pantallas del plugin el aviso global sí sale.');
+
+        $_GET = ['page' => 'convoca-publisher', 'tab' => 'settings'];
+        try {
+            $en_configuracion = $this->html();
+        } finally {
+            unset($_GET);
+        }
+
+        $this->assertStringNotContainsString('Aviso de privacidad', $en_configuracion, 'En Configuración ya está la caja con la casilla: no se repite (publisher#149).');
+    }
 }

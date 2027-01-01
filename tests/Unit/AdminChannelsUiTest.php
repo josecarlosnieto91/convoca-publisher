@@ -312,6 +312,42 @@ namespace ConvocaPublisher\Tests {
 
         // ── Pantallas ───────────────────────────────────────────────────────
 
+        public function testGuardarMuestraConfirmacionEnConfiguracionPlantillasYProbar(): void
+        {
+            foreach (['settings', 'templates', 'test'] as $tab) {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => $tab, 'settings-updated' => 'true']);
+
+                $this->assertStringContainsString('Cambios guardados.', $html, 'Falta el aviso de guardado en la pestaña ' . $tab . ' (publisher#138).');
+            }
+
+            $sin = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $this->assertStringNotContainsString('Cambios guardados.', $sin, 'Sin guardar no se anuncia nada.');
+        }
+
+        public function testConfiguracionNoSaltaDeH1AH3YTraeSuAvisoDePrivacidadEnH2(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $pos_h1 = strpos($html, '<h1');
+            $pos_h2 = strpos($html, '<h2', (int) $pos_h1);
+            $pos_h3 = strpos($html, '<h3', (int) $pos_h1);
+
+            $this->assertNotFalse($pos_h1);
+            $this->assertNotFalse($pos_h2, 'Tras el H1 tiene que venir un H2 (publisher#149).');
+            $this->assertTrue(false === $pos_h3 || $pos_h2 < $pos_h3, 'Antes de un H2 no puede haber un H3.');
+            $this->assertStringContainsString('Aviso de privacidad', $html);
+        }
+
+        public function testConCeroCuentasConfiguracionDiceQueNoHayNadaQueDecidirYEnlazaACanales(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $this->assertStringContainsString('Todavía no hay ninguna cuenta configurada', $html, 'La sección «Qué hace cada cuenta» tiene su estado vacío (publisher#152).');
+            $this->assertStringContainsString('Ir a Canales para crear la primera', $html);
+            $this->assertStringContainsString('tab=channels', $html);
+        }
+
         public function testElMenuNoTieneUnSubmenuConElMismoNombreQueElMenu(): void
         {
             $GLOBALS['_cp_test_menus'] = [];

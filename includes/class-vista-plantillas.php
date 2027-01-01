@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Vista_Plantillas {
 
 	public static function render(): void {
+		// Plantillas guarda por `options.php`: tras guardar, la pantalla llega con
+		// `settings-updated=true` (publisher#138).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta el aviso de guardado; el nonce ya lo comprobó options.php.
+		if ( isset( $_GET['settings-updated'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Cambios guardados.', 'convoca-publisher' ) . '</p></div>';
+		}
+
 		// Plantillas por RED (es lo que lee el publicador cuando la cuenta no tiene la
 		// suya). Las de cuenta se editan en la pantalla de cada cuenta: aquí no pintan.
 		$networks = Plugin::networks();

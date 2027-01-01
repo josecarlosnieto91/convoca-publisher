@@ -133,8 +133,12 @@ class Notifications {
 			return;
 		}
 
-		// 1. Privacy notice reminder (only on plugin pages)
-		if ( ! get_option( 'convoca_publisher_privacy_acknowledged', false ) ) {
+		// 1. Privacy notice reminder (only on plugin pages, and not on Configuración, donde ya
+		// está la caja con la casilla: se veía el mismo aviso dos veces en la misma pantalla;
+		// publisher#149).
+		$en_configuracion = isset( $_GET['tab'] ) && 'settings' === sanitize_key( wp_unslash( (string) $_GET['tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta un aviso; no ejecuta nada.
+
+		if ( ! $en_configuracion && ! get_option( 'convoca_publisher_privacy_acknowledged', false ) ) {
 			echo '<div class="notice notice-warning is-dismissible cp-notice" data-key="privacy">';
 			echo '<p><strong>🔐 ' . esc_html__( 'Convoca Publisher — Aviso de privacidad', 'convoca-publisher' ) . '</strong></p>';
 			echo '<p>' . esc_html__( 'Este plugin envía datos a APIs de terceros. Por favor, lee y acepta el aviso de privacidad en Configuración.', 'convoca-publisher' ) . '</p>';
