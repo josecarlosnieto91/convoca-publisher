@@ -79,6 +79,11 @@ final class RestApiTest extends TestCase
                 return $this->canales;
             }
 
+            public function get_channel(string $channel_id): ?object
+            {
+                return $this->canales[$channel_id] ?? null;
+            }
+
             public function publish_post(int $post_id, bool $force = false, bool $approved = false): array
             {
                 $this->publicaciones[] = ['post_id' => $post_id, 'force' => $force, 'approved' => $approved];
@@ -322,6 +327,44 @@ final class RestApiTest extends TestCase
         $respuesta = Rest::publish_post(new \WP_REST_Request(['post_id' => 10, 'dry_run' => true, 'channels' => ['tg']]));
 
         $this->assertSame(['tg'], array_keys($respuesta->get_data()['results']));
+    }
+
+    public function test_dry_run_no_anuncia_cuentas_en_observar_ni_en_manual(): void
+    {
+        $this->inyectarCanales([
+            'fb' => new FakeChannel('fb', 'facebook', 'Facebook'),
+            'tg' => new FakeChannel('tg', 'telegram', 'Telegram'),
+        ]);
+        $GLOBALS['_cp_test_options'][Policy::POLICY_OPTION] = [
+            'fb' => Policy::OBSERVE,
+            'tg' => Policy::MANUAL,
+        ];
+
+        $respuesta = Rest::publish_post(new \WP_REST_Request(['post_id' => 10, 'dry_run' => true]));
+        $results = $respuesta->get_data()['results'];
+
+        $this->assertFalse($results['fb']['success'], 'una cuenta en observar no se anuncia como envío');
+        $this->assertSame(Policy::OBSERVE, $results['fb']['skipped']);
+        $this->assertStringContainsString('observar', $results['fb']['message']);
+
+        $this->assertFalse($results['tg']['success'], 'una cuenta en manual no se anuncia como envío');
+        $this->assertSame(Policy::MANUAL, $results['tg']['skipped']);
+        $this->assertStringContainsString('manual', $results['tg']['message']);
+    }
+
+    public function test_dry_run_no_lista_cuentas_desmarcadas_en_la_entrada(): void
+    {
+        $this->inyectarCanales([
+            'fb' => new FakeChannel('fb', 'facebook', 'Facebook'),
+            'tg' => new FakeChannel('tg', 'telegram', 'Telegram'),
+        ]);
+        $GLOBALS['_cp_test_postmeta'][10]['_convoca_publisher_disabled_channels'] = ['fb'];
+
+        $respuesta = Rest::publish_post(new \WP_REST_Request(['post_id' => 10, 'dry_run' => true]));
+        $results = $respuesta->get_data()['results'];
+
+        $this->assertArrayNotHasKey('fb', $results, 'la cuenta desmarcada en el editor no entra en la simulación');
+        $this->assertArrayHasKey('tg', $results);
     }
 
     public function test_publicar_con_filtro_solo_toca_los_canales_disponibles(): void
