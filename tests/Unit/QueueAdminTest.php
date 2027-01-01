@@ -151,6 +151,35 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringContainsString('draggable="false"', $html, 'Y no se puede arrastrar: no hay nada que mover.');
         }
 
+        public function testElChipDeUnEnvioSalidoUsaElNombreDeLaCuentaYNoSuId(): void
+        {
+            $this->escenario();
+            $cuenta = Profile_Store::all()[0];
+
+            update_option('convoca_publisher_publish_log', [
+                [
+                    'title'    => 'Ya salió',
+                    'channel'  => (string) $cuenta['id'],
+                    'success'  => true,
+                    'time'     => wp_date('Y-m-d H:i:s'),
+                    'response' => 'ok',
+                ],
+            ]);
+
+            $html = $this->render([]);
+
+            $this->assertMatchesRegularExpression(
+                '#<span class="cp-cal__envio cp-cal__envio--hecho"[^>]*>[^<]*' . preg_quote((string) $cuenta['name'], '#') . '[^<]*</span>#',
+                $html,
+                'El chip de un envío ya salido enseña el nombre visible de la cuenta (publisher#144).'
+            );
+            $this->assertStringNotContainsString(
+                (string) $cuenta['id'],
+                $html,
+                'El chip no enseña el id crudo de la cuenta (publisher#144).'
+            );
+        }
+
         public function testUnFalloSeVeComoFallo(): void
         {
             $this->escenario();

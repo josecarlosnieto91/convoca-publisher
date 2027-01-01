@@ -333,7 +333,9 @@ final class Vista_Cola {
 					'kind'         => 'sent',
 					'time'         => $cuando,
 					'title'        => $salio['title'],
-					'account_name' => $salio['account'],
+					// El historial guarda el id de la cuenta; en el calendario se lee su nombre
+					// (publisher#144).
+					'account_name' => Admin\Log_View::etiqueta_cuenta( (string) $salio['account'] ),
 					'success'      => $salio['success'],
 				);
 			}
