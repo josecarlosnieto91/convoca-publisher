@@ -38,7 +38,7 @@ class Facebook implements ChannelInterface {
 		return ! empty( $token ) && ! empty( $page_id );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
+	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		$token   = $this->get_token();
 		$page_id = $this->get_page_id();
 

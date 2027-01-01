@@ -823,92 +823,122 @@ class Admin {
 	}
 
 	private static function render_test_tab(): void {
-		$channels = convoca_publisher()->get_channels();
+		self::aviso_guardado();
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta el aviso de guardado; el nonce ya lo comprobó options.php.
-		if ( isset( $_GET['settings-updated'] ) ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Cambios guardados.', 'convoca-publisher' ) . '</p></div>';
-		}
+		$canal_de_pruebas = (string) get_option( 'convoca_publisher_test_channel', '' );
 		?>
 		<div class="cp-section">
 			<h2><?php echo esc_html__( 'Prueba de publicación', 'convoca-publisher' ); ?></h2>
 			<p><?php echo esc_html__( 'Selecciona una entrada reciente y haz clic en «Simular publicación» (o en «Publicar solo en el canal de pruebas», si eliges uno) para probar la integración.', 'convoca-publisher' ); ?></p>
 
-			<?php $canal_de_pruebas = (string) get_option( 'convoca_publisher_test_channel', '' ); ?>
-			<form method="post" action="options.php">
-				<?php settings_fields( self::GRUPO_PRUEBA ); ?>
-				<table class="form-table">
-					<tr>
-						<th scope="row"><label for="convoca_publisher_test_channel"><?php echo esc_html__( 'Canal de pruebas', 'convoca-publisher' ); ?></label></th>
-						<td>
-							<select name="convoca_publisher_test_channel" id="convoca_publisher_test_channel">
-								<option value=""><?php echo esc_html__( 'Ninguno: prueba en las redes configuradas', 'convoca-publisher' ); ?></option>
-								<?php foreach ( convoca_publisher()->get_channels() as $cuenta_id => $cuenta ) : ?>
-									<?php
-									$cp_red = $cuenta instanceof Channel_Profile ? $cuenta->get_channel_id() : $cuenta->get_id();
-									?>
-									<option value="<?php echo esc_attr( (string) $cuenta_id ); ?>" <?php selected( $canal_de_pruebas, (string) $cuenta_id ); ?>>
-										<?php echo esc_html( $cuenta->get_name() . ' — ' . self::nombre_de_red( (string) $cp_red ) ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-							<p class="description">
-								<?php echo esc_html__( 'Si eliges uno, el botón de abajo publica SOLO ahí: es la forma de probar sin que la entrada salga en las redes de verdad. Elige un canal que no sea público (por ejemplo tu Telegram).', 'convoca-publisher' ); ?>
-							</p>
-						</td>
-					</tr>
-				</table>
-				<?php submit_button( __( 'Guardar canal de pruebas', 'convoca-publisher' ), 'secondary' ); ?>
-			</form>
-
-			<form method="post">
-				<?php wp_nonce_field( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ); ?>
-				<table class="form-table">
-					<tr>
-						<th scope="row"><label for="convoca_publisher_test_post_id"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></label></th>
-						<td>
-							<?php
-							$candidatas = self::test_candidates();
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Solo para recordar la entrada elegida en el desplegable de la pestaña Probar.
-							$elegida = isset( $_POST['convoca_publisher_test_post_id'] ) ? intval( $_POST['convoca_publisher_test_post_id'] ) : 0;
-							?>
-							<select name="convoca_publisher_test_post_id" id="convoca_publisher_test_post_id">
-								<option value=""><?php echo esc_html__( 'Seleccionar entrada...', 'convoca-publisher' ); ?></option>
-								<?php foreach ( $candidatas as $candidata ) : ?>
-									<option value="<?php echo esc_attr( (string) $candidata['id'] ); ?>" <?php selected( $elegida, $candidata['id'] ); ?>>
-										<?php echo esc_html( $candidata['label'] ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-							<?php if ( ! $candidatas ) : ?>
-								<p class="description"><?php echo esc_html__( 'No hay entradas publicadas que probar todavía: publica una y vuelve a esta pestaña.', 'convoca-publisher' ); ?></p>
-							<?php endif; ?>
-						</td>
-					</tr>
-				</table>
-				<p class="sp-test-publish">
-					<button type="submit" name="convoca_publisher_do_test" class="button button-primary">
-						<?php
-						echo '' !== $canal_de_pruebas
-							? esc_html__( '🚀 Publicar solo en el canal de pruebas', 'convoca-publisher' )
-							: esc_html__( '🔎 Simular publicación', 'convoca-publisher' );
-						?>
-					</button>
-					<?php if ( '' === $canal_de_pruebas ) : ?>
-						<span class="description"><?php echo esc_html__( 'Sin canal de pruebas, esto solo simula: no publica en ninguna red.', 'convoca-publisher' ); ?></span>
-					<?php endif; ?>
-				</p>
-			</form>
-
-			<?php
-			if ( isset( $_POST['convoca_publisher_do_test'] ) && check_admin_referer( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ) ) {
-				self::imprimir_prueba( $canal_de_pruebas );
-			}
-			?>
+			<?php self::form_canal_de_pruebas( $canal_de_pruebas ); ?>
+			<?php self::form_prueba_publicacion( $canal_de_pruebas ); ?>
+			<?php self::quizas_imprimir_prueba( $canal_de_pruebas ); ?>
 		</div>
 		<?php
 	}
 
+	/**
+	 * Aviso de «guardado» tras el redirect de `options.php` (publisher#138).
+	 */
+	private static function aviso_guardado(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta el aviso de guardado; el nonce ya lo comprobó options.php.
+		if ( isset( $_GET['settings-updated'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Cambios guardados.', 'convoca-publisher' ) . '</p></div>';
+		}
+	}
+
+	/**
+	 * Formulario que elige la cuenta de pruebas de la pestaña Probar.
+	 *
+	 * @param string $canal_de_pruebas Cuenta elegida, o vacío.
+	 */
+	private static function form_canal_de_pruebas( string $canal_de_pruebas ): void {
+		?>
+		<form method="post" action="options.php">
+			<?php settings_fields( self::GRUPO_PRUEBA ); ?>
+			<table class="form-table">
+				<tr>
+					<th scope="row"><label for="convoca_publisher_test_channel"><?php echo esc_html__( 'Canal de pruebas', 'convoca-publisher' ); ?></label></th>
+					<td>
+						<select name="convoca_publisher_test_channel" id="convoca_publisher_test_channel">
+							<option value=""><?php echo esc_html__( 'Ninguno: prueba en las redes configuradas', 'convoca-publisher' ); ?></option>
+							<?php foreach ( convoca_publisher()->get_channels() as $cuenta_id => $cuenta ) : ?>
+								<?php
+								$cp_red = $cuenta instanceof Channel_Profile ? $cuenta->get_channel_id() : $cuenta->get_id();
+								?>
+								<option value="<?php echo esc_attr( (string) $cuenta_id ); ?>" <?php selected( $canal_de_pruebas, (string) $cuenta_id ); ?>>
+									<?php echo esc_html( $cuenta->get_name() . ' — ' . self::nombre_de_red( (string) $cp_red ) ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">
+							<?php echo esc_html__( 'Si eliges uno, el botón de abajo publica SOLO ahí: es la forma de probar sin que la entrada salga en las redes de verdad. Elige un canal que no sea público (por ejemplo tu Telegram).', 'convoca-publisher' ); ?>
+						</p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( __( 'Guardar canal de pruebas', 'convoca-publisher' ), 'secondary' ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Formulario que lanza la prueba (simulada o solo en la cuenta de pruebas).
+	 *
+	 * @param string $canal_de_pruebas Cuenta elegida, o vacío.
+	 */
+	private static function form_prueba_publicacion( string $canal_de_pruebas ): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Solo para recordar la entrada elegida en el desplegable de la pestaña Probar.
+		$elegida = isset( $_POST['convoca_publisher_test_post_id'] ) ? intval( $_POST['convoca_publisher_test_post_id'] ) : 0;
+		?>
+		<form method="post">
+			<?php wp_nonce_field( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ); ?>
+			<table class="form-table">
+				<tr>
+					<th scope="row"><label for="convoca_publisher_test_post_id"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></label></th>
+					<td>
+						<?php $candidatas = self::test_candidates(); ?>
+						<select name="convoca_publisher_test_post_id" id="convoca_publisher_test_post_id">
+							<option value=""><?php echo esc_html__( 'Seleccionar entrada...', 'convoca-publisher' ); ?></option>
+							<?php foreach ( $candidatas as $candidata ) : ?>
+								<option value="<?php echo esc_attr( (string) $candidata['id'] ); ?>" <?php selected( $elegida, $candidata['id'] ); ?>>
+									<?php echo esc_html( $candidata['label'] ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<?php if ( ! $candidatas ) : ?>
+							<p class="description"><?php echo esc_html__( 'No hay entradas publicadas que probar todavía: publica una y vuelve a esta pestaña.', 'convoca-publisher' ); ?></p>
+						<?php endif; ?>
+					</td>
+				</tr>
+			</table>
+			<p class="sp-test-publish">
+				<button type="submit" name="convoca_publisher_do_test" class="button button-primary">
+					<?php
+					echo '' !== $canal_de_pruebas
+						? esc_html__( '🚀 Publicar solo en el canal de pruebas', 'convoca-publisher' )
+						: esc_html__( '🔎 Simular publicación', 'convoca-publisher' );
+					?>
+				</button>
+				<?php if ( '' === $canal_de_pruebas ) : ?>
+					<span class="description"><?php echo esc_html__( 'Sin canal de pruebas, esto solo simula: no publica en ninguna red.', 'convoca-publisher' ); ?></span>
+				<?php endif; ?>
+			</p>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Pinta el resultado de la prueba si se ha lanzado el formulario con su nonce.
+	 *
+	 * @param string $canal_de_pruebas Cuenta elegida, o vacío.
+	 */
+	private static function quizas_imprimir_prueba( string $canal_de_pruebas ): void {
+		if ( isset( $_POST['convoca_publisher_do_test'] ) && check_admin_referer( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ) ) {
+			self::imprimir_prueba( $canal_de_pruebas );
+		}
+	}
 	/**
 	 * Historial de publicaciones: con filtros por red, cuenta y estado, y reintento de lo que falló.
 	 */

@@ -43,65 +43,7 @@ final class Vista_Cola {
 			<?php echo esc_html__( 'Una entrada puede salir en varias cuentas: cada una es un envío. Arrastra un envío a otro día para reprogramarlo, o hazlo desde la lista de abajo («Lo que espera turno»), que también funciona con el teclado.', 'convoca-publisher' ); ?>
 		</p>
 
-		<div class="cp-cal__barra">
-			<a class="button" aria-label="<?php echo esc_attr( 'semana' === $vista ? __( 'Semana anterior', 'convoca-publisher' ) : __( 'Mes anterior', 'convoca-publisher' ) ); ?>" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, -1 ) ); ?>">&larr;</a>
-			<strong class="cp-cal__titulo">
-				<?php echo esc_html( 'semana' === $vista ? __( 'Semana del ', 'convoca-publisher' ) . self::queue_week_start( $anio, $mes, $dia )->format( 'd/m/Y' ) : self::queue_month_name( $anio, $mes ) ); ?>
-			</strong>
-			<a class="button" aria-label="<?php echo esc_attr( 'semana' === $vista ? __( 'Semana siguiente', 'convoca-publisher' ) : __( 'Mes siguiente', 'convoca-publisher' ) ); ?>" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, 1 ) ); ?>">&rarr;</a>
-			<a class="button" href="
-			<?php
-			echo esc_url(
-				Vista_Canales::tab_url(
-					'queue',
-					array(
-						'vista' => 'mes',
-						'anio'  => (int) $hoy->format( 'Y' ),
-						'mes'   => (int) $hoy->format( 'n' ),
-						'dia'   => (int) $hoy->format( 'j' ),
-					)
-				)
-			);
-			?>
-									"><?php echo esc_html__( 'Hoy', 'convoca-publisher' ); ?></a>
-			<span class="cp-cal__vistas">
-				<a class="button <?php echo 'mes' === $vista ? 'button-primary' : ''; ?>" <?php echo 'mes' === $vista ? 'aria-current="page"' : ''; ?> href="
-				<?php
-				echo esc_url(
-					Vista_Canales::tab_url(
-						'queue',
-						array(
-							'vista' => 'mes',
-							'anio'  => $anio,
-							'mes'   => $mes,
-							'dia'   => $dia,
-						)
-					)
-				);
-				?>
-									"><?php echo esc_html__( 'Mes', 'convoca-publisher' ); ?></a>
-				<a class="button <?php echo 'semana' === $vista ? 'button-primary' : ''; ?>" <?php echo 'semana' === $vista ? 'aria-current="page"' : ''; ?> href="
-				<?php
-				echo esc_url(
-					Vista_Canales::tab_url(
-						'queue',
-						array(
-							'vista' => 'semana',
-							'anio'  => $anio,
-							'mes'   => $mes,
-							'dia'   => $dia,
-						)
-					)
-				);
-				?>
-									"><?php echo esc_html__( 'Semana', 'convoca-publisher' ); ?></a>
-			</span>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-cal__recolocar">
-				<input type="hidden" name="action" value="convoca_publisher_queue_spacing" />
-				<?php wp_nonce_field( 'convoca_publisher_queue_spacing' ); ?>
-				<button type="submit" class="button"><?php echo esc_html__( 'Recolocar ahora', 'convoca-publisher' ); ?></button>
-			</form>
-		</div>
+		<?php self::barra_calendario( $vista, $hoy, $anio, $mes, $dia ); ?>
 
 		<form id="cp-cal-form" class="cp-hidden" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="convoca_publisher_queue_reschedule" />
@@ -119,6 +61,77 @@ final class Vista_Cola {
 
 		self::render_queue_stuck();
 		self::render_queue_list();
+	}
+
+	/**
+	 * Barra del calendario: flechas de periodo, vistas (mes/semana) y recolocado.
+	 *
+	 * @param string             $vista 'mes' o 'semana'.
+	 * @param \DateTimeImmutable $hoy   Ahora, en la zona del sitio.
+	 * @param int                $anio  Año que se está mirando.
+	 * @param int                $mes   Mes (1-12).
+	 * @param int                $dia   Día (1-31).
+	 */
+	private static function barra_calendario( string $vista, \DateTimeImmutable $hoy, int $anio, int $mes, int $dia ): void {
+		$es_semana = 'semana' === $vista;
+		?>
+		<div class="cp-cal__barra">
+			<a class="button" aria-label="<?php echo esc_attr( $es_semana ? __( 'Semana anterior', 'convoca-publisher' ) : __( 'Mes anterior', 'convoca-publisher' ) ); ?>" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, -1 ) ); ?>">&larr;</a>
+			<strong class="cp-cal__titulo">
+				<?php echo esc_html( $es_semana ? __( 'Semana del ', 'convoca-publisher' ) . self::queue_week_start( $anio, $mes, $dia )->format( 'd/m/Y' ) : self::queue_month_name( $anio, $mes ) ); ?>
+			</strong>
+			<a class="button" aria-label="<?php echo esc_attr( $es_semana ? __( 'Semana siguiente', 'convoca-publisher' ) : __( 'Mes siguiente', 'convoca-publisher' ) ); ?>" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, 1 ) ); ?>">&rarr;</a>
+			<?php
+			echo esc_url(
+				Vista_Canales::tab_url(
+					'queue',
+					array(
+						'vista' => 'mes',
+						'anio'  => (int) $hoy->format( 'Y' ),
+						'mes'   => (int) $hoy->format( 'n' ),
+						'dia'   => (int) $hoy->format( 'j' ),
+					)
+				)
+			);
+			?>
+			"><?php echo esc_html__( 'Hoy', 'convoca-publisher' ); ?></a>
+			<span class="cp-cal__vistas">
+				<?php echo self::enlace_vista( 'mes', __( 'Mes', 'convoca-publisher' ), $vista, $anio, $mes, $dia ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado ya escapado en enlace_vista(). ?>
+				<?php echo self::enlace_vista( 'semana', __( 'Semana', 'convoca-publisher' ), $vista, $anio, $mes, $dia ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado ya escapado en enlace_vista(). ?>
+			</span>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-cal__recolocar">
+				<input type="hidden" name="action" value="convoca_publisher_queue_spacing" />
+				<?php wp_nonce_field( 'convoca_publisher_queue_spacing' ); ?>
+				<button type="submit" class="button"><?php echo esc_html__( 'Recolocar ahora', 'convoca-publisher' ); ?></button>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Enlace a una de las dos vistas (mes o semana), marcado como actual si lo es.
+	 *
+	 * @param string $destino 'mes' o 'semana'.
+	 * @param string $texto   Texto del enlace.
+	 * @param string $vista   Vista actual.
+	 * @param int    $anio    Año.
+	 * @param int    $mes     Mes.
+	 * @param int    $dia     Día.
+	 */
+	private static function enlace_vista( string $destino, string $texto, string $vista, int $anio, int $mes, int $dia ): string {
+		$url    = Vista_Canales::tab_url(
+			'queue',
+			array(
+				'vista' => $destino,
+				'anio'  => $anio,
+				'mes'   => $mes,
+				'dia'   => $dia,
+			)
+		);
+		$clase  = $destino === $vista ? 'button button-primary' : 'button';
+		$actual = $destino === $vista ? ' aria-current="page"' : '';
+
+		return '<a class="' . esc_attr( $clase ) . '"' . $actual . ' href="' . esc_url( $url ) . '">' . esc_html( $texto ) . '</a>';
 	}
 
 	/**
@@ -344,6 +357,38 @@ final class Vista_Cola {
 	 * @param array<string, mixed> $envio
 	 */
 	private static function queue_entry_html( array $envio ): string {
+		$estado = self::queue_entry_estado( $envio );
+		$clase  = $estado['clase'];
+		$ref    = $estado['ref'];
+		$pista  = $estado['pista'];
+
+		$texto    = sprintf(
+			'%s · %s — %s',
+			wp_date( 'H:i', (int) ( $envio['time'] ?? 0 ) ),
+			(string) ( $envio['account_name'] ?? '' ),
+			(string) ( $envio['title'] ?? '' )
+		);
+		$completo = trim( $texto . ( '' !== $pista ? ' — ' . $pista : '' ) );
+
+		// Movible: se puede enfocar con el teclado y anuncia qué es. Mover con teclado se hace
+		// desde la lista de abajo (publisher#147).
+		return sprintf(
+			'<span class="%1$s"%2$s draggable="%3$s" title="%4$s">%5$s</span>',
+			esc_attr( $clase ),
+			self::queue_entry_attrs( $ref, $completo ),
+			'' !== $ref ? 'true' : 'false',
+			esc_attr( $completo ),
+			esc_html( $texto )
+		);
+	}
+
+	/**
+	 * Clase, referencia y pista de un envío del calendario según su estado.
+	 *
+	 * @param array<string, mixed> $envio
+	 * @return array{clase: string, ref: string, pista: string}
+	 */
+	private static function queue_entry_estado( array $envio ): array {
 		$kind  = (string) ( $envio['kind'] ?? 'schedule' );
 		$clase = 'cp-cal__envio';
 		$ref   = '';
@@ -356,29 +401,37 @@ final class Vista_Cola {
 			$ref    = 'retry:' . (int) ( $envio['id'] ?? 0 );
 			$pista  = (string) ( $envio['error'] ?? '' );
 		} elseif ( 'retry' === $kind ) {
-				$ref = 'retry:' . (int) ( $envio['id'] ?? 0 );
+			$ref = 'retry:' . (int) ( $envio['id'] ?? 0 );
 		} else {
 			$ref = 'schedule:' . (int) ( $envio['post_id'] ?? 0 );
 		}
 
-		$texto = sprintf(
-			'%s · %s — %s',
-			wp_date( 'H:i', (int) ( $envio['time'] ?? 0 ) ),
-			(string) ( $envio['account_name'] ?? '' ),
-			(string) ( $envio['title'] ?? '' )
+		return array(
+			'clase' => $clase,
+			'ref'   => $ref,
+			'pista' => $pista,
+		);
+	}
+
+	/**
+	 * Atributos de un envío movible: referencia para arrastrar y lo que anuncia al enfocarlo
+	 * (publisher#147). Vacío si el envío ya salió.
+	 *
+	 * @param string $ref      Referencia (`schedule:12` o `retry:3`).
+	 * @param string $completo Texto del envío con su pista.
+	 */
+	private static function queue_entry_attrs( string $ref, string $completo ): string {
+		if ( '' === $ref ) {
+			return '';
+		}
+
+		$etiqueta = sprintf(
+			/* translators: %s: texto del envío. */
+			__( '%s. Para moverlo con el teclado, usa la lista de abajo.', 'convoca-publisher' ),
+			$completo
 		);
 
-		// Movible: se puede enfocar con el teclado y anuncia qué es. Mover con teclado se hace
-		// desde la lista de abajo (publisher#147).
-		return sprintf(
-			'<span class="%1$s"%2$s draggable="%3$s" title="%4$s"%6$s>%5$s</span>',
-			esc_attr( $clase ),
-			'' !== $ref ? ' data-convoca-publisher-envio="' . esc_attr( $ref ) . '"' : '',
-			'' !== $ref ? 'true' : 'false',
-			esc_attr( trim( $texto . ( '' !== $pista ? ' — ' . $pista : '' ) ) ),
-			esc_html( $texto ),
-			'' !== $ref ? ' tabindex="0" role="button" aria-label="' . esc_attr( sprintf( /* translators: %s: texto del envío. */ __( '%s. Para moverlo con el teclado, usa la lista de abajo.', 'convoca-publisher' ), trim( $texto . ( '' !== $pista ? ' — ' . $pista : '' ) ) ) ) . '"' : ''
-		);
+		return ' data-convoca-publisher-envio="' . esc_attr( $ref ) . '" tabindex="0" role="button" aria-label="' . esc_attr( $etiqueta ) . '"';
 	}
 
 	/**

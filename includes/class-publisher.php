@@ -500,7 +500,9 @@ class Publisher {
 			}
 
 			try {
-				$result = $channel->publish( $post_id, $message, $url, $image_url, $image_alt );
+				self::preparar_alt( $channel, $post_id );
+
+				$result = $channel->publish( $post_id, $message, $url, $image_url );
 
 				// El texto de error viene de la red (o de `WP_Error`, que arrastra la URL con el
 				// token dentro). Se limpia aquí, en el único punto por el que pasan todos los
@@ -745,12 +747,13 @@ class Publisher {
 			);
 		}
 
+		self::preparar_alt( $canal, (int) $post_id );
+
 		$resultado = $canal->publish(
 			$post_id,
 			$this->preview_message( $post_id, $channel_id ),
 			(string) get_permalink( $post ),
-			$this->get_featured_image( $post ),
-			self::get_featured_image_alt( $post_id )
+			$this->get_featured_image( $post )
 		);
 
 		// Una prueba manda un mensaje de verdad, así que tiene que dejar rastro: si no, «¿salió?»
@@ -1131,10 +1134,24 @@ class Publisher {
 	}
 
 	/**
+	 * Deja puesto en el canal el texto alternativo de la imagen destacada, si lo admite.
+	 *
+	 * El alt no viaja en `publish()` (el contrato se queda con cuatro parámetros): solo lo
+	 * usan Mastodon y X, que exponen `set_image_alt()` (publisher#156).
+	 *
+	 * @param object $canal   Instancia del canal o cuenta.
+	 * @param int    $post_id Entrada.
+	 */
+	public static function preparar_alt( object $canal, int $post_id ): void {
+		if ( method_exists( $canal, 'set_image_alt' ) ) {
+			$canal->set_image_alt( self::get_featured_image_alt( $post_id ) );
+		}
+	}
+
+	/**
 	 * Texto alternativo de la imagen destacada: el `alt` que ya está en la Mediateca.
 	 *
-	 * Viaja al canal como quinto argumento de `publish()`; solo lo usan Mastodon y X, que lo
-	 * admiten (publisher#156).
+	 * Lo usan Mastodon y X, que lo admiten (publisher#156).
 	 *
 	 * @param int $post_id Entrada.
 	 */

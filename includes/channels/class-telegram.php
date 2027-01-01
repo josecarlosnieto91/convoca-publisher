@@ -60,7 +60,7 @@ class Telegram implements ChannelInterface {
 		);
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
+	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		$token   = Ajustes::texto( 'convoca_publisher_telegram_token' );
 		$chat_id = Ajustes::texto( 'convoca_publisher_telegram_chat_id' );
 

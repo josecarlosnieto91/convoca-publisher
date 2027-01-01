@@ -36,7 +36,23 @@ class Mastodon implements ChannelInterface {
 		return ! empty( Ajustes::texto( 'convoca_publisher_mastodon_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_mastodon_server' ) );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
+	/**
+	 * Texto alternativo de la imagen que se va a subir (el `alt` de la Mediateca).
+	 *
+	 * @var string
+	 */
+	private string $image_alt = '';
+
+	/**
+	 * Deja puesto el texto alternativo de la imagen (publisher#156).
+	 *
+	 * @param string $alt Texto alternativo.
+	 */
+	public function set_image_alt( string $alt ): void {
+		$this->image_alt = $alt;
+	}
+
+	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		$token      = Ajustes::texto( 'convoca_publisher_mastodon_token' );
 		$server     = rtrim( (string) Ajustes::texto( 'convoca_publisher_mastodon_server' ), '/' );
 		$visibility = Ajustes::texto( 'convoca_publisher_mastodon_visibility', 'public' );
@@ -85,7 +101,7 @@ class Mastodon implements ChannelInterface {
 		$aviso_imagen = '';
 
 		if ( ! empty( $image_url ) ) {
-			$subida = self::subir_imagen( $server, $token, $image_url, $image_alt );
+			$subida = self::subir_imagen( $server, $token, $image_url, $this->image_alt );
 
 			if ( '' !== (string) $subida['id'] ) {
 				$body['media_ids'] = array( $subida['id'] );

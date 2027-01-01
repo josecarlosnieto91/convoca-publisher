@@ -125,7 +125,9 @@ final class TwitterYMastodonTest extends TestCase
             ['response' => ['code' => 200], 'body' => '{"data":{"id":"t"}}'],
         ]);
 
-        $resultado = (new Twitter())->publish(10, 'Con foto', 'https://example.com/?p=10', 'https://example.com/foto.jpg', 'Huerto comunitario en Siero');
+        $canal = new Twitter();
+        $canal->set_image_alt('Huerto comunitario en Siero');
+        $resultado = $canal->publish(10, 'Con foto', 'https://example.com/?p=10', 'https://example.com/foto.jpg');
 
         $this->assertTrue($resultado['success']);
         $subida = (string) ($GLOBALS['_cp_test_http'][1]['args']['body'] ?? '');
@@ -277,7 +279,9 @@ final class TwitterYMastodonTest extends TestCase
             ['response' => ['code' => 200], 'body' => '{"id":"m-2"}'],
         ]);
 
-        $resultado = (new Mastodon())->publish(10, 'Con foto', 'https://example.com/?p=10', 'https://example.com/f.jpg', 'Huerto comunitario en Siero');
+        $canal = new Mastodon();
+        $canal->set_image_alt('Huerto comunitario en Siero');
+        $resultado = $canal->publish(10, 'Con foto', 'https://example.com/?p=10', 'https://example.com/f.jpg');
 
         $this->assertTrue($resultado['success']);
         $subida = (string) ($GLOBALS['_cp_test_http'][1]['args']['body'] ?? '');

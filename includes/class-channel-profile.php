@@ -101,16 +101,27 @@ final class Channel_Profile implements Channels\ChannelInterface {
 		return (bool) $this->with_profile_settings( fn(): bool => $this->channel->is_available() );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
+	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		/**
 		 * Resultado con la forma que declara el canal.
 		 *
 		 * @var array{success: bool, post_id?: string, error?: string, networks?: string, notice?: string} $resultado
 		 */
 		$resultado = (array) $this->with_profile_settings(
-			fn(): array => $this->channel->publish( $post_id, $message, $url, $image_url, $image_alt )
+			fn(): array => $this->channel->publish( $post_id, $message, $url, $image_url )
 		);
 		return $resultado;
+	}
+
+	/**
+	 * Deja puesto el texto alternativo de la imagen si el canal lo admite (Mastodon, X).
+	 *
+	 * @param string $alt Texto alternativo.
+	 */
+	public function set_image_alt( string $alt ): void {
+		if ( method_exists( $this->channel, 'set_image_alt' ) ) {
+			$this->channel->set_image_alt( $alt );
+		}
 	}
 
 	public function get_settings_fields(): array {

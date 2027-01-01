@@ -171,6 +171,56 @@ class Rest {
 		);
 	}
 
+	/**
+	 * Respuesta de la simulación (`dry_run`) de la publicación.
+	 *
+	 * La simulación dice lo mismo que el motor: cuentas que de verdad recibirían la entrada
+	 * (desmarcadas, sin credenciales o fuera del enrutado no) y con su política (observar y
+	 * manual no envían). Antes anunciaba envíos en cualquier cuenta, incluso en las que el
+	 * publicador no tocaría (publisher#130).
+	 *
+	 * @param \WP_Post     $post           Entrada publicada.
+	 * @param mixed        $channels_filter Ids de cuenta que se quieren simular, o vacío.
+	 */
+	private static function respuesta_simulacion( \WP_Post $post, mixed $channels_filter ): \WP_REST_Response {
+		$publisher = Publisher::instance();
+
+		if ( ! $publisher ) {
+			return new \WP_REST_Response(
+				array(
+					'success' => false,
+					'error'   => __( 'Publisher no inicializado.', 'convoca-publisher' ),
+				),
+				500
+			);
+		}
+
+		$filtro  = array_values( array_map( 'strval', (array) ( $channels_filter ?? array() ) ) );
+		$results = array();
+
+		foreach ( $publisher->preview_post( (int) $post->ID ) as $id => $result ) {
+			$id = (string) $id;
+
+			if ( array() !== $filtro && ! in_array( $id, $filtro, true ) ) {
+				continue;
+			}
+
+			$cuenta             = convoca_publisher()->get_channel( $id );
+			$result['channel']  = $cuenta ? $cuenta->get_name() : $id;
+			$result['post_url'] = get_permalink( $post );
+
+			$results[ $id ] = $result;
+		}
+
+		return new \WP_REST_Response(
+			array(
+				'success' => true,
+				'dry_run' => true,
+				'results' => $results,
+			)
+		);
+	}
+
 	public static function publish_post( \WP_REST_Request $request ): \WP_REST_Response {
 		$post_id         = $request->get_param( 'post_id' );
 		$dry_run         = $request->get_param( 'dry_run' );
@@ -188,46 +238,7 @@ class Rest {
 		}
 
 		if ( $dry_run ) {
-			$publisher = Publisher::instance();
-			if ( ! $publisher ) {
-				return new \WP_REST_Response(
-					array(
-						'success' => false,
-						'error'   => __( 'Publisher no inicializado.', 'convoca-publisher' ),
-					),
-					500
-				);
-			}
-
-			// La simulación dice lo mismo que el motor: cuentas que de verdad recibirían la
-			// entrada (desmarcadas, sin credenciales o fuera del enrutado no) y con su
-			// política (observar/manual no envían). Antes anunciaba envíos en cualquier
-			// cuenta, incluso en las que el publicador no tocaría (publisher#130).
-			$filtro  = array_values( array_map( 'strval', (array) ( $channels_filter ?? array() ) ) );
-			$results = array();
-
-			foreach ( $publisher->preview_post( (int) $post_id ) as $id => $result ) {
-				$id = (string) $id;
-
-				if ( array() !== $filtro && ! in_array( $id, $filtro, true ) ) {
-					continue;
-				}
-
-				$cuenta = convoca_publisher()->get_channel( $id );
-
-				$result['channel']  = $cuenta ? $cuenta->get_name() : $id;
-				$result['post_url'] = get_permalink( $post );
-
-				$results[ $id ] = $result;
-			}
-
-			return new \WP_REST_Response(
-				array(
-					'success' => true,
-					'dry_run' => true,
-					'results' => $results,
-				)
-			);
+			return self::respuesta_simulacion( $post, $channels_filter );
 		}
 
 		$publisher = Publisher::instance();

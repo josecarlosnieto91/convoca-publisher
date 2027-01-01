@@ -37,7 +37,23 @@ class Twitter implements ChannelInterface {
 		return ! empty( $bearer );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
+	/**
+	 * Texto alternativo de la imagen que se va a subir (el `alt` de la Mediateca).
+	 *
+	 * @var string
+	 */
+	private string $image_alt = '';
+
+	/**
+	 * Deja puesto el texto alternativo de la imagen (publisher#156).
+	 *
+	 * @param string $alt Texto alternativo.
+	 */
+	public function set_image_alt( string $alt ): void {
+		$this->image_alt = $alt;
+	}
+
+	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		$bearer = Ajustes::texto( 'convoca_publisher_twitter_bearer_token' );
 
 		if ( empty( $bearer ) ) {
@@ -66,7 +82,7 @@ class Twitter implements ChannelInterface {
 		$aviso = '';
 
 		if ( ! empty( $image_url ) ) {
-			$media_id = $this->upload_media( $image_url, $bearer, $image_alt );
+			$media_id = $this->upload_media( $image_url, $bearer, $this->image_alt );
 			if ( '' !== $media_id ) {
 				$body['media'] = array( 'media_ids' => array( $media_id ) );
 			} else {
@@ -118,6 +134,24 @@ class Twitter implements ChannelInterface {
 		);
 	}
 
+	/**
+	 * Parte multipart del texto alternativo (`alt_text`) en la subida de la imagen.
+	 *
+	 * Sin alt (o en blanco) no se manda la parte: X no admite el campo vacío (publisher#156).
+	 *
+	 * @param string $boundary Separador del multipart.
+	 * @param string $alt      Texto alternativo.
+	 */
+	private static function parte_alt( string $boundary, string $alt ): string {
+		if ( '' === trim( $alt ) ) {
+			return '';
+		}
+
+		return "--{$boundary}\r\n"
+			. "Content-Disposition: form-data; name=\"alt_text\"\r\n\r\n"
+			. $alt . "\r\n";
+	}
+
 	private function upload_media( string $image_url, string $bearer, string $alt = '' ): string {
 		// La imagen viene de un campo del editor: sin validar, la URL podía apuntar a la red
 		// interna (publisher#112, mismo caso que Mastodon).
@@ -131,20 +165,11 @@ class Twitter implements ChannelInterface {
 		}
 
 		$boundary = wp_generate_password( 24, false );
-		// El texto alternativo viaja como campo `alt_text` en la misma subida (publisher#156).
-		$descripcion = '';
-
-		if ( '' !== trim( $alt ) ) {
-			$descripcion = "--{$boundary}\r\n"
-				. "Content-Disposition: form-data; name=\"alt_text\"\r\n\r\n"
-				. $alt . "\r\n";
-		}
-
-		$body = "--{$boundary}\r\n"
+		$body     = "--{$boundary}\r\n"
 				. "Content-Disposition: form-data; name=\"media\"; filename=\"image.jpg\"\r\n"
 				. "Content-Type: image/jpeg\r\n\r\n"
 				. wp_remote_retrieve_body( $image_data ) . "\r\n"
-				. $descripcion
+				. self::parte_alt( $boundary, $alt )
 				. "--{$boundary}--";
 
 		// v2: la subida v1.1 exige OAuth 1.0a y un Bearer de aplicación no puede usarla
