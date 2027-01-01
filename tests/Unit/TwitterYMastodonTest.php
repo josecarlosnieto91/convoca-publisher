@@ -176,7 +176,8 @@ final class TwitterYMastodonTest extends TestCase
         $resultado = (new Twitter())->publish(10, 'Hola', '');
 
         $this->assertFalse($resultado['success']);
-        $this->assertSame('Unauthorized', $resultado['error'], 'el motivo que da la red no se tapa');
+        $this->assertStringContainsString('token caducado', $resultado['error'], 'el motivo que da la red no se tapa');
+        $this->assertStringContainsString('Revisa la credencial en Canales', $resultado['error'], 'y se añade qué hacer (publisher#151)');
     }
 
     public function test_twitter_verificar_conexion_sin_token(): void

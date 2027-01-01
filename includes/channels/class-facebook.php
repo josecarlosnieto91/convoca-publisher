@@ -89,10 +89,14 @@ class Facebook implements ChannelInterface {
 			$http_code = wp_remote_retrieve_response_code( $response );
 
 			if ( $http_code < 200 || $http_code >= 300 || ! isset( $body['id'] ) ) {
-				$error_msg = $body['error']['message'] ?? __( 'Meta no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+				// El motivo de Meta se pasa por Respuestas::mensaje(): si es de credencial, añade
+				// en castellano qué hacer (publisher#151).
 				return array(
 					'success' => false,
-					'error'   => \ConvocaPublisher\Crypto::redactar( (string) $error_msg ),
+					'error'   => Respuestas::mensaje(
+						$body,
+						__( 'Meta no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+					),
 				);
 			}
 
@@ -206,7 +210,7 @@ class Facebook implements ChannelInterface {
 		if ( $codigo < 200 || $codigo >= 300 || '' === $id ) {
 			return array(
 				'success' => false,
-				'error'   => (string) ( $cuerpo['error']['message'] ?? $codigo ),
+				'error'   => Respuestas::mensaje( $cuerpo, __( 'Meta no confirmó la publicación', 'convoca-publisher' ) ),
 			);
 		}
 
@@ -234,7 +238,7 @@ class Facebook implements ChannelInterface {
 		if ( $estado < 200 || $estado >= 300 || empty( $respuesta['id'] ) ) {
 			return array(
 				'success' => false,
-				'error'   => (string) ( $respuesta['error']['message'] ?? __( 'Meta no confirmó la publicación', 'convoca-publisher' ) ),
+				'error'   => Respuestas::mensaje( $respuesta, __( 'Meta no confirmó la publicación', 'convoca-publisher' ) ),
 			);
 		}
 

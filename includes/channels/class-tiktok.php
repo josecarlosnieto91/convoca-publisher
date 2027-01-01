@@ -109,10 +109,14 @@ class Tiktok implements ChannelInterface {
 			);
 		}
 
-		$error = $resp_body['message'] ?? $resp_body['data']['error']['message'] ?? __( 'TikTok no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		// El motivo de TikTok, con la frase de qué hacer si es de credencial (publisher#151). El
+		// error puede venir en `message` o en `data.error.message`: lo mira Respuestas::mensaje().
 		return array(
 			'success' => false,
-			'error'   => $error,
+			'error'   => Respuestas::mensaje(
+				$resp_body,
+				__( 'TikTok no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+			),
 		);
 	}
 

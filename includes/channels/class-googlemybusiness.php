@@ -18,6 +18,7 @@
 namespace ConvocaPublisher\Channels;
 
 use ConvocaPublisher\Ajustes;
+use ConvocaPublisher\Respuestas;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -192,9 +193,12 @@ class Googlemybusiness implements ChannelInterface {
 			);
 		}
 
+		// El motivo de Google con lo que detalla, y la frase de qué hacer si es de credencial
+		// (publisher#151). La verificación de conexión no lo pasa aquí: la vista ya lo hace al
+		// pintar su resultado, y Respuestas::mensaje() no repite la frase.
 		return array(
 			'success' => false,
-			'error'   => self::api_error( is_array( $resp_body ) ? $resp_body : null, $http_code ),
+			'error'   => Respuestas::mensaje( self::api_error( is_array( $resp_body ) ? $resp_body : null, $http_code ), '' ),
 		);
 	}
 

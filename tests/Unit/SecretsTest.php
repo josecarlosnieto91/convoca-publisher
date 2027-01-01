@@ -54,16 +54,22 @@ class SecretsTest extends TestCase {
 	}
 
 	/**
-	 * El canal de Telegram limpia los dos caminos de error.
+	 * El canal de Telegram limpia los dos caminos de error: el de `wp_error` con Secrets::redact()
+	 * y el de la API con Respuestas::mensaje(), que redacta por dentro (publisher#114, #151).
 	 */
 	public function test_telegram_limpia_sus_errores(): void {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- fichero local.
 		$fuente = (string) file_get_contents( __DIR__ . '/../../includes/channels/class-telegram.php' );
 
 		$this->assertSame(
-			2,
+			1,
 			substr_count( $fuente, 'Secrets::redact(' ),
-			'los dos errores del canal pasan por el limpiador (publisher#114)'
+			'el error de wp_error pasa por el limpiador (publisher#114)'
+		);
+		$this->assertSame(
+			1,
+			substr_count( $fuente, 'Respuestas::mensaje(' ),
+			'el error de la API pasa por Respuestas::mensaje(), que redacta (publisher#114, #151)'
 		);
 	}
 }

@@ -67,6 +67,39 @@ final class MensajesDeApiTest extends TestCase {
 	}
 
 	/**
+	 * Pasarlo dos veces por aquí no repite la frase: los canales ya lo orientan y las vistas lo
+	 * vuelven a pasar al pintarlo (publisher#151).
+	 */
+	public function test_la_frase_de_que_hacer_no_se_repite(): void {
+		$una  = Respuestas::mensaje( 'Malformed access token' );
+		$doble = Respuestas::mensaje( $una );
+
+		$this->assertSame( $una, $doble );
+		$this->assertSame( 1, substr_count( $doble, 'Revisa la credencial en Canales' ) );
+	}
+
+	/**
+	 * TikTok anida el motivo en `data.error.message` (publisher#151).
+	 */
+	public function test_el_mensaje_anidado_en_data_error(): void {
+		$texto = Respuestas::mensaje( array( 'data' => array( 'error' => array( 'message' => 'access_token expired' ) ) ) );
+
+		$this->assertStringContainsString( 'access_token expired', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto );
+	}
+
+	/**
+	 * Si el cuerpo no trae motivo, el texto por defecto del canal también recibe la frase cuando
+	 * es de credencial (publisher#151).
+	 */
+	public function test_el_texto_por_defecto_tambien_se_orienta(): void {
+		$texto = Respuestas::mensaje( array(), 'Unauthorized' );
+
+		$this->assertStringContainsString( 'Unauthorized', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto );
+	}
+
+	/**
 	 * Un mensaje que es un array no sale como «Array».
 	 */
 	public function test_un_mensaje_que_es_array_no_se_concatena(): void {

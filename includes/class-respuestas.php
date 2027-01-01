@@ -64,8 +64,14 @@ final class Respuestas {
 			$texto = '';
 		}
 
+		// Sin motivo en el cuerpo se usa el texto por defecto, y también pasa por el saneado y
+		// la frase de qué hacer: puede ser lo único que vea quien publica (publisher#151).
 		if ( '' === $texto ) {
-			return $defecto;
+			$texto = $defecto;
+		}
+
+		if ( '' === $texto ) {
+			return '';
 		}
 
 		// `wp_strip_all_tags` y no `sanitize_text_field`: el mensaje puede venir con `<` y `>` de una
@@ -78,8 +84,13 @@ final class Respuestas {
 		// Las redes devuelven sus fallos de credencial en inglés y sin decir qué hacer
 		// («Malformed access token»). Se añade una frase en castellano con el siguiente paso
 		// (publisher#151); el mensaje original se conserva para poder buscarlo.
-		if ( self::parece_problema_de_credencial( $texto ) ) {
-			$texto .= ' ' . __( 'Revisa la credencial en Canales: puede haber caducado o no tener permisos.', 'convoca-publisher' );
+		//
+		// Si el texto ya viene orientado —un canal que lo pasó por aquí y una vista que lo
+		// vuelve a pasar al pintarlo— la frase no se repite (publisher#151).
+		$ayuda = __( 'Revisa la credencial en Canales: puede haber caducado o no tener permisos.', 'convoca-publisher' );
+
+		if ( self::parece_problema_de_credencial( $texto ) && ! str_contains( $texto, $ayuda ) ) {
+			$texto .= ' ' . $ayuda;
 		}
 
 		return $texto;
@@ -117,6 +128,8 @@ final class Respuestas {
 			array( 'error_description' ),
 			array( 'error' ),
 			array( 'message' ),
+			// TikTok anida el suyo en `data.error.message` (publisher#151).
+			array( 'data', 'error', 'message' ),
 			array( 'description' ),
 			array( 'detail' ),
 		);

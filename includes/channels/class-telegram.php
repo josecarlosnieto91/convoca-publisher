@@ -18,6 +18,7 @@
 namespace ConvocaPublisher\Channels;
 
 use ConvocaPublisher\Ajustes;
+use ConvocaPublisher\Respuestas;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -143,15 +144,13 @@ class Telegram implements ChannelInterface {
 			);
 		}
 
-		$descripcion = $resp_body['description'] ?? '';
-
-		if ( ! is_scalar( $descripcion ) || '' === (string) $descripcion ) {
-			$descripcion = __( 'Telegram no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
-		}
-
+		// El motivo de Telegram, con la frase de qué hacer si es de credencial (publisher#151).
 		return array(
 			'success' => false,
-			'error'   => \ConvocaPublisher\Secrets::redact( (string) $descripcion ),
+			'error'   => Respuestas::mensaje(
+				$resp_body,
+				__( 'Telegram no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+			),
 		);
 	}
 

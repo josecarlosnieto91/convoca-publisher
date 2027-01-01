@@ -127,10 +127,14 @@ class Twitter implements ChannelInterface {
 			return $exito;
 		}
 
-		$error = $resp_body['title'] ?? $resp_body['detail'] ?? __( 'X (Twitter) no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		// El motivo de X, con la frase de qué hacer si es de credencial (publisher#151).
+		$defecto = is_scalar( $resp_body['title'] ?? null ) && '' !== trim( (string) $resp_body['title'] )
+			? (string) $resp_body['title']
+			: __( 'X (Twitter) no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+
 		return array(
 			'success' => false,
-			'error'   => $error,
+			'error'   => Respuestas::mensaje( $resp_body, $defecto ),
 		);
 	}
 
