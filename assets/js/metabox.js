@@ -123,7 +123,10 @@
 
 					boton.disabled = false;
 					boton.textContent = original;
-					window.alert( ( json && json.data && json.data.message ) || 'Error' );
+					// `wp_send_json()` plano trae el motivo en `message`; el formato de
+					// `wp_send_json_error()` lo trae en `data.message`. Se aceptan los dos:
+					// antes la alerta decía «Error» a secas y se perdía el motivo (publisher#131).
+					window.alert( ( json && ( ( json.data && json.data.message ) || json.message ) ) || 'Error' );
 				} )
 				.catch( function () {
 					boton.disabled = false;

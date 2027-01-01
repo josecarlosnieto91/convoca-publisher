@@ -250,11 +250,15 @@ class Metabox {
 					echo '<p class="cp-meta__warn">⚠️ ' . esc_html( $cp_aviso ) . '</p>';
 				}
 				?>
+				<?php if ( 'publish' === $post->post_status ) : ?>
 				<p>
 					<button type="button" class="button button-small cp-compartir" data-post-id="<?php echo esc_attr( (string) $post->ID ); ?>" data-cuenta="<?php echo esc_attr( (string) $id ); ?>">
 						<?php echo esc_html__( 'Compartir ahora en esta cuenta', 'convoca-publisher' ); ?>
 					</button>
 				</p>
+				<?php else : ?>
+				<p class="description"><?php echo esc_html__( 'Se podrá compartir a mano cuando la entrada esté publicada.', 'convoca-publisher' ); ?></p>
+				<?php endif; ?>
 			</div>
 			<?php
 		}

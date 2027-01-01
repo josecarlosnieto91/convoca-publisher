@@ -88,6 +88,7 @@ namespace ConvocaPublisher\Tests {
             $post             = new \WP_Post((object) []);
             $post->ID         = $id;
             $post->post_type  = 'post';
+            $post->post_status = 'publish';
             $post->post_title = 'Asamblea de socios';
 
             return $post;
@@ -173,6 +174,46 @@ namespace ConvocaPublisher\Tests {
             $this->assertArrayNotHasKey($ids[1], $resultado, 'La cuenta desmarcada no recibe nada.');
         }
 
+        public function testCompartirAManoEnUnaCuentaDesmarcadaSiEnvia(): void
+        {
+            $ids = $this->cuentas();
+            $this->entrada(77, ['_convoca_publisher_disabled_channels' => [$ids[1]]]);
+
+            // Compartir ahora en esa cuenta (force) es una acción explícita (publisher#131).
+            $resultado = (new Publisher($this->canales))->publish_to_accounts(77, [$ids[1]], true, false);
+
+            $this->assertArrayHasKey($ids[1], $resultado);
+            $this->assertTrue(!empty($resultado[$ids[1]]['success']), 'La cuenta desmarcada sí recibe el compartir a mano.');
+            $this->assertCount(1, $this->canales[$ids[1]]->sent);
+        }
+
+        public function testCompartirEnUnaCuentaSinCredencialesExplicaElMotivo(): void
+        {
+            $perfil = Profile_Store::create('twitter', 'X — Sin credenciales', []);
+            $this->assertIsArray($perfil);
+
+            $id = (string) $perfil['id'];
+            $mudo = new class implements \ConvocaPublisher\Channels\ChannelInterface {
+                public function get_id(): string { return 'x-muda'; }
+                public function get_channel_id(): string { return 'twitter'; }
+                public function get_name(): string { return 'X — Sin credenciales'; }
+                public function is_available(): bool { return false; }
+                public function publish(int $post_id, string $message, string $url, string $image_url = ''): array { return ['success' => true]; }
+                public function verify_connection(): array { return ['success' => false, 'message' => '']; }
+                public function get_settings_fields(): array { return []; }
+                public function validate_settings(array $settings): array { return []; }
+            };
+
+            $publicador = new Publisher([$id => $mudo]);
+            $this->entrada(77);
+
+            $resultado = $publicador->publish_to_accounts(77, [$id], true, false);
+
+            $this->assertArrayHasKey($id, $resultado);
+            $this->assertFalse($resultado[$id]['success']);
+            $this->assertStringContainsString('credenciales', (string) ($resultado[$id]['error'] ?? ''), 'Se dice por qué no se puede compartir.');
+        }
+
         // ── Lo que admite la red ────────────────────────────────────────────
 
         public function testLoQueNoCabeSeRecortaYQuedaDicho(): void
@@ -205,6 +246,7 @@ namespace ConvocaPublisher\Tests {
             $post             = new \WP_Post((object) []);
             $post->ID         = $post_id;
             $post->post_type  = 'post';
+            $post->post_status = 'publish';
             $post->post_title = 'Asamblea de socios';
 
             $GLOBALS['_cp_test_posts'][]     = $post_id;
@@ -252,6 +294,35 @@ namespace ConvocaPublisher\Tests {
 
             $this->assertSame(2, substr_count($html, 'cp-compartir'));
             $this->assertStringContainsString('Compartir ahora en esta cuenta', $html);
+        }
+
+        public function testEnBorradorNoSeOfreceCompartirAhora(): void
+        {
+            $this->cuentas();
+            $this->entrada();
+
+            $post              = new \WP_Post((object) []);
+            $post->ID          = 78;
+            $post->post_type   = 'post';
+            $post->post_status = 'draft';
+            $post->post_title  = 'Borrador';
+            $GLOBALS['_cp_test_posts'][]           = 78;
+            $GLOBALS['_cp_test_titles'][78]        = 'Borrador';
+            $GLOBALS['_cp_test_post']              = $post;
+
+            ob_start();
+            Metabox::render($post);
+            $html = (string) ob_get_clean();
+
+            $this->assertStringNotContainsString('cp-compartir', $html, 'En borrador no se ofrece un botón que siempre falla.');
+        }
+
+        public function testLaAlertaDelEditorLeeElMensajeEnLosDosFormatos(): void
+        {
+            $js = (string) file_get_contents(CONVOCA_PUBLISHER_PLUGIN_DIR . 'assets/js/metabox.js');
+
+            $this->assertStringContainsString('json.data && json.data.message', $js);
+            $this->assertStringContainsString('|| json.message', $js, 'El motivo también va en `message` cuando la respuesta es plana.');
         }
 
         public function testSinCuentasLaCajaLoDiceYNoMiente(): void

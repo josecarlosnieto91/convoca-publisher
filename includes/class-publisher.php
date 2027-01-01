@@ -327,6 +327,35 @@ class Publisher {
 
 		if ( array() !== $account_ids ) {
 			$cuentas = array_intersect_key( $cuentas, array_flip( $account_ids ) );
+
+			// Compartir a mano en una cuenta concreta es una acción explícita: la cuenta
+			// desmarcada en la entrada no se excluye (publisher#131). Sin credenciales no se
+			// puede enviar, y se dice por qué en vez de quedarse en «No se pudo compartir».
+			if ( $force ) {
+				foreach ( $account_ids as $cuenta_id ) {
+					$cuenta_id = (string) $cuenta_id;
+
+					if ( isset( $cuentas[ $cuenta_id ] ) || ! isset( $this->channels[ $cuenta_id ] ) ) {
+						continue;
+					}
+
+					$canal = $this->channels[ $cuenta_id ];
+
+					if ( ! $canal->is_available() ) {
+						$results[ $cuenta_id ] = array(
+							'success' => false,
+							'error'   => sprintf(
+								/* translators: %s: nombre de la cuenta. */
+								__( 'La cuenta %s no tiene sus credenciales completas: complétalas en Canales antes de compartir.', 'convoca-publisher' ),
+								$canal->get_name()
+							),
+						);
+						continue;
+					}
+
+					$cuentas[ $cuenta_id ] = $canal;
+				}
+			}
 		}
 
 		foreach ( $cuentas as $channel_id => $channel ) {
