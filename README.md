@@ -59,7 +59,7 @@ espejo y no se empuja ahí).
 
 ## 🏷️ Versión
 
-1.24.34
+1.24.35
 
 ## 🧩 Hooks
 

@@ -56,4 +56,29 @@ final class ReadmeTest extends TestCase
         $this->assertStringContainsString('8 redes sociales (7 canales)', $readme);
         $this->assertStringContainsString('7 canales que publican en 8 redes', $readme);
     }
+
+    /**
+     * readme.txt es la ficha del listado de WordPress.org y no puede contar cosas que el
+     * código desmiente (publisher#133).
+     */
+    public function test_el_readme_txt_dice_la_verdad(): void
+    {
+        $readme   = $this->leer('readme.txt');
+        $cabecera = $this->leer('convoca-publisher.php');
+
+        preg_match('/^ \* Version: (.+)$/m', $cabecera, $mv);
+        preg_match('/^ \* Tested up to: (.+)$/m', $cabecera, $mt);
+        $version = trim($mv[1] ?? '');
+        $tested  = trim($mt[1] ?? '');
+
+        $this->assertStringContainsString('Tested up to: ' . $tested, $readme, 'Tested up to igual que la cabecera.');
+        $this->assertStringContainsString('Stable tag: ' . $version, $readme);
+        $this->assertMatchesRegularExpression('/^= ' . preg_quote($version, '/') . ' =/m', $readme, 'El changelog del listado llega hasta la versión de la cabecera.');
+        $this->assertStringContainsString('(max 5 attempts)', $readme, 'Los reintentos son 5, no 2.');
+        $this->assertStringNotContainsString('simultaneous channels', $readme, 'No hay una constante que respalde «8 canales simultáneos».');
+
+        foreach (['{titulo_negrita}', '{entradilla}', '{featured_image}', '{categorias}', '{categorias_hashtags}', '{etiquetas}', '{sitio}', '{autor_url}'] as $variable) {
+            $this->assertStringContainsString($variable, $readme, 'La lista de variables del listado está completa: falta ' . $variable . '.');
+        }
+    }
 }
