@@ -186,7 +186,7 @@ class Publisher {
 	 * @param array<string, mixed> $resultado Resultado del canal.
 	 * @return array<string, mixed>
 	 */
-	private static function redactar_resultado( array $resultado ): array {
+	public static function redactar_resultado( array $resultado ): array {
 		foreach ( array( 'error', 'message', 'notice' ) as $clave ) {
 			if ( isset( $resultado[ $clave ] ) && is_string( $resultado[ $clave ] ) ) {
 				$resultado[ $clave ] = Crypto::redactar( $resultado[ $clave ] );

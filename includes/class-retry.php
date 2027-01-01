@@ -582,6 +582,51 @@ class Retry {
 	}
 
 	/**
+	 * Deja constancia de un envío de la cola que sí salió.
+	 *
+	 * Hasta ahora la rama de éxito borraba la fila y nada más: la cuenta se quedaba sin su
+	 * marca de enviada y sin fila en el historial, así que el siguiente pase del publicador
+	 * (o el cron horario) la volvía a publicar. Ahora queda igual que un envío a la primera
+	 * (publisher#129).
+	 *
+	 * @param object{post_id: int|string, channel: string} $item   Fila de la cola.
+	 * @param array<string, mixed>                         $result Respuesta ya redactada del canal.
+	 */
+	private static function registrar_exito( object $item, array $result ): void {
+		$post_id    = (int) $item->post_id;
+		$channel_id = (string) $item->channel;
+
+		Publisher::mark_sent( $post_id, $channel_id, (string) ( $result['post_id'] ?? '' ) );
+
+		$publicador = Publisher::instance();
+
+		if ( $publicador ) {
+			$publicador->log_publish(
+				array(
+					'post_id'   => $post_id,
+					'title'     => (string) get_the_title( $post_id ),
+					'channel'   => $channel_id,
+					'permalink' => (string) get_permalink( $post_id ),
+					'success'   => true,
+					'time'      => current_time( 'mysql' ),
+					'response'  => trim(
+						(string) ( $result['post_id'] ?? '' )
+						. ( '' !== (string) ( $result['notice'] ?? '' ) ? ' — ' . (string) ( $result['notice'] ?? '' ) : '' )
+					),
+				)
+			);
+		}
+
+		$resultados = get_post_meta( $post_id, '_convoca_publisher_publish_results', true );
+		$resultados = is_array( $resultados ) ? $resultados : array();
+
+		$resultados[ $channel_id ] = $result;
+
+		update_post_meta( $post_id, '_convoca_publisher_publish_results', $resultados );
+		update_post_meta( $post_id, '_convoca_publisher_published', true );
+	}
+
+	/**
 	 * Reclama una fila de la cola para este proceso.
 	 *
 	 * Primero el paso normal (`pending` → `processing`); si no entra y la fila quedó atrás
@@ -690,6 +735,7 @@ class Retry {
 
 			if ( ! empty( $result['success'] ) ) {
 				$wpdb->delete( $table, array( 'id' => $item->id ) );
+				self::registrar_exito( $item, Publisher::redactar_resultado( $result ) );
 				continue;
 			}
 
