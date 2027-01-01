@@ -39,6 +39,27 @@ final class LogHistoryTest extends TestCase
         return $filas;
     }
 
+    public function testLaFilaFallidaMuestraElMotivoYElChipConSuClase(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [[
+            'channel'  => 'facebook-qa',
+            'success'  => false,
+            'title'    => 'Entrada #5',
+            'time'     => '2027-01-01 12:34:05',
+            'post_id'  => 5,
+            'response' => 'Malformed access token',
+        ]];
+
+        ob_start();
+        \ConvocaPublisher\Vista_Registro::log_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('cp-status--fail', $html, 'El chip usa la clase de color del plugin (publisher#136).');
+        $this->assertStringContainsString('Falló', $html, 'Y el mismo vocabulario que el filtro de la pantalla.');
+        $this->assertStringContainsString('Malformed access token', $html, 'La fila fallida enseña el motivo guardado en response.');
+        $this->assertStringNotContainsString('>FAIL<', $html, 'Nada de FAIL sin traducir.');
+    }
+
     public function testSePaginaDeVeinticincoEnVeinticincoYLoUltimoPrimero(): void
     {
         $pagina = Log_View::page($this->filas(30), 1, 25);

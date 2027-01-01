@@ -146,7 +146,7 @@ class Telegram implements ChannelInterface {
 		$descripcion = $resp_body['description'] ?? '';
 
 		if ( ! is_scalar( $descripcion ) || '' === (string) $descripcion ) {
-			$descripcion = __( 'Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+			$descripcion = __( 'Telegram no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 		}
 
 		return array(
@@ -227,7 +227,7 @@ class Telegram implements ChannelInterface {
 
 		return array(
 			'success' => false,
-			'message' => $body['description'] ?? __( 'Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ),
+			'message' => $body['description'] ?? __( 'Telegram no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ),
 		);
 	}
 }

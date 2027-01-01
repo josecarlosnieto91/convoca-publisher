@@ -137,7 +137,7 @@ class Mastodon implements ChannelInterface {
 
 		$error = Respuestas::mensaje(
 			$resp_body,
-			__( 'Mastodon no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+			__( 'Mastodon no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
 		);
 		return array(
 			'success' => false,
@@ -338,7 +338,7 @@ class Mastodon implements ChannelInterface {
 			);
 		}
 
-		$error_msg = $body['error'] ?? __( 'Mastodon no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		$error_msg = $body['error'] ?? __( 'Mastodon no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 		return array(
 			'success' => false,
 			'message' => $error_msg,

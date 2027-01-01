@@ -130,8 +130,11 @@ final class Vista_Registro {
 						<?php foreach ( $paginado['entries'] as $log ) : ?>
 							<?php
 							$log_estado = Admin\Log_View::status( $log );
-							$log_clase  = 'ok' === $log_estado ? 'ok' : ( 'observado' === $log_estado ? 'observado' : 'fail' );
-							$log_texto  = 'ok' === $log_estado ? 'OK' : ( 'observado' === $log_estado ? __( 'OBSERVADO', 'convoca-publisher' ) : 'FAIL' );
+							$log_clase  = 'ok' === $log_estado ? 'cp-status--ok' : ( 'observado' === $log_estado ? 'cp-status--warn' : 'cp-status--fail' );
+							$log_texto  = 'ok' === $log_estado
+								? __( 'Salió', 'convoca-publisher' )
+								: ( 'observado' === $log_estado ? __( 'Observado', 'convoca-publisher' ) : __( 'Falló', 'convoca-publisher' ) );
+							$log_motivo = trim( (string) ( $log['response'] ?? '' ) );
 							?>
 							<div class="cp-log__row">
 								<span class="cp-status <?php echo esc_attr( $log_clase ); ?>">
@@ -140,6 +143,9 @@ final class Vista_Registro {
 								<span class="cp-log__time"><?php echo isset( $log['time'] ) ? esc_html( (string) $log['time'] ) : ''; ?></span>
 								<span class="cp-log__channel"><?php echo esc_html( Admin\Log_View::label( (string) ( $log['channel'] ?? '' ), $redes, $nombres ) ); ?></span>
 								<span class="cp-log__title"><?php echo isset( $log['title'] ) ? esc_html( (string) $log['title'] ) : ''; ?></span>
+								<?php if ( '' !== $log_motivo ) : ?>
+									<span class="cp-log__response"><?php echo esc_html( $log_motivo ); ?></span>
+								<?php endif; ?>
 								<?php if ( ! empty( $log['test'] ) ) : ?>
 									<span class="cp-log__test"><?php echo esc_html__( 'prueba', 'convoca-publisher' ); ?></span>
 								<?php endif; ?>
@@ -206,7 +212,8 @@ final class Vista_Registro {
 				<div class="cp-section">
 					<h2><?php echo esc_html__( 'Cola de reintentos', 'convoca-publisher' ); ?></h2>
 					<p><?php echo esc_html__( 'Pendientes: ', 'convoca-publisher' ) . intval( $stats['pending'] ); ?> |
-					<?php echo esc_html__( 'Fallidos: ', 'convoca-publisher' ) . intval( $stats['failed'] ); ?></p>
+					<?php echo esc_html__( 'Fallidos: ', 'convoca-publisher' ) . intval( $stats['failed'] ); ?> ·
+					<a href="<?php echo esc_url( Vista_Canales::tab_url( 'queue' ) ); ?>"><?php echo esc_html__( 'Ir a la cola', 'convoca-publisher' ); ?></a></p>
 				</div>
 					<?php
 			endif;

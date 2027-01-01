@@ -109,7 +109,7 @@ class Tiktok implements ChannelInterface {
 			);
 		}
 
-		$error = $resp_body['message'] ?? $resp_body['data']['error']['message'] ?? __( 'TikTok no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		$error = $resp_body['message'] ?? $resp_body['data']['error']['message'] ?? __( 'TikTok no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 		return array(
 			'success' => false,
 			'error'   => $error,
@@ -221,12 +221,19 @@ class Tiktok implements ChannelInterface {
 
 			$nombre = isset( $body['data']['user']['display_name'] ) ? (string) $body['data']['user']['display_name'] : '';
 
+			$mensaje = __( 'Conexión correcta con TikTok.', 'convoca-publisher' );
+
+			if ( '' !== $nombre ) {
+				$mensaje = sprintf(
+					/* translators: %s: nombre visible de la cuenta de TikTok. */
+					__( 'Conexión correcta con TikTok (%s).', 'convoca-publisher' ),
+					$nombre
+				);
+			}
+
 			return array(
 				'success' => true,
-				'message' => '' !== $nombre
-					/* translators: %s: TikTok display name. */
-					? sprintf( __( 'Conexión correcta con TikTok (%s).', 'convoca-publisher' ), $nombre )
-					: __( 'Conexión correcta con TikTok.', 'convoca-publisher' ),
+				'message' => $mensaje,
 			);
 		}
 

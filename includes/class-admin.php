@@ -661,7 +661,7 @@ class Admin {
 		} elseif ( ! empty( $result['success'] ) ) {
 			echo esc_html__( 'Publicado! ID: ', 'convoca-publisher' ) . esc_html( (string) ( $result['post_id'] ?? '' ) );
 		} else {
-			echo esc_html( (string) ( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) ) );
+			echo esc_html( (string) ( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) ) );
 		}
 
 		echo '</p>';
@@ -917,32 +917,44 @@ class Admin {
 	}
 
 	/**
-	 * Reenvía a la cuenta y dice si salió.
+	 * Reenvía a la cuenta y devuelve lo que contestó la red.
+	 *
+	 * Se devuelve el resultado entero (no solo si salió) para que el aviso pueda decir el
+	 * motivo real cuando falla, en vez de mandar a buscar un dato que el historial no
+	 * enseñaba (publisher#136).
 	 *
 	 * @param int    $post_id Entrada.
 	 * @param string $canal   Cuenta.
-	 * @return bool
+	 * @return array<string, mixed>
 	 */
-	private static function reenviar( int $post_id, string $canal ): bool {
+	private static function reenviar( int $post_id, string $canal ): array {
 		$publicador = Publisher::instance();
 
 		if ( ! $publicador ) {
-			return false;
+			return array(
+				'success' => false,
+				'error'   => __( 'El publicador no está disponible.', 'convoca-publisher' ),
+			);
 		}
 
 		$resultado = (array) $publicador->publish_to_accounts( $post_id, array( $canal ), true, true );
 
-		return ! empty( $resultado[ $canal ]['success'] );
+		return isset( $resultado[ $canal ] ) && is_array( $resultado[ $canal ] )
+			? $resultado[ $canal ]
+			: array(
+				'success' => false,
+				'error'   => __( 'No se pudo compartir.', 'convoca-publisher' ),
+			);
 	}
 
 	/**
 	 * Deja el aviso del reenvío y resuelve el nombre visible de la cuenta.
 	 *
-	 * @param string $canal Cuenta.
-	 * @param bool   $salio Si salió bien.
+	 * @param string               $canal      Cuenta.
+	 * @param array<string, mixed> $resultado Lo que contestó la red.
 	 * @return void
 	 */
-	private static function avisar_reenvio( string $canal, bool $salio ): void {
+	private static function avisar_reenvio( string $canal, array $resultado ): void {
 		$nombre = $canal;
 
 		foreach ( convoca_publisher()->get_channels() as $id => $cuenta ) {
@@ -952,15 +964,22 @@ class Admin {
 			}
 		}
 
-		set_transient(
-			'convoca_publisher_queue_notice_' . get_current_user_id(),
-			$salio
+		$salio = ! empty( $resultado['success'] );
+
+		$aviso = $salio
+			? sprintf(
 				/* translators: %s: nombre de la cuenta. */
-				? sprintf( __( 'Reenviado a %s.', 'convoca-publisher' ), $nombre )
-				/* translators: %s: nombre de la cuenta. */
-				: sprintf( __( 'No se pudo reenviar a %s. El motivo está en el historial.', 'convoca-publisher' ), $nombre ),
-			30
-		);
+				__( 'Reenviado a %s.', 'convoca-publisher' ),
+				$nombre
+			)
+			: sprintf(
+				/* translators: 1: nombre de la cuenta, 2: motivo que dio la red. */
+				__( 'No se pudo reenviar a %1$s: %2$s', 'convoca-publisher' ),
+				$nombre,
+				(string) ( $resultado['error'] ?? __( 'la red no ha explicado el fallo.', 'convoca-publisher' ) )
+			);
+
+		set_transient( 'convoca_publisher_queue_notice_' . get_current_user_id(), $aviso, 30 );
 	}
 
 	public static function render_about_page(): void {
