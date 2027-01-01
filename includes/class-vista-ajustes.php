@@ -20,8 +20,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Vista_Ajustes {
 	public static function render(): void {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Solo se usa para decidir si se muestra el aviso de «guardado»; el nonce ya lo comprobó options.php.
-		if ( isset( $_POST['submit'] ) ) {
+		// Tras guardar, `options.php` redirige con `settings-updated=true` (no hay POST: la
+		// petición que se pinta es la del redirect). Antes se miraba `$_POST['submit']`, que ya
+		// no existe en ese momento, así que no salía ningún aviso (publisher#138).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta el aviso de guardado; el nonce ya lo comprobó options.php.
+		if ( isset( $_GET['settings-updated'] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Cambios guardados.', 'convoca-publisher' ) . '</p></div>';
 		}
 		?>
@@ -30,7 +33,7 @@ final class Vista_Ajustes {
 
 			<!-- Aviso de privacidad -->
 			<div class="cp-notice cp-notice--warn">
-				<h3><?php echo esc_html__( '🔐 Aviso de privacidad', 'convoca-publisher' ); ?></h3>
+				<h2><?php echo esc_html__( '🔐 Aviso de privacidad', 'convoca-publisher' ); ?></h2>
 				<p><?php echo esc_html__( 'Este plugin envía el título, extracto, URL, imagen destacada y etiquetas de tus entradas a APIs de terceros (Meta, LinkedIn, Twitter/X, TikTok, Google, Telegram, Mastodon). Los tokens de acceso se almacenan cifrados en la base de datos de WordPress (AES-256-GCM).', 'convoca-publisher' ); ?></p>
 				<p>
 					<label>
@@ -122,6 +125,17 @@ final class Vista_Ajustes {
 		<div class="cp-section">
 			<h2><?php echo esc_html__( 'Qué hace cada cuenta', 'convoca-publisher' ); ?></h2>
 			<input type="hidden" name="<?php echo esc_attr( Policy::POLICY_OPTION ); ?>[*]" value="<?php echo esc_attr( (string) ( Policy::saved()['*'] ?? Policy::AUTO ) ); ?>" />
+			<?php if ( array() === convoca_publisher()->get_channels() ) : ?>
+				<p class="description">
+					<?php
+					printf(
+						/* translators: %s: enlace a la pantalla de Canales. */
+						esc_html__( 'Todavía no hay ninguna cuenta configurada, así que no hay nada que decidir por cuenta. %s', 'convoca-publisher' ),
+						'<a href="' . esc_url( Vista_Canales::tab_url( 'channels' ) ) . '">' . esc_html__( 'Ir a Canales para crear la primera', 'convoca-publisher' ) . '</a>'
+					);
+					?>
+				</p>
+			<?php else : ?>
 			<table class="form-table">
 				<?php foreach ( convoca_publisher()->get_channels() as $cuenta ) : ?>
 					<?php
@@ -141,6 +155,7 @@ final class Vista_Ajustes {
 					</tr>
 				<?php endforeach; ?>
 			</table>
+			<?php endif; ?>
 			<p class="description"><?php echo esc_html__( 'En modo automático todo envía al publicar salvo lo marcado «solo a mano» u «observar». «Dejar propuesta» solo funciona con el modo cola y licencia PRO; sin licencia se trata como «solo a mano». «Observar» no envía nunca: deja constancia en el historial de lo que se habría publicado.', 'convoca-publisher' ); ?></p>
 		</div>
 
@@ -166,11 +181,11 @@ final class Vista_Ajustes {
 							<?php else : ?>
 								<p class="description"><?php echo esc_html__( 'Sin reglas, todas las cuentas reciben las entradas. Con reglas, solo las cuentas marcadas en las categorías o etiquetas que coinciden; si nada coincide, la entrada no se propone a nadie.', 'convoca-publisher' ); ?></p>
 								<table class="widefat striped cp-routing">
-									<thead><tr><th><?php echo esc_html__( 'Criterio', 'convoca-publisher' ); ?></th>
+									<thead><tr><th scope="col"><?php echo esc_html__( 'Criterio', 'convoca-publisher' ); ?></th>
 									<?php
 									foreach ( $cp_cuentas as $cp_cuenta ) :
 										?>
-										<th><?php echo esc_html( $cp_cuenta->get_name() ); ?></th><?php endforeach; ?>
+										<th scope="col"><?php echo esc_html( $cp_cuenta->get_name() ); ?></th><?php endforeach; ?>
 									</tr></thead>
 									<tbody>
 									<?php self::render_routing_rows( $cp_cuentas, $cp_reglas ); ?>
@@ -218,7 +233,7 @@ final class Vista_Ajustes {
 												<?php foreach ( $cp_cuentas as $cp_id => $cp_cuenta ) : ?>
 													<td>
 														<input type="hidden" name="convoca_publisher_routing[<?php echo esc_attr( $cp_key ); ?>][]" value="" />
-														<input type="checkbox" name="convoca_publisher_routing[<?php echo esc_attr( $cp_key ); ?>][]" value="<?php echo esc_attr( (string) $cp_id ); ?>" <?php checked( in_array( (string) $cp_id, (array) ( $cp_reglas[ $cp_key ] ?? array() ), true ) ); ?> />
+														<input type="checkbox" name="convoca_publisher_routing[<?php echo esc_attr( $cp_key ); ?>][]" value="<?php echo esc_attr( (string) $cp_id ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: nombre de la cuenta, 2: criterio (categoría o etiqueta). */ __( '%1$s para «%2$s»', 'convoca-publisher' ), Admin\Log_View::etiqueta_cuenta( (string) $cp_id ), $cp_termino->name ) ); ?>" <?php checked( in_array( (string) $cp_id, (array) ( $cp_reglas[ $cp_key ] ?? array() ), true ) ); ?> />
 													</td>
 												<?php endforeach; ?>
 											</tr>

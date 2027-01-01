@@ -80,6 +80,7 @@ namespace ConvocaPublisher\Tests {
                 'El campo global ya no es de una línea.'
             );
             $this->assertStringContainsString('la de fábrica para esta red', $html, 'Cada red dice con qué se queda si no escribes nada.');
+            $this->assertStringContainsString('name="option_page" value="convoca_publisher_templates"', $html, 'El formulario de Plantillas guarda solo su grupo.');
         }
 
         public function testLasVariablesSalenDeUnaSolaListaYSePuedenInsertar(): void
@@ -107,6 +108,67 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringContainsString('convoca_publisher_test_channel', $html, 'Se puede elegir el canal de pruebas.');
             $this->assertStringContainsString('Sin canal de pruebas, esto solo simula: no publica en ninguna red', $html, 'Y se avisa de que no publica.');
             $this->assertStringContainsString('Simular publicación', $html);
+        }
+
+        public function testPlantillasYConfiguracionDanEtiquetaACadaControl(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'TOK',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $plantillas = $this->render(['page' => 'convoca-publisher', 'tab' => 'templates']);
+            $this->assertStringContainsString('aria-label="Mensaje por defecto"', $plantillas, 'El textarea global tiene etiqueta (publisher#137).');
+            $this->assertStringContainsString('aria-label="Plantilla para Facebook / Instagram"', $plantillas, 'Y el de cada red.');
+
+            $GLOBALS['_cp_test_terms']['category'] = [(object) ['term_id' => 3, 'name' => 'Huerto']];
+            $config = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $this->assertStringContainsString('<th scope="col">Criterio</th>', $config, 'La cabecera de la tabla de enrutado lleva scope.');
+            $this->assertStringContainsString('aria-label="Facebook / Instagram · Facebook QA para «Huerto»"', $config, 'Cada casilla dice su cuenta y su criterio.');
+            unset($GLOBALS['_cp_test_terms']);
+        }
+
+        public function testUnaSimulacionCorrectaNoSePintaComoFallo(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'TOK',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $metodo = new \ReflectionMethod(Admin::class, 'imprimir_resultado_canal');
+
+            ob_start();
+            $metodo->invoke(null, (string) $cuenta['id'], [
+                'success' => true,
+                'dry_run' => true,
+                'message' => 'Simulación: la entrada saldría así.',
+            ]);
+            $html = (string) ob_get_clean();
+
+            $this->assertStringContainsString('ℹ️', $html, 'Una simulación correcta es información, no un fallo (publisher#146).');
+            $this->assertStringNotContainsString('❌', $html);
+            $this->assertStringContainsString('Facebook / Instagram · Facebook QA', $html, 'Se usa el nombre visible de la cuenta.');
+            $this->assertStringContainsString('(' . $cuenta['id'] . ')', $html, 'El id queda solo como detalle.');
+        }
+
+        public function testProbarNombraElBotonRealYDaEtiquetaASusControles(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'TOK',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'test']);
+
+            $this->assertStringContainsString('haz clic en «Simular publicación»', $html, 'La ayuda nombra el botón que existe (publisher#146).');
+            $this->assertStringNotContainsString('"Publicar en redes"', $html);
+            $this->assertStringContainsString('<label for="convoca_publisher_test_channel">', $html, 'El selector tiene etiqueta (publisher#137).');
+            $this->assertStringContainsString('<label for="convoca_publisher_test_post_id">', $html, 'Y el de la entrada también.');
+            $this->assertStringContainsString('Facebook QA — Facebook / Instagram', $html, 'La red se nombra por su nombre visible, no por su id.');
         }
 
         public function testConCanalDePruebasElBotonDiceQueSoloVaAhi(): void
@@ -311,6 +373,125 @@ namespace ConvocaPublisher\Tests {
 
         // ── Pantallas ───────────────────────────────────────────────────────
 
+        public function testUnAltaConErroresVuelveALaFichaConLosValoresEscritos(): void
+        {
+            Admin::aviso_canales('No se ha guardado la cuenta. Revisa los avisos.', true, [
+                'errores' => ['El token de Facebook es obligatorio.'],
+                'valores' => [
+                    'cuenta_nombre'                     => 'Mi página',
+                    'convoca_publisher_facebook_token'  => 'token-escrito',
+                ],
+            ]);
+
+            $html = $this->render(['page' => 'convoca-publisher', 'canal' => 'facebook', 'nueva' => 1]);
+
+            $this->assertStringContainsString('El token de Facebook es obligatorio.', $html, 'La ficha enseña los errores de validación (publisher#141).');
+            $this->assertStringContainsString('value="Mi página"', $html, 'Y conserva lo escrito.');
+            $this->assertStringContainsString('value="token-escrito"', $html, 'También la credencial que se acaba de teclear.');
+            $this->assertStringContainsString('notice-error', $html);
+        }
+
+        public function testLaFichaMuestraElResultadoDeVerificarLaConexion(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'tok',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $GLOBALS['_cp_test_transients']['convoca_publisher_verify_result_1'] = [
+                'success' => false,
+                'message' => 'Malformed access token',
+            ];
+
+            $html = $this->render([
+                'page'                       => 'convoca-publisher',
+                'canal'                      => $cuenta['id'],
+                'convoca_publisher_verified' => $cuenta['id'],
+            ]);
+
+            $this->assertStringContainsString('La verificación falló', $html, 'El resultado se pinta en la propia ficha (publisher#142).');
+            $this->assertStringContainsString('Malformed access token', $html);
+            $this->assertStringContainsString('notice-error', $html);
+
+            $GLOBALS['_cp_test_transients']['convoca_publisher_verify_result_1'] = [
+                'success' => true,
+                'message' => 'Conexión correcta. Página: Facebook QA',
+            ];
+
+            $ok = $this->render([
+                'page'                       => 'convoca-publisher',
+                'canal'                      => $cuenta['id'],
+                'convoca_publisher_verified' => $cuenta['id'],
+            ]);
+
+            $this->assertStringContainsString('Conexión correcta: Conexión correcta. Página: Facebook QA', $ok);
+            $this->assertStringContainsString('notice-success', $ok, 'Éxito y fallo se distinguen a simple vista.');
+            $this->assertStringContainsString('verificada el', $ok, 'Con la fecha de la verificación.');
+        }
+
+        public function testElAltaNuevaNoTraeNombrePuestoYElAvisoDeBorradoSeVe(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'canal' => 'facebook', 'nueva' => 1]);
+
+            $this->assertStringNotContainsString('Facebook / Instagram — cuenta nueva', $html, 'El nombre no llega prellenado (publisher#148).');
+            $this->assertMatchesRegularExpression('/name="cuenta_nombre" value=""/', $html);
+            $this->assertStringContainsString('placeholder="Por ejemplo: «Telegram — Cuenta principal»"', $html);
+
+            Admin::aviso_canales('Cuenta borrada.');
+            $tab = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+
+            $this->assertStringContainsString('Cuenta borrada.', $tab, 'Tras borrar una cuenta, Canales lo dice.');
+        }
+
+        public function testGuardarMuestraConfirmacionEnConfiguracionPlantillasYProbar(): void
+        {
+            foreach (['settings', 'templates', 'test'] as $tab) {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => $tab, 'settings-updated' => 'true']);
+
+                $this->assertStringContainsString('Cambios guardados.', $html, 'Falta el aviso de guardado en la pestaña ' . $tab . ' (publisher#138).');
+            }
+
+            $sin = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $this->assertStringNotContainsString('Cambios guardados.', $sin, 'Sin guardar no se anuncia nada.');
+        }
+
+        public function testConfiguracionNoSaltaDeH1AH3YTraeSuAvisoDePrivacidadEnH2(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $pos_h1 = strpos($html, '<h1');
+            $pos_h2 = strpos($html, '<h2', (int) $pos_h1);
+            $pos_h3 = strpos($html, '<h3', (int) $pos_h1);
+
+            $this->assertNotFalse($pos_h1);
+            $this->assertNotFalse($pos_h2, 'Tras el H1 tiene que venir un H2 (publisher#149).');
+            $this->assertTrue(false === $pos_h3 || $pos_h2 < $pos_h3, 'Antes de un H2 no puede haber un H3.');
+            $this->assertStringContainsString('Aviso de privacidad', $html);
+        }
+
+        public function testConCeroCuentasConfiguracionDiceQueNoHayNadaQueDecidirYEnlazaACanales(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $this->assertStringContainsString('Todavía no hay ninguna cuenta configurada', $html, 'La sección «Qué hace cada cuenta» tiene su estado vacío (publisher#152).');
+            $this->assertStringContainsString('Ir a Canales para crear la primera', $html);
+            $this->assertStringContainsString('tab=channels', $html);
+        }
+
+        public function testElMenuNoTieneUnSubmenuConElMismoNombreQueElMenu(): void
+        {
+            $GLOBALS['_cp_test_menus'] = [];
+            Admin::add_menu_page();
+
+            $subs = $GLOBALS['_cp_test_menus']['sub'] ?? [];
+            $this->assertNotEmpty($subs);
+            $this->assertSame('convoca-publisher', $subs[0]['menu_slug']);
+            $this->assertSame('Canales', $subs[0]['menu_title'], 'El primer submenú dice a dónde lleva, no repite el nombre del menú (publisher#151).');
+            $this->assertSame('convoca-publisher', $subs[0]['parent_slug'], 'El menú sigue siendo de primer nivel: el plugin funciona sin convoca-core.');
+        }
+
         public function testLaPantallaDeCanalesListaLasSieteRedes(): void
         {
             $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
@@ -320,7 +501,8 @@ namespace ConvocaPublisher\Tests {
             }
 
             $this->assertStringContainsString('cp-status', $html);
-            $this->assertStringContainsString('Falta token', $html);
+            $this->assertStringContainsString('Sin cuenta', $html, 'Una red sin cuentas dice «Sin cuenta», no «Falta token».');
+            $this->assertStringNotContainsString('Falta token', $html, '«Falta token» es solo para una cuenta a la que le falta la credencial.');
             $this->assertStringContainsString('Añadir cuenta', $html);
         }
 
@@ -331,7 +513,14 @@ namespace ConvocaPublisher\Tests {
                 'convoca_publisher_telegram_chat_id' => '-100',
             ]);
 
-            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            $propia = static fn(): bool => true;
+            add_filter('convoca_publisher_redes_pro', $propia);
+
+            try {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            } finally {
+                remove_filter('convoca_publisher_redes_pro', $propia);
+            }
 
             $this->assertStringContainsString('Telegram — Cuenta principal', $html);
             $this->assertStringContainsString('1 cuenta', $html);
@@ -344,7 +533,36 @@ namespace ConvocaPublisher\Tests {
             $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
 
             $this->assertStringContainsString('Por dónde empezar', $html);
-            $this->assertStringContainsString('Empezar por Telegram', $html);
+            $this->assertStringContainsString('Empezar por Facebook / Instagram', $html, 'El asistente empieza por una red que se puede configurar sin licencia.');
+            $this->assertStringNotContainsString('Empezar por Telegram', $html);
+        }
+
+        public function testSinLicenciaLasRedesProNoOfrecenAnadirCuenta(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+
+            $this->assertStringContainsString('Licencia PRO', $html, 'Las tarjetas PRO se marcan como tales.');
+            $this->assertStringNotContainsString('canal=telegram', $html, 'Sin licencia no se ofrece el alta de Telegram.');
+            $this->assertStringNotContainsString('canal=mastodon', $html);
+            $this->assertStringContainsString('canal=facebook', $html, 'Las redes gratuitas sí se pueden añadir.');
+            $this->assertFalse(Admin::red_permitida('telegram'), 'Guardar una cuenta PRO sin licencia está bloqueado.');
+            $this->assertTrue(Admin::red_permitida('facebook'));
+        }
+
+        public function testConLicenciaLasRedesProOfrecenAnadirCuenta(): void
+        {
+            $con_licencia = static fn(): bool => true;
+            add_filter('convoca_publisher_redes_pro', $con_licencia);
+
+            try {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+                $permitida = Admin::red_permitida('telegram');
+            } finally {
+                remove_filter('convoca_publisher_redes_pro', $con_licencia);
+            }
+
+            $this->assertStringContainsString('canal=telegram', $html);
+            $this->assertTrue($permitida);
         }
 
         public function testConUnCanalConfiguradoYaNoSaleElAsistente(): void
@@ -393,7 +611,14 @@ namespace ConvocaPublisher\Tests {
                 Profile_Store::create('telegram', 'Cuenta ' . $i);
             }
 
-            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            $propia = static fn(): bool => true;
+            add_filter('convoca_publisher_redes_pro', $propia);
+
+            try {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            } finally {
+                remove_filter('convoca_publisher_redes_pro', $propia);
+            }
 
             $this->assertStringContainsString('Límite alcanzado', $html);
         }

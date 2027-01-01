@@ -508,7 +508,8 @@ class Retry {
 			);
 		}
 
-		$image  = (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( (int) $item->post_id ), 'full' );
+		$image = (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( (int) $item->post_id ), 'full' );
+		Publisher::preparar_alt( $channel, (int) $item->post_id );
 		$result = $channel->publish( (int) $item->post_id, $message, (string) get_permalink( $post ), $image );
 
 		$wpdb->delete( $table, array( 'id' => $id ) );
@@ -579,6 +580,51 @@ class Retry {
 		self::log_rejection( (int) $item->post_id, (string) $item->channel );
 
 		return true;
+	}
+
+	/**
+	 * Deja constancia de un envío de la cola que sí salió.
+	 *
+	 * Hasta ahora la rama de éxito borraba la fila y nada más: la cuenta se quedaba sin su
+	 * marca de enviada y sin fila en el historial, así que el siguiente pase del publicador
+	 * (o el cron horario) la volvía a publicar. Ahora queda igual que un envío a la primera
+	 * (publisher#129).
+	 *
+	 * @param object{post_id: int|string, channel: string} $item   Fila de la cola.
+	 * @param array<string, mixed>                         $result Respuesta ya redactada del canal.
+	 */
+	private static function registrar_exito( object $item, array $result ): void {
+		$post_id    = (int) $item->post_id;
+		$channel_id = (string) $item->channel;
+
+		Publisher::mark_sent( $post_id, $channel_id, (string) ( $result['post_id'] ?? '' ) );
+
+		$publicador = Publisher::instance();
+
+		if ( $publicador ) {
+			$publicador->log_publish(
+				array(
+					'post_id'   => $post_id,
+					'title'     => (string) get_the_title( $post_id ),
+					'channel'   => $channel_id,
+					'permalink' => (string) get_permalink( $post_id ),
+					'success'   => true,
+					'time'      => current_time( 'mysql' ),
+					'response'  => trim(
+						(string) ( $result['post_id'] ?? '' )
+						. ( '' !== (string) ( $result['notice'] ?? '' ) ? ' — ' . (string) ( $result['notice'] ?? '' ) : '' )
+					),
+				)
+			);
+		}
+
+		$resultados = get_post_meta( $post_id, '_convoca_publisher_publish_results', true );
+		$resultados = is_array( $resultados ) ? $resultados : array();
+
+		$resultados[ $channel_id ] = $result;
+
+		update_post_meta( $post_id, '_convoca_publisher_publish_results', $resultados );
+		update_post_meta( $post_id, '_convoca_publisher_published', true );
 	}
 
 	/**
@@ -686,10 +732,12 @@ class Retry {
 			$url     = get_permalink( $post );
 			$message = (string) ( $item->payload ?? '' );
 			$image   = (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( (int) $item->post_id ), 'full' );
-			$result  = $channel->publish( (int) $item->post_id, $message, $url, $image );
+			Publisher::preparar_alt( $channel, (int) $item->post_id );
+			$result = $channel->publish( (int) $item->post_id, $message, $url, $image );
 
 			if ( ! empty( $result['success'] ) ) {
 				$wpdb->delete( $table, array( 'id' => $item->id ) );
+				self::registrar_exito( $item, Publisher::redactar_resultado( $result ) );
 				continue;
 			}
 

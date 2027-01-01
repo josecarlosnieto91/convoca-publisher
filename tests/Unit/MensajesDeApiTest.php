@@ -37,23 +37,66 @@ final class MensajesDeApiTest extends TestCase {
 	}
 
 	/**
-	 * El mensaje anidado en `error` (Meta, Google) se encuentra.
+	 * El mensaje anidado en `error` (Meta, Google) se encuentra, y si es de credencial se
+	 * añade la frase en castellano con el siguiente paso (publisher#151).
 	 */
 	public function test_el_mensaje_anidado_en_error(): void {
-		$this->assertSame(
-			'Invalid OAuth access token.',
-			Respuestas::mensaje( array( 'error' => array( 'message' => 'Invalid OAuth access token.', 'code' => 190 ) ) )
-		);
+		$texto = Respuestas::mensaje( array( 'error' => array( 'message' => 'Invalid OAuth access token.', 'code' => 190 ) ) );
+
+		$this->assertStringContainsString( 'Invalid OAuth access token.', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto, 'Los fallos de credencial traen qué hacer.' );
 	}
 
 	/**
 	 * Y `error_description` (LinkedIn, Google).
 	 */
 	public function test_el_mensaje_en_error_description(): void {
-		$this->assertSame(
-			'invalid_grant',
-			Respuestas::mensaje( array( 'error_description' => 'invalid_grant' ) )
-		);
+		$texto = Respuestas::mensaje( array( 'error_description' => 'invalid_grant' ) );
+
+		$this->assertStringContainsString( 'invalid_grant', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto );
+	}
+
+	/**
+	 * Un error de datos no se disfraza de credencial.
+	 */
+	public function test_un_error_que_no_es_de_credencial_no_lleva_la_frase(): void {
+		$texto = Respuestas::mensaje( array( 'message' => 'Invalid value' ) );
+
+		$this->assertStringNotContainsString( 'Revisa la credencial', $texto );
+	}
+
+	/**
+	 * Pasarlo dos veces por aquí no repite la frase: los canales ya lo orientan y las vistas lo
+	 * vuelven a pasar al pintarlo (publisher#151).
+	 */
+	public function test_la_frase_de_que_hacer_no_se_repite(): void {
+		$una  = Respuestas::mensaje( 'Malformed access token' );
+		$doble = Respuestas::mensaje( $una );
+
+		$this->assertSame( $una, $doble );
+		$this->assertSame( 1, substr_count( $doble, 'Revisa la credencial en Canales' ) );
+	}
+
+	/**
+	 * TikTok anida el motivo en `data.error.message` (publisher#151).
+	 */
+	public function test_el_mensaje_anidado_en_data_error(): void {
+		$texto = Respuestas::mensaje( array( 'data' => array( 'error' => array( 'message' => 'access_token expired' ) ) ) );
+
+		$this->assertStringContainsString( 'access_token expired', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto );
+	}
+
+	/**
+	 * Si el cuerpo no trae motivo, el texto por defecto del canal también recibe la frase cuando
+	 * es de credencial (publisher#151).
+	 */
+	public function test_el_texto_por_defecto_tambien_se_orienta(): void {
+		$texto = Respuestas::mensaje( array(), 'Unauthorized' );
+
+		$this->assertStringContainsString( 'Unauthorized', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto );
 	}
 
 	/**

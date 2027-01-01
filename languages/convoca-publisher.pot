@@ -1,43 +1,45 @@
-# Copyright (C) 2026 Jose Carlos Nieto Ramos
+# Copyright (C) 2027 Jose Carlos Nieto Ramos
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Convoca Publisher 1.24.34\n"
-"Report-Msgid-Bugs-To: https://getconvoca.app\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T00:00:00+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2027-01-01T13:50:34+00:00\n"
+"Project-Id-Version: Convoca Publisher 1.24.35\n"
+"Report-Msgid-Bugs-To: https://getconvoca.app\n"
 "X-Domain: convoca-publisher\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: convoca-publisher.php
+#: convoca-publisher.php:4
 #: convoca-publisher.php:69
-#: includes/class-admin.php:50
-#: includes/class-admin.php:51
-#: includes/class-admin.php:519
-#: includes/class-admin.php:935
+#: includes/class-admin.php:65
+#: includes/class-admin.php:66
+#: includes/class-admin.php:81
+#: includes/class-admin.php:566
+#: includes/class-admin.php:1035
 #: includes/class-dashboard.php:41
 msgid "Convoca Publisher"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: convoca-publisher.php
+#: convoca-publisher.php:5
+#: convoca-publisher.php:12
 msgid "https://getconvoca.app"
 msgstr ""
 
 #. Description of the plugin
-#: convoca-publisher.php
+#: convoca-publisher.php:6
 msgid "Publish WordPress posts to social media channels with customizable templates."
 msgstr ""
 
 #. Author of the plugin
-#: convoca-publisher.php
+#: convoca-publisher.php:11
 msgid "Jose Carlos Nieto Ramos"
 msgstr ""
 
@@ -74,23 +76,24 @@ msgid "Este plugin envía datos (título, extracto, URL, imagen destacada y etiq
 msgstr ""
 
 #: convoca-publisher.php:171
-#: includes/class-vista-ajustes.php:39
+#: includes/class-vista-ajustes.php:42
 msgid "He leído y acepto este aviso"
 msgstr ""
 
 #: includes/channels/class-facebook.php:32
+#: includes/class-vista-canales.php:57
 #: includes/class-vista-guia.php:60
 msgid "Facebook / Instagram"
 msgstr ""
 
 #: includes/channels/class-facebook.php:48
-#: includes/channels/class-facebook.php:368
+#: includes/channels/class-facebook.php:373
 msgid "Token o Page ID no configurados."
 msgstr ""
 
 #: includes/channels/class-facebook.php:92
-#: includes/channels/class-facebook.php:411
-msgid "Meta no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+#: includes/channels/class-facebook.php:416
+msgid "Meta no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes."
 msgstr ""
 
 #. translators: %s: motivo por el que no se pudo publicar en Instagram
@@ -141,7 +144,7 @@ msgstr ""
 
 #: includes/channels/class-facebook.php:263
 #: includes/channels/class-linkedin.php:134
-#: includes/channels/class-mastodon.php:267
+#: includes/channels/class-mastodon.php:280
 #: includes/channels/class-telegram.php:176
 msgid "Plantilla del mensaje"
 msgstr ""
@@ -159,48 +162,48 @@ msgid "El ID de página de Facebook es obligatorio."
 msgstr ""
 
 #. translators: %s: error message
-#: includes/channels/class-facebook.php:318
+#: includes/channels/class-facebook.php:323
 #, php-format
 msgid "❌ Instagram: no se pudo preguntar a Meta (%s)"
 msgstr ""
 
 #. translators: %s: error message from Meta
-#: includes/channels/class-facebook.php:329
+#: includes/channels/class-facebook.php:334
 #, php-format
 msgid "❌ Instagram: Meta respondió con un error (%s)"
 msgstr ""
 
-#: includes/channels/class-facebook.php:337
+#: includes/channels/class-facebook.php:342
 msgid "⚠️ Instagram: la página no tiene ninguna cuenta de Instagram vinculada."
 msgstr ""
 
 #. translators: 1: configured account ID, 2: correct account ID
-#: includes/channels/class-facebook.php:347
+#: includes/channels/class-facebook.php:352
 #, php-format
 msgid "❌ Instagram: el ID configurado (%1$s) no es el de la cuenta vinculada a la página. El correcto es %2$s."
 msgstr ""
 
 #. translators: 1: Instagram username, 2: Instagram account ID
-#: includes/channels/class-facebook.php:355
+#: includes/channels/class-facebook.php:360
 #, php-format
 msgid "✅ Instagram: cuenta vinculada @%1$s (%2$s). Se publica por la API: primero el contenedor y luego la publicación, además del muro de la Página."
 msgstr ""
 
-#: includes/channels/class-facebook.php:356
+#: includes/channels/class-facebook.php:361
 msgid "sin nombre de usuario"
 msgstr ""
 
-#: includes/channels/class-facebook.php:385
-#: includes/channels/class-googlemybusiness.php:899
+#: includes/channels/class-facebook.php:390
+#: includes/channels/class-googlemybusiness.php:901
 #: includes/channels/class-linkedin.php:177
-#: includes/channels/class-mastodon.php:309
+#: includes/channels/class-mastodon.php:322
 #: includes/channels/class-telegram.php:210
-#: includes/channels/class-twitter.php:207
+#: includes/channels/class-twitter.php:218
 msgid "Error de conexión: "
 msgstr ""
 
 #. translators: %s: Facebook page name
-#: includes/channels/class-facebook.php:395
+#: includes/channels/class-facebook.php:400
 #, php-format
 msgid "✅ Conexión correcta. Página: %s"
 msgstr ""
@@ -216,7 +219,7 @@ msgid "La ubicación de GMB no está configurada."
 msgstr ""
 
 #: includes/channels/class-googlemybusiness.php:184
-#: includes/channels/class-googlemybusiness.php:853
+#: includes/channels/class-googlemybusiness.php:855
 msgid "El token de Google ha caducado o no es válido. Configura el refresh token para que se renueve solo, o vuelve a conectar la cuenta en Ajustes."
 msgstr ""
 
@@ -240,88 +243,89 @@ msgstr ""
 msgid "La imagen destacada no es JPEG/PNG; Google no la acepta. Se envió sin foto."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:738
+#: includes/channels/class-googlemybusiness.php:740
 #: includes/channels/class-linkedin.php:124
 msgid "Access Token (OAuth 2.0)"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:740
+#: includes/channels/class-googlemybusiness.php:742
 msgid "Token de Google con permisos https://www.googleapis.com/auth/business.manage."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:743
+#: includes/channels/class-googlemybusiness.php:745
 msgid "Refresh token (recomendado)"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:745
+#: includes/channels/class-googlemybusiness.php:747
 msgid "Con refresh token, client ID y client secret el canal pide un access token nuevo antes de cada envío: la conexión no caduca a la hora."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:748
+#: includes/channels/class-googlemybusiness.php:750
 msgid "Client ID de OAuth"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:750
+#: includes/channels/class-googlemybusiness.php:752
 msgid "El de la aplicación de Google Cloud con la API de Business Profile habilitada."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:753
+#: includes/channels/class-googlemybusiness.php:755
 msgid "Client secret de OAuth"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:755
+#: includes/channels/class-googlemybusiness.php:757
 msgid "Se guarda cifrado, igual que los tokens."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:758
+#: includes/channels/class-googlemybusiness.php:760
 msgid "Location ID"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:760
+#: includes/channels/class-googlemybusiness.php:762
 msgid "Formato: accounts/{accountId}/locations/{locationId}"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:763
+#: includes/channels/class-googlemybusiness.php:765
 msgid "Plantilla del post"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:765
+#: includes/channels/class-googlemybusiness.php:767
 msgid "{title}, {excerpt}, {url}. GMB limita a 1500 caracteres. Por defecto: {excerpt} — {url}"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:778
+#: includes/channels/class-googlemybusiness.php:780
 msgid "Hace falta el access token o el refresh token de Google."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:782
+#: includes/channels/class-googlemybusiness.php:784
 msgid "Con refresh token hacen falta también el client ID y el client secret."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:785
+#: includes/channels/class-googlemybusiness.php:787
 msgid "El Location ID de GMB es obligatorio."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:795
+#: includes/channels/class-googlemybusiness.php:797
 msgid "El Location ID de GMB no está configurado."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:820
+#: includes/channels/class-googlemybusiness.php:822
 msgid "El token de Google no tiene un formato válido."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:874
+#: includes/channels/class-googlemybusiness.php:876
 msgid "El Location ID debe tener el formato: accounts/{accountId}/locations/{locationId}"
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:917
+#: includes/channels/class-googlemybusiness.php:919
 msgid "✅ Conexión correcta. Location ID válido y el token se renueva solo."
 msgstr ""
 
-#: includes/channels/class-googlemybusiness.php:920
+#: includes/channels/class-googlemybusiness.php:922
 msgid "✅ Conexión correcta. Location ID válido y accesible. El token caduca en una hora: configura el refresh token para que no haya que renovarlo a mano."
 msgstr ""
 
 #: includes/channels/class-linkedin.php:32
+#: includes/class-vista-canales.php:65
 #: includes/class-vista-guia.php:50
 #: includes/class-vista-guia.php:102
 msgid "LinkedIn"
@@ -333,7 +337,7 @@ msgstr ""
 
 #: includes/channels/class-linkedin.php:113
 #: includes/channels/class-linkedin.php:196
-msgid "LinkedIn no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgid "LinkedIn no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes."
 msgstr ""
 
 #: includes/channels/class-linkedin.php:126
@@ -371,13 +375,12 @@ msgid "✅ Conexión correcta. Perfil: %s"
 msgstr ""
 
 #: includes/channels/class-mastodon.php:32
-#: includes/class-vista-canales.php:57
 #: includes/class-vista-guia.php:224
 msgid "Mastodon"
 msgstr ""
 
 #: includes/channels/class-mastodon.php:47
-#: includes/channels/class-mastodon.php:292
+#: includes/channels/class-mastodon.php:305
 msgid "Token o servidor de Mastodon no configurados."
 msgstr ""
 
@@ -386,67 +389,66 @@ msgid "El servidor de Mastodon no es una URL HTTPS pública válida."
 msgstr ""
 
 #: includes/channels/class-mastodon.php:140
-#: includes/channels/class-mastodon.php:328
-msgid "Mastodon no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+#: includes/channels/class-mastodon.php:341
+msgid "Mastodon no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes."
 msgstr ""
 
-#: includes/channels/class-mastodon.php:213
+#: includes/channels/class-mastodon.php:226
 msgid "No se pudo descargar la imagen destacada: el estado sale sin foto."
 msgstr ""
 
-#: includes/channels/class-mastodon.php:236
+#: includes/channels/class-mastodon.php:249
 msgid "Mastodon no aceptó la imagen: el estado sale sin foto."
 msgstr ""
 
-#: includes/channels/class-mastodon.php:245
+#: includes/channels/class-mastodon.php:258
 msgid "Mastodon no devolvió la imagen subida: el estado sale sin foto."
 msgstr ""
 
-#: includes/channels/class-mastodon.php:252
+#: includes/channels/class-mastodon.php:265
 msgid "Servidor"
 msgstr ""
 
-#: includes/channels/class-mastodon.php:254
+#: includes/channels/class-mastodon.php:267
 msgid "Ej: https://mastodon.social"
 msgstr ""
 
-#: includes/channels/class-mastodon.php:257
-#: includes/channels/class-tiktok.php:119
+#: includes/channels/class-mastodon.php:270
+#: includes/channels/class-tiktok.php:122
 msgid "Access Token"
 msgstr ""
 
-#: includes/channels/class-mastodon.php:259
+#: includes/channels/class-mastodon.php:272
 msgid "Token de acceso de Mastodon (Desarrollo → Nuevo token → write:statuses)."
 msgstr ""
 
-#: includes/channels/class-mastodon.php:262
+#: includes/channels/class-mastodon.php:275
 msgid "Visibilidad"
 msgstr ""
 
-#: includes/channels/class-mastodon.php:264
+#: includes/channels/class-mastodon.php:277
 msgid "public, unlisted, private, direct (por defecto public)."
 msgstr ""
 
-#: includes/channels/class-mastodon.php:269
+#: includes/channels/class-mastodon.php:282
 msgid "{title}, {excerpt}, {url}, {hashtags}. Máximo 500 caracteres. Por defecto: {title} — {url} {hashtags}"
 msgstr ""
 
-#: includes/channels/class-mastodon.php:277
+#: includes/channels/class-mastodon.php:290
 msgid "El token de Mastodon es obligatorio."
 msgstr ""
 
-#: includes/channels/class-mastodon.php:280
+#: includes/channels/class-mastodon.php:293
 msgid "El servidor de Mastodon es obligatorio."
 msgstr ""
 
 #. translators: %s: Mastodon account handle
-#: includes/channels/class-mastodon.php:322
+#: includes/channels/class-mastodon.php:335
 #, php-format
 msgid "✅ Conexión correcta. Cuenta: @%s"
 msgstr ""
 
 #: includes/channels/class-telegram.php:31
-#: includes/class-vista-canales.php:53
 #: includes/class-vista-guia.php:206
 msgid "Telegram"
 msgstr ""
@@ -457,7 +459,7 @@ msgstr ""
 
 #: includes/channels/class-telegram.php:149
 #: includes/channels/class-telegram.php:230
-msgid "Telegram no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+msgid "Telegram no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes."
 msgstr ""
 
 #: includes/channels/class-telegram.php:161
@@ -513,85 +515,86 @@ msgid "TikTok"
 msgstr ""
 
 #: includes/channels/class-tiktok.php:46
-#: includes/channels/class-tiktok.php:154
+#: includes/channels/class-tiktok.php:157
 msgid "Token u Open ID de TikTok no configurados."
 msgstr ""
 
-#: includes/channels/class-tiktok.php:61
+#: includes/channels/class-tiktok.php:64
 msgid "TikTok necesita un vídeo (mp4, mov o webm) en la entrada; esta publicación no lo tiene."
 msgstr ""
 
-#: includes/channels/class-tiktok.php:109
-msgid "TikTok no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
-msgstr ""
-
-#: includes/channels/class-tiktok.php:121
-msgid "Token OAuth 2.0 de TikTok con permisos video.publish."
+#: includes/channels/class-tiktok.php:112
+msgid "TikTok no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes."
 msgstr ""
 
 #: includes/channels/class-tiktok.php:124
+msgid "Token OAuth 2.0 de TikTok con permisos video.publish."
+msgstr ""
+
+#: includes/channels/class-tiktok.php:127
 msgid "Open ID"
 msgstr ""
 
-#: includes/channels/class-tiktok.php:126
+#: includes/channels/class-tiktok.php:129
 msgid "Open ID del usuario de TikTok que publicará."
 msgstr ""
 
-#: includes/channels/class-tiktok.php:129
+#: includes/channels/class-tiktok.php:132
 msgid "Título del video"
 msgstr ""
 
-#: includes/channels/class-tiktok.php:131
+#: includes/channels/class-tiktok.php:134
 msgid "{title} — máximo 100 caracteres. Por defecto: {title}"
 msgstr ""
 
-#: includes/channels/class-tiktok.php:139
+#: includes/channels/class-tiktok.php:142
 msgid "El token de TikTok es obligatorio."
 msgstr ""
 
-#: includes/channels/class-tiktok.php:142
+#: includes/channels/class-tiktok.php:145
 msgid "El Open ID de TikTok es obligatorio."
 msgstr ""
 
 #. translators: %s: motivo (vacío, espacios, demasiado largo)
-#: includes/channels/class-tiktok.php:168
+#: includes/channels/class-tiktok.php:171
 #, php-format
 msgid "El token de TikTok %s."
 msgstr ""
 
-#: includes/channels/class-tiktok.php:178
+#: includes/channels/class-tiktok.php:181
 msgid "El Open ID de TikTok no tiene un formato válido."
 msgstr ""
 
-#: includes/channels/class-tiktok.php:200
+#: includes/channels/class-tiktok.php:203
 msgid "Error de conexión con TikTok: "
 msgstr ""
 
-#: includes/channels/class-tiktok.php:215
+#: includes/channels/class-tiktok.php:218
 msgid "El token de TikTok pertenece a otra cuenta distinta del Open ID configurado."
 msgstr ""
 
-#. translators: %s: TikTok display name.
-#: includes/channels/class-tiktok.php:225
+#: includes/channels/class-tiktok.php:224
+msgid "Conexión correcta con TikTok."
+msgstr ""
+
+#. translators: %s: nombre visible de la cuenta de TikTok.
+#: includes/channels/class-tiktok.php:229
 #, php-format
 msgid "Conexión correcta con TikTok (%s)."
 msgstr ""
 
-#: includes/channels/class-tiktok.php:226
-msgid "Conexión correcta con TikTok."
-msgstr ""
-
 #. translators: %d: HTTP status code.
-#: includes/channels/class-tiktok.php:232
+#: includes/channels/class-tiktok.php:242
 #, php-format
 msgid "respuesta HTTP %d"
 msgstr ""
 
-#: includes/channels/class-tiktok.php:236
+#: includes/channels/class-tiktok.php:246
 msgid "TikTok rechazó la conexión: "
 msgstr ""
 
 #: includes/channels/class-twitter.php:32
+#: includes/class-vista-canales.php:61
 #: includes/class-vista-guia.php:126
 msgid "Twitter / X"
 msgstr ""
@@ -600,264 +603,311 @@ msgstr ""
 msgid "Bearer token de Twitter no configurado."
 msgstr ""
 
-#: includes/channels/class-twitter.php:74
+#: includes/channels/class-twitter.php:75
 msgid "El tuit salió sin imagen: no se pudo subir el adjunto."
 msgstr ""
 
-#: includes/channels/class-twitter.php:113
-#: includes/channels/class-twitter.php:226
-msgid "X (Twitter) no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+#: includes/channels/class-twitter.php:114
+#: includes/channels/class-twitter.php:237
+msgid "X (Twitter) no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes."
 msgstr ""
 
-#: includes/channels/class-twitter.php:165
+#: includes/channels/class-twitter.php:176
 #: includes/class-vista-guia.php:143
 msgid "Bearer Token (OAuth 2.0)"
 msgstr ""
 
-#: includes/channels/class-twitter.php:167
+#: includes/channels/class-twitter.php:178
 msgid "Token OAuth 2.0 **de usuario** (no de aplicación) con permisos tweet.read, tweet.write y media.write: publicar y subir imágenes con un token de aplicación no funciona."
 msgstr ""
 
-#: includes/channels/class-twitter.php:170
+#: includes/channels/class-twitter.php:181
 msgid "Plantilla del tweet"
 msgstr ""
 
-#: includes/channels/class-twitter.php:172
-msgid "{title}, {excerpt}, {url}, {hashtags}. Máximo 280 caracteres total. Por defecto: {title} {url} {hashtags}"
-msgstr ""
-
-#: includes/channels/class-twitter.php:179
-msgid "El Bearer Token de Twitter es obligatorio."
+#: includes/channels/class-twitter.php:183
+msgid "{title}, {excerpt}, {url}, {hashtags}. Máximo 280 caracteres total. Por defecto: {title} {url}"
 msgstr ""
 
 #: includes/channels/class-twitter.php:190
+msgid "El Bearer Token de Twitter es obligatorio."
+msgstr ""
+
+#: includes/channels/class-twitter.php:201
 msgid "Bearer Token de Twitter no configurado."
 msgstr ""
 
 #. translators: %s: Twitter/X username
-#: includes/channels/class-twitter.php:220
+#: includes/channels/class-twitter.php:231
 #, php-format
 msgid "✅ Conexión correcta. Usuario: @%s"
 msgstr ""
 
-#: includes/class-admin.php:61
-#: includes/class-admin.php:62
+#: includes/class-admin.php:82
+#: includes/class-admin.php:556
+msgid "Canales"
+msgstr ""
+
+#: includes/class-admin.php:90
+#: includes/class-admin.php:91
 msgid "Historial"
 msgstr ""
 
-#: includes/class-admin.php:70
-#: includes/class-admin.php:71
+#: includes/class-admin.php:99
+#: includes/class-admin.php:100
 msgid "Acerca de"
 msgstr ""
 
 #. translators: %s: número de caracteres que quedan.
-#: includes/class-admin.php:458
+#: includes/class-admin.php:505
 #, php-format
 msgid "Quedan %s caracteres"
 msgstr ""
 
 #. translators: %s: número de caracteres de más.
-#: includes/class-admin.php:460
+#: includes/class-admin.php:507
 #, php-format
 msgid "Te pasas por %s caracteres: se recortará antes de enviar. Esto es lo que se mandaría:"
 msgstr ""
 
-#: includes/class-admin.php:461
+#: includes/class-admin.php:508
 msgid "No se pudo generar la vista previa."
 msgstr ""
 
-#: includes/class-admin.php:509
-msgid "Canales"
-msgstr ""
-
-#: includes/class-admin.php:510
+#: includes/class-admin.php:557
 msgid "Cola"
 msgstr ""
 
-#: includes/class-admin.php:511
+#: includes/class-admin.php:558
 msgid "Configuración"
 msgstr ""
 
-#: includes/class-admin.php:512
+#: includes/class-admin.php:559
 msgid "Plantillas"
 msgstr ""
 
-#: includes/class-admin.php:513
+#: includes/class-admin.php:560
 msgid "Probar"
 msgstr ""
 
-#: includes/class-admin.php:514
+#: includes/class-admin.php:561
 msgid "Moderación"
 msgstr ""
 
-#: includes/class-admin.php:515
+#: includes/class-admin.php:562
 msgid "Guía"
 msgstr ""
 
-#: includes/class-admin.php:585
-#: includes/class-metabox.php:382
+#: includes/class-admin.php:632
+#: includes/class-metabox.php:386
 msgid "No tienes permisos para publicar."
 msgstr ""
 
-#: includes/class-admin.php:596
+#: includes/class-admin.php:643
 msgid "Resultado:"
 msgstr ""
 
-#: includes/class-admin.php:627
+#: includes/class-admin.php:689
 msgid "Simulación: no se publica."
 msgstr ""
 
-#: includes/class-admin.php:629
+#: includes/class-admin.php:691
 msgid "Publicado! ID: "
 msgstr ""
 
-#: includes/class-admin.php:631
-msgid "La red no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes."
+#: includes/class-admin.php:693
+msgid "La red no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Canales."
 msgstr ""
 
-#: includes/class-admin.php:756
+#: includes/class-admin.php:830
+#: includes/class-vista-ajustes.php:28
+#: includes/class-vista-plantillas.php:26
+msgid "Cambios guardados."
+msgstr ""
+
+#: includes/class-admin.php:834
 msgid "Prueba de publicación"
 msgstr ""
 
-#: includes/class-admin.php:757
-msgid "Selecciona una entrada reciente y haz clic en \"Publicar en redes\" para probar la integración."
+#: includes/class-admin.php:835
+msgid "Selecciona una entrada reciente y haz clic en «Simular publicación» (o en «Publicar solo en el canal de pruebas», si eliges uno) para probar la integración."
 msgstr ""
 
-#: includes/class-admin.php:764
+#: includes/class-admin.php:842
 msgid "Canal de pruebas"
 msgstr ""
 
-#: includes/class-admin.php:767
+#: includes/class-admin.php:845
 msgid "Ninguno: prueba en las redes configuradas"
 msgstr ""
 
-#: includes/class-admin.php:775
+#: includes/class-admin.php:856
 msgid "Si eliges uno, el botón de abajo publica SOLO ahí: es la forma de probar sin que la entrada salga en las redes de verdad. Elige un canal que no sea público (por ejemplo tu Telegram)."
 msgstr ""
 
-#: includes/class-admin.php:780
+#: includes/class-admin.php:861
 msgid "Guardar canal de pruebas"
 msgstr ""
 
-#: includes/class-admin.php:787
+#: includes/class-admin.php:868
 #: includes/class-vista-cola.php:143
-#: includes/class-vista-cola.php:463
-#: includes/class-vista-cola.php:499
-#: includes/class-vista-registro.php:146
-#: includes/class-vista-registro.php:278
+#: includes/class-vista-cola.php:469
+#: includes/class-vista-cola.php:505
+#: includes/class-vista-registro.php:160
+#: includes/class-vista-registro.php:327
 msgid "Entrada"
 msgstr ""
 
-#: includes/class-admin.php:795
+#: includes/class-admin.php:876
 msgid "Seleccionar entrada..."
 msgstr ""
 
-#: includes/class-admin.php:803
+#: includes/class-admin.php:884
 msgid "No hay entradas publicadas que probar todavía: publica una y vuelve a esta pestaña."
 msgstr ""
 
-#: includes/class-admin.php:812
+#: includes/class-admin.php:893
 msgid "🚀 Publicar solo en el canal de pruebas"
 msgstr ""
 
-#: includes/class-admin.php:813
+#: includes/class-admin.php:894
 msgid "🔎 Simular publicación"
 msgstr ""
 
-#: includes/class-admin.php:817
+#: includes/class-admin.php:898
 msgid "Sin canal de pruebas, esto solo simula: no publica en ninguna red."
 msgstr ""
 
-#: includes/class-admin.php:849
-#: includes/class-admin.php:959
-#: includes/class-admin.php:972
-#: includes/class-admin.php:1023
-#: includes/class-admin.php:1047
-#: includes/class-admin.php:1078
-#: includes/class-admin.php:1176
-#: includes/class-admin.php:1205
-#: includes/class-admin.php:1217
-#: includes/class-admin.php:1261
-#: includes/class-admin.php:1299
-#: includes/class-admin.php:1316
-#: includes/class-admin.php:1331
+#: includes/class-admin.php:930
+#: includes/class-admin.php:1059
+#: includes/class-admin.php:1072
+#: includes/class-admin.php:1128
+#: includes/class-admin.php:1152
+#: includes/class-admin.php:1214
+#: includes/class-admin.php:1394
+#: includes/class-admin.php:1425
+#: includes/class-admin.php:1437
+#: includes/class-admin.php:1489
+#: includes/class-admin.php:1568
+#: includes/class-admin.php:1585
+#: includes/class-admin.php:1600
 msgid "No tienes permisos."
 msgstr ""
 
-#: includes/class-admin.php:856
+#: includes/class-admin.php:937
 msgid "Ese canal no existe."
 msgstr ""
 
-#: includes/class-admin.php:862
+#: includes/class-admin.php:943
 msgid "La entrada no está publicada."
 msgstr ""
 
+#: includes/class-admin.php:981
+#: includes/class-metabox.php:401
+msgid "El publicador no está disponible."
+msgstr ""
+
+#: includes/class-admin.php:991
+#: includes/class-metabox.php:380
+#: includes/class-metabox.php:438
+msgid "No se pudo compartir."
+msgstr ""
+
 #. translators: %s: nombre de la cuenta.
-#: includes/class-admin.php:923
+#: includes/class-admin.php:1017
 #, php-format
 msgid "Reenviado a %s."
 msgstr ""
 
-#. translators: %s: nombre de la cuenta.
-#: includes/class-admin.php:925
+#. translators: 1: nombre de la cuenta, 2: motivo que dio la red.
+#: includes/class-admin.php:1022
 #, php-format
-msgid "No se pudo reenviar a %s. El motivo está en el historial."
+msgid "No se pudo reenviar a %1$s: %2$s"
 msgstr ""
 
-#: includes/class-admin.php:933
+#: includes/class-admin.php:1024
+msgid "la red no ha explicado el fallo."
+msgstr ""
+
+#: includes/class-admin.php:1033
 msgid "Acerca de Convoca Publisher"
 msgstr ""
 
-#: includes/class-admin.php:936
+#: includes/class-admin.php:1036
 msgid "Plugin de publicación automática en redes sociales para WordPress."
 msgstr ""
 
-#: includes/class-admin.php:937
+#: includes/class-admin.php:1037
 msgid "Parte del ecosistema Convoca."
 msgstr ""
 
-#: includes/class-admin.php:942
+#: includes/class-admin.php:1042
 msgid "Canales disponibles"
 msgstr ""
 
-#: includes/class-admin.php:978
+#: includes/class-admin.php:1078
 msgid "Canal no encontrado."
 msgstr ""
 
-#: includes/class-admin.php:1033
+#: includes/class-admin.php:1138
 msgid "Publicación aprobada y enviada."
 msgstr ""
 
-#: includes/class-admin.php:1033
+#: includes/class-admin.php:1138
 msgid "No se pudo publicar."
 msgstr ""
 
-#: includes/class-admin.php:1057
+#: includes/class-admin.php:1162
 msgid "Publicación rechazada."
 msgstr ""
 
-#: includes/class-admin.php:1090
+#: includes/class-admin.php:1226
 msgid "Esa red no existe."
 msgstr ""
 
-#: includes/class-admin.php:1241
+#. translators: %s: nombre de la red.
+#: includes/class-admin.php:1233
+#, php-format
+msgid "%s va con la licencia PRO del Publisher: no se ha guardado la cuenta."
+msgstr ""
+
+#: includes/class-admin.php:1274
+msgid "No se ha guardado la cuenta. Revisa los avisos."
+msgstr ""
+
+#. translators: %d: máximo de cuentas por red.
+#: includes/class-admin.php:1313
+#, php-format
+msgid "No se pudo crear la cuenta: ya hay %d de esa red, que es el máximo. Borra una para añadir otra."
+msgstr ""
+
+#: includes/class-admin.php:1403
+msgid "Cuenta borrada."
+msgstr ""
+
+#: includes/class-admin.php:1476
 msgid "Compartir ahora"
 msgstr ""
 
-#: includes/class-admin.php:1272
-msgid "No había ninguna cuenta a la que enviar esta entrada."
+#: includes/class-admin.php:1495
+#: includes/class-metabox.php:392
+msgid "Solo se puede compartir una entrada publicada."
 msgstr ""
 
-#: includes/class-admin.php:1273
+#: includes/class-admin.php:1505
+msgid "No había ninguna cuenta pendiente a la que enviar esta entrada."
+msgstr ""
+
+#: includes/class-admin.php:1506
 msgid "Compartido. Mirando la cola, lo tienes."
 msgstr ""
 
-#: includes/class-admin.php:1290
+#: includes/class-admin.php:1559
 msgid "Compartido. El detalle está en la cola."
 msgstr ""
 
 #. translators: %s: lista de redes.
-#: includes/class-admin.php:1400
+#: includes/class-admin.php:1669
 #, php-format
 msgid "Estas redes van con la licencia PRO del Publisher y ahora no se ofrecen: %s. Con la licencia se activan solas."
 msgstr ""
@@ -923,7 +973,7 @@ msgid "No hay nada programado para los próximos días."
 msgstr ""
 
 #: includes/class-dashboard.php:153
-#: includes/class-vista-cola.php:493
+#: includes/class-vista-cola.php:499
 msgid "Lo último que salió"
 msgstr ""
 
@@ -932,6 +982,7 @@ msgid "Todavía no se ha publicado nada en redes desde aquí."
 msgstr ""
 
 #: includes/class-dashboard.php:170
+#: includes/class-vista-registro.php:224
 msgid "Ir a la cola"
 msgstr ""
 
@@ -980,7 +1031,7 @@ msgid "Vuelve a pulsar para seguir con los siguientes."
 msgstr ""
 
 #: includes/class-metabox.php:78
-#: includes/class-metabox.php:403
+#: includes/class-metabox.php:437
 msgid "Compartido. Recargando para ver el resultado…"
 msgstr ""
 
@@ -1030,10 +1081,15 @@ msgstr ""
 msgid "Programar publicación:"
 msgstr ""
 
+#: includes/class-metabox.php:197
+msgid "Fecha y hora de publicación"
+msgstr ""
+
 #: includes/class-metabox.php:199
 msgid "Déjalo vacío para publicar al guardar el post."
 msgstr ""
 
+#: includes/class-metabox.php:216
 #: includes/class-metabox.php:217
 msgid "Mensaje de esta entrada"
 msgstr ""
@@ -1050,24 +1106,23 @@ msgstr ""
 msgid "Todavía no hay ninguna cuenta configurada."
 msgstr ""
 
-#: includes/class-metabox.php:255
+#: includes/class-metabox.php:256
 msgid "Compartir ahora en esta cuenta"
 msgstr ""
 
-#: includes/class-metabox.php:376
-#: includes/class-metabox.php:404
-msgid "No se pudo compartir."
+#: includes/class-metabox.php:260
+msgid "Se podrá compartir a mano cuando la entrada esté publicada."
 msgstr ""
 
-#: includes/class-metabox.php:386
+#: includes/class-metabox.php:396
 msgid "Esa cuenta no existe."
 msgstr ""
 
-#: includes/class-metabox.php:391
-msgid "El publicador no está disponible."
+#: includes/class-metabox.php:411
+msgid "Ya se había compartido en esta cuenta."
 msgstr ""
 
-#: includes/class-metabox.php:405
+#: includes/class-metabox.php:439
 msgid "Se recortó para que cupiera en esa red."
 msgstr ""
 
@@ -1099,56 +1154,56 @@ msgstr ""
 msgid "(sin detalle)"
 msgstr ""
 
-#: includes/class-notifications.php:131
+#: includes/class-notifications.php:143
 msgid "Convoca Publisher — Aviso de privacidad"
 msgstr ""
 
-#: includes/class-notifications.php:132
+#: includes/class-notifications.php:144
 msgid "Este plugin envía datos a APIs de terceros. Por favor, lee y acepta el aviso de privacidad en Configuración."
 msgstr ""
 
-#: includes/class-notifications.php:152
-#: includes/class-notifications.php:169
+#: includes/class-notifications.php:164
 #: includes/class-notifications.php:181
+#: includes/class-notifications.php:193
 msgid "Convoca Publisher:"
 msgstr ""
 
 #. translators: %s: comma-separated list of unconfigured channel names
-#: includes/class-notifications.php:156
+#: includes/class-notifications.php:168
 #, php-format
 msgid "Canales sin configurar: %s"
 msgstr ""
 
-#: includes/class-notifications.php:160
+#: includes/class-notifications.php:172
 msgid "Ir a Configuración"
 msgstr ""
 
-#. translators: %d: number of pending retry publications
-#: includes/class-notifications.php:173
-#, php-format
-msgid "%d publicaciones pendientes de reintentar."
-msgstr ""
-
-#. translators: %d: number of permanently failed publications
+#. translators: %d: número de envíos en la cola de reintentos
 #: includes/class-notifications.php:185
 #, php-format
-msgid "%d publicaciones fallaron definitivamente. Revisa los tokens."
+msgid "%d envíos pendientes de reintentar."
+msgstr ""
+
+#. translators: %d: número de envíos que fallaron definitivamente
+#: includes/class-notifications.php:197
+#, php-format
+msgid "%d envíos fallaron definitivamente. Revisa los tokens."
 msgstr ""
 
 #. translators: 1: caracteres que tiene, 2: límite de la red, 3: caracteres de más
-#: includes/class-platform-rules.php:232
+#: includes/class-platform-rules.php:234
 #, php-format
 msgid "No cabe en %1$s caracteres: tiene %2$d (%3$d de más)."
 msgstr ""
 
 #. translators: 1: número de etiquetas que lleva, 2: máximo recomendado
-#: includes/class-platform-rules.php:242
+#: includes/class-platform-rules.php:244
 #, php-format
 msgid "Lleva %1$d etiquetas; en esta red funcionan mejor hasta %2$d."
 msgstr ""
 
 #. translators: 1: número de enlaces que lleva, 2: máximo recomendado
-#: includes/class-platform-rules.php:251
+#: includes/class-platform-rules.php:253
 #, php-format
 msgid "Lleva %1$d enlaces; lo habitual en esta red es %2$d."
 msgstr ""
@@ -1199,134 +1254,144 @@ msgstr ""
 msgid "La entrada o la cuenta no existen."
 msgstr ""
 
-#: includes/class-publisher.php:315
+#: includes/class-publisher.php:316
 msgid "El título del post está vacío."
 msgstr ""
 
-#: includes/class-publisher.php:318
+#: includes/class-publisher.php:319
 msgid "No hay imagen destacada. Algunas redes (Facebook, Twitter) requieren imagen."
 msgstr ""
 
+#. translators: %s: nombre de la cuenta.
+#: includes/class-publisher.php:350
+#, php-format
+msgid "La cuenta %s no tiene sus credenciales completas: complétalas en Canales antes de compartir."
+msgstr ""
+
 #. translators: 1: nombre del canal, 2: caracteres que tenía, 3: caracteres que se enviaron
-#: includes/class-publisher.php:368
+#: includes/class-publisher.php:398
 #, php-format
 msgid "El mensaje no cabía en %1$s: se recortó de %2$d a %3$d caracteres."
 msgstr ""
 
-#: includes/class-publisher.php:403
+#: includes/class-publisher.php:434
 msgid "Observado: no se ha publicado (cuenta en modo observar)."
 msgstr ""
 
-#: includes/class-publisher.php:428
+#: includes/class-publisher.php:459
 msgid "Pendiente de revisión."
 msgstr ""
 
-#: includes/class-publisher.php:437
+#: includes/class-publisher.php:468
 msgid "Límite diario de esta cuenta alcanzado; no se ha enviado."
 msgstr ""
 
 #. translators: %s: nombre de la cuenta
-#: includes/class-publisher.php:441
+#: includes/class-publisher.php:472
 #, php-format
 msgid "No se envió a %s: límite diario alcanzado."
 msgstr ""
 
-#: includes/class-publisher.php:529
+#: includes/class-publisher.php:560
 msgid "Envío ambiguo: excepción tras la llamada, comprueba en la red si salió — "
 msgstr ""
 
-#: includes/class-publisher.php:596
+#: includes/class-publisher.php:627
 msgid "No hay cuentas disponibles para esta entrada."
 msgstr ""
 
 #. translators: %s: channel name
-#: includes/class-publisher.php:629
+#: includes/class-publisher.php:660
 #, php-format
 msgid "Simulación: %s está en modo observar y no se enviaría."
 msgstr ""
 
 #. translators: %s: channel name
-#: includes/class-publisher.php:641
+#: includes/class-publisher.php:672
 #, php-format
 msgid "Simulación: %s está en modo manual y no se enviaría."
 msgstr ""
 
 #. translators: %s: channel name
-#: includes/class-publisher.php:659
+#: includes/class-publisher.php:690
 #, php-format
 msgid "Simulación: se publicaría en %s."
 msgstr ""
 
-#: includes/class-publisher.php:713
+#: includes/class-publisher.php:744
 msgid "Ese canal no está configurado."
 msgstr ""
 
-#: includes/class-publisher.php:736
+#: includes/class-publisher.php:768
 msgid "Prueba de publicación: salió."
 msgstr ""
 
-#: includes/class-publisher.php:737
+#: includes/class-publisher.php:769
 msgid "Prueba de publicación: falló."
 msgstr ""
 
-#: includes/class-publisher.php:803
+#: includes/class-publisher.php:835
 msgid "Título de la entrada"
 msgstr ""
 
-#: includes/class-publisher.php:804
+#: includes/class-publisher.php:836
 msgid "Título en negrita, en las redes que admiten formato (Telegram y Mastodon)"
 msgstr ""
 
-#: includes/class-publisher.php:805
+#: includes/class-publisher.php:837
 msgid "Extracto de la entrada"
 msgstr ""
 
-#: includes/class-publisher.php:806
+#: includes/class-publisher.php:838
 msgid "Texto anterior al «seguir leyendo», o el extracto si no lo lleva"
 msgstr ""
 
-#: includes/class-publisher.php:807
+#: includes/class-publisher.php:839
 msgid "Enlace permanente de la entrada"
 msgstr ""
 
-#: includes/class-publisher.php:808
+#: includes/class-publisher.php:840
 msgid "Primeras 5 etiquetas como hashtags"
 msgstr ""
 
-#: includes/class-publisher.php:809
+#: includes/class-publisher.php:841
 msgid "Fecha de publicación"
 msgstr ""
 
-#: includes/class-publisher.php:810
+#: includes/class-publisher.php:842
 msgid "Nombre del autor"
 msgstr ""
 
-#: includes/class-publisher.php:811
+#: includes/class-publisher.php:843
 msgid "URL de la imagen destacada"
 msgstr ""
 
-#: includes/class-publisher.php:812
+#: includes/class-publisher.php:844
 msgid "Nombres de las categorías, separados por comas"
 msgstr ""
 
-#: includes/class-publisher.php:813
+#: includes/class-publisher.php:845
 msgid "Primeras 5 categorías como hashtags"
 msgstr ""
 
-#: includes/class-publisher.php:814
+#: includes/class-publisher.php:846
 msgid "Nombres de las etiquetas, separados por comas (sin almohadilla)"
 msgstr ""
 
-#: includes/class-publisher.php:815
+#: includes/class-publisher.php:847
 msgid "Nombre del sitio"
 msgstr ""
 
-#: includes/class-publisher.php:816
+#: includes/class-publisher.php:848
 msgid "Enlace a la lista de entradas del autor"
 msgstr ""
 
-#: includes/class-publisher.php:1009
+#: includes/class-publisher.php:1046
 msgid "Esa entrada no existe."
+msgstr ""
+
+#: includes/class-respuestas.php:82
+msgid "Revisa la credencial en Canales: puede haber caducado o no tener permisos."
 msgstr ""
 
 #: includes/class-rest.php:104
@@ -1342,18 +1407,13 @@ msgid "No tienes permisos sobre esta entrada."
 msgstr ""
 
 #: includes/class-rest.php:138
-#: includes/class-rest.php:223
+#: includes/class-rest.php:196
+#: includes/class-rest.php:238
 msgid "Publisher no inicializado."
 msgstr ""
 
 #: includes/class-rest.php:184
 msgid "Post no encontrado o no publicado."
-msgstr ""
-
-#. translators: %s: channel name
-#: includes/class-rest.php:202
-#, php-format
-msgid "Simulación: se publicaría en %s"
 msgstr ""
 
 #: includes/class-retry.php:470
@@ -1365,13 +1425,13 @@ msgid "Post o canal no disponibles."
 msgstr ""
 
 #. translators: %s: nombre del canal
-#: includes/class-retry.php:754
+#: includes/class-retry.php:801
 #, php-format
 msgid "[Convoca Publisher] Fallo definitivo al publicar en %s"
 msgstr ""
 
 #. translators: 1: título del post, 2: id del post, 3: canal, 4: error
-#: includes/class-retry.php:760
+#: includes/class-retry.php:807
 #, php-format
 msgid ""
 "No se pudo publicar «%1$s» (ID %2$d) en %3$s tras 5 intentos.\n"
@@ -1379,7 +1439,7 @@ msgid ""
 "Último error: %4$s"
 msgstr ""
 
-#: includes/class-retry.php:796
+#: includes/class-retry.php:843
 msgid "Rechazado por moderación."
 msgstr ""
 
@@ -1399,403 +1459,468 @@ msgstr ""
 msgid "Cada 15 minutos"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:25
-msgid "Cambios guardados."
-msgstr ""
-
-#: includes/class-vista-ajustes.php:33
+#: includes/class-vista-ajustes.php:36
 msgid "🔐 Aviso de privacidad"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:34
+#: includes/class-vista-ajustes.php:37
 msgid "Este plugin envía el título, extracto, URL, imagen destacada y etiquetas de tus entradas a APIs de terceros (Meta, LinkedIn, Twitter/X, TikTok, Google, Telegram, Mastodon). Los tokens de acceso se almacenan cifrados en la base de datos de WordPress (AES-256-GCM)."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:45
+#: includes/class-vista-ajustes.php:48
 msgid "Configuración general"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:48
+#: includes/class-vista-ajustes.php:51
 msgid "Modo de publicación"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:51
+#: includes/class-vista-ajustes.php:54
 msgid "Automático — al publicar, sale en las cuentas configuradas (gratis)"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:52
+#: includes/class-vista-ajustes.php:55
 msgid "Cola de moderación — cada cuenta decide: enviar, revisar o esperar (PRO)"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:58
+#: includes/class-vista-ajustes.php:61
 msgid "En modo cola, una cuenta en «revisar» deja una propuesta para aprobar y una en «manual» no envía nada hasta que la compartas a mano."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:59
+#: includes/class-vista-ajustes.php:62
 msgid "La cola de moderación necesita licencia PRO. Mientras no la haya, las cuentas en «revisar» se tratan como «manual»: nada sale solo."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:66
+#: includes/class-vista-ajustes.php:69
 msgid "Avisos por correo"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:70
+#: includes/class-vista-ajustes.php:73
 msgid "Escribir a quien administra el sitio cuando un envío no salga tras varios intentos"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:72
+#: includes/class-vista-ajustes.php:75
 msgid "En pantalla el aviso solo lo ve quien entra a mirar; el correo llega aunque nadie entre."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:76
+#: includes/class-vista-ajustes.php:79
 msgid "Espaciado entre envíos"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:81
+#: includes/class-vista-ajustes.php:84
 msgid "Sin espaciado"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:82
+#: includes/class-vista-ajustes.php:85
 msgid "15 minutos"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:83
+#: includes/class-vista-ajustes.php:86
 msgid "30 minutos"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:84
+#: includes/class-vista-ajustes.php:87
 #: includes/class-vista-guia.php:52
 msgid "1 hora"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:85
+#: includes/class-vista-ajustes.php:88
 msgid "2 horas"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:91
+#: includes/class-vista-ajustes.php:94
 msgid "Cuánto tiene que pasar, como mínimo, entre dos publicaciones, para no soltar varias de golpe. Lo que caiga dentro se recoloca solo."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:95
+#: includes/class-vista-ajustes.php:98
 msgid "Límite diario por cuenta"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:98
+#: includes/class-vista-ajustes.php:101
 msgid "Máximo de publicaciones correctas por cuenta y día. 0 = sin límite. Evita ráfagas que el algoritmo penaliza."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:103
+#: includes/class-vista-ajustes.php:106
 msgid "Programación"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:107
+#: includes/class-vista-ajustes.php:110
 msgid "Activar programación de entradas"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:109
+#: includes/class-vista-ajustes.php:112
 msgid "Publica automáticamente las entradas programadas cuando se publican."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:117
+#: includes/class-vista-ajustes.php:120
 msgid "Los datos y las plantillas de cada red viven en su propia pantalla."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:118
+#: includes/class-vista-ajustes.php:121
 msgid "Ir a Canales"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:123
+#: includes/class-vista-ajustes.php:126
 msgid "Qué hace cada cuenta"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:135
+#. translators: %s: enlace a la pantalla de Canales.
+#: includes/class-vista-ajustes.php:133
+#, php-format
+msgid "Todavía no hay ninguna cuenta configurada, así que no hay nada que decidir por cuenta. %s"
+msgstr ""
+
+#: includes/class-vista-ajustes.php:134
+msgid "Ir a Canales para crear la primera"
+msgstr ""
+
+#: includes/class-vista-ajustes.php:149
 msgid "Enviar al publicar"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:136
+#: includes/class-vista-ajustes.php:150
 msgid "Dejar propuesta para revisar"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:137
+#: includes/class-vista-ajustes.php:151
 msgid "Observar (registra sin publicar)"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:138
+#: includes/class-vista-ajustes.php:152
 msgid "No enviar: solo a mano"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:144
+#: includes/class-vista-ajustes.php:159
 msgid "En modo automático todo envía al publicar salvo lo marcado «solo a mano» u «observar». «Dejar propuesta» solo funciona con el modo cola y licencia PRO; sin licencia se trata como «solo a mano». «Observar» no envía nunca: deja constancia en el historial de lo que se habría publicado."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:157
+#: includes/class-vista-ajustes.php:172
 msgid "Enrutado por categoría o etiqueta"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:165
+#: includes/class-vista-ajustes.php:180
 msgid "Configura primero una cuenta para poder enrutar."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:167
+#: includes/class-vista-ajustes.php:182
 msgid "Sin reglas, todas las cuentas reciben las entradas. Con reglas, solo las cuentas marcadas en las categorías o etiquetas que coinciden; si nada coincide, la entrada no se propone a nadie."
 msgstr ""
 
-#: includes/class-vista-ajustes.php:169
+#: includes/class-vista-ajustes.php:184
 msgid "Criterio"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:193
+#: includes/class-vista-ajustes.php:208
 msgid "Categorías"
 msgstr ""
 
-#: includes/class-vista-ajustes.php:200
+#: includes/class-vista-ajustes.php:215
 msgid "Etiquetas"
 msgstr ""
 
-#: includes/class-vista-canales.php:39
+#. translators: 1: nombre de la cuenta, 2: criterio (categoría o etiqueta).
+#: includes/class-vista-ajustes.php:236
+#, php-format
+msgid "%1$s para «%2$s»"
+msgstr ""
+
+#: includes/class-vista-canales.php:42
 msgid "No se ha cargado ninguna red. Es un fallo del plugin, no de tu configuración: revisa que la carpeta includes/channels esté completa."
 msgstr ""
 
-#: includes/class-vista-canales.php:49
+#: includes/class-vista-canales.php:53
 msgid "Por dónde empezar"
 msgstr ""
 
-#: includes/class-vista-canales.php:50
+#: includes/class-vista-canales.php:54
 msgid "Todavía no hay ninguna cuenta configurada: mientras no la haya, el plugin no publica en ninguna red. El orden que menos guerra da:"
 msgstr ""
 
-#: includes/class-vista-canales.php:54
-msgid "un bot con BotFather y el identificador del chat. Dos minutos y se verifica en un clic."
-msgstr ""
-
 #: includes/class-vista-canales.php:58
-msgid "la dirección de tu instancia y un token de acceso. No caduca por sí solo."
-msgstr ""
-
-#: includes/class-vista-canales.php:61
-msgid "El resto"
+msgid "la página de Facebook del sitio y, si la usas, su cuenta de Instagram."
 msgstr ""
 
 #: includes/class-vista-canales.php:62
-msgid "Facebook, LinkedIn, Twitter/X, TikTok y Google piden cuenta de desarrollador y tokens que caducan cada cierto tiempo."
+msgid "la cuenta de X del sitio."
 msgstr ""
 
-#: includes/class-vista-canales.php:78
-msgid "Empezar por Telegram"
+#: includes/class-vista-canales.php:66
+msgid "la página de LinkedIn de la entidad."
 msgstr ""
 
-#: includes/class-vista-canales.php:86
+#: includes/class-vista-canales.php:69
+msgid "El resto"
+msgstr ""
+
+#: includes/class-vista-canales.php:73
+msgid "Telegram, Mastodon, TikTok y Google My Business."
+msgstr ""
+
+#: includes/class-vista-canales.php:74
+msgid "Telegram, Mastodon, TikTok y Google My Business van con la licencia PRO del Publisher: con ella se activan solas."
+msgstr ""
+
+#: includes/class-vista-canales.php:92
+msgid "Empezar por Facebook / Instagram"
+msgstr ""
+
+#: includes/class-vista-canales.php:100
 msgid "Una cuenta es una cuenta: puedes tener varias de la misma red (la página y el grupo de Facebook, dos canales de Telegram) cada una con sus credenciales y su plantilla."
 msgstr ""
 
-#: includes/class-vista-canales.php:110
-#: includes/class-vista-canales.php:413
-msgid "Falta token"
+#: includes/class-vista-canales.php:127
+msgid "Licencia PRO"
+msgstr ""
+
+#: includes/class-vista-canales.php:140
+msgid "Sin cuenta"
 msgstr ""
 
 #. translators: %d: número de cuentas de esa red
-#: includes/class-vista-canales.php:120
+#: includes/class-vista-canales.php:150
 #, php-format
 msgid "%d cuenta"
 msgid_plural "%d cuentas"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-vista-canales.php:129
+#: includes/class-vista-canales.php:159
+msgid "Esta red va con la licencia PRO del Publisher. Sin ella no se pueden añadir cuentas de esta red ni publicar en ella."
+msgstr ""
+
+#: includes/class-vista-canales.php:161
 msgid "Esta red no publica todavía: no tiene ninguna cuenta configurada."
 msgstr ""
 
-#: includes/class-vista-canales.php:137
+#: includes/class-vista-canales.php:169
 #: includes/class-vista-cola.php:142
-#: includes/class-vista-cola.php:498
-#: includes/class-vista-registro.php:81
+#: includes/class-vista-cola.php:504
+#: includes/class-vista-registro.php:89
 msgid "Cuenta"
 msgstr ""
 
-#: includes/class-vista-canales.php:138
+#: includes/class-vista-canales.php:170
 msgid "Estado"
 msgstr ""
 
-#: includes/class-vista-canales.php:139
-#: includes/class-vista-registro.php:281
+#: includes/class-vista-canales.php:171
+#: includes/class-vista-registro.php:330
 msgid "Acciones"
 msgstr ""
 
-#: includes/class-vista-canales.php:154
+#: includes/class-vista-canales.php:186
 msgid "Configurar"
 msgstr ""
 
-#: includes/class-vista-canales.php:179
+#: includes/class-vista-canales.php:213
 msgid "Añadir cuenta"
 msgstr ""
 
 #. translators: %d: límite de cuentas por red
-#: includes/class-vista-canales.php:187
+#: includes/class-vista-canales.php:221
 #, php-format
 msgid "Límite alcanzado: %d cuentas por red. Borra una para añadir otra."
 msgstr ""
 
-#. translators: %s: nombre de la red
-#: includes/class-vista-canales.php:220
-#, php-format
-msgid "%s — cuenta nueva"
-msgstr ""
-
-#: includes/class-vista-canales.php:231
+#: includes/class-vista-canales.php:273
 msgid "Todos los canales"
 msgstr ""
 
-#: includes/class-vista-canales.php:235
+#. translators: 1: mensaje de la red, 2: fecha y hora de la verificación.
+#: includes/class-vista-canales.php:287
+#, php-format
+msgid "Conexión correcta: %1$s (verificada el %2$s)."
+msgstr ""
+
+#: includes/class-vista-canales.php:288
+msgid "la red ha confirmado la credencial"
+msgstr ""
+
+#. translators: %s: motivo del fallo.
+#: includes/class-vista-canales.php:293
+#, php-format
+msgid "La verificación falló: %s"
+msgstr ""
+
+#: includes/class-vista-canales.php:294
+msgid "la red no ha explicado el motivo."
+msgstr ""
+
+#: includes/class-vista-canales.php:303
 msgid "Cuenta guardada."
 msgstr ""
 
-#: includes/class-vista-canales.php:240
+#: includes/class-vista-canales.php:308
 msgid "Mientras falten datos, esta cuenta no publicará nada. Rellénalos, guarda y usa «Verificar conexión»."
 msgstr ""
 
-#: includes/class-vista-canales.php:258
+#: includes/class-vista-canales.php:326
 msgid "Esta cuenta"
 msgstr ""
 
-#: includes/class-vista-canales.php:260
+#: includes/class-vista-canales.php:328
 msgid "Nombre"
 msgstr ""
 
-#: includes/class-vista-canales.php:262
+#: includes/class-vista-canales.php:329
+msgid "Por ejemplo: «Telegram — Cuenta principal»"
+msgstr ""
+
+#: includes/class-vista-canales.php:330
 msgid "Con qué nombre la reconoces. Por ejemplo: «Telegram — Cuenta principal», «Facebook — Grupo»."
 msgstr ""
 
 #. translators: %s: identificador de la cuenta
-#: includes/class-vista-canales.php:270
+#: includes/class-vista-canales.php:338
 #, php-format
 msgid "Identificador: %s (es el que usan la cola y el historial)."
 msgstr ""
 
-#: includes/class-vista-canales.php:279
+#: includes/class-vista-canales.php:347
 msgid "Credenciales y datos"
 msgstr ""
 
-#: includes/class-vista-canales.php:281
+#: includes/class-vista-canales.php:349
 msgid "Esta red no necesita configuración."
 msgstr ""
 
-#: includes/class-vista-canales.php:296
+#: includes/class-vista-canales.php:370
 msgid "Guardado. Déjalo en blanco para no cambiarlo."
 msgstr ""
 
-#: includes/class-vista-canales.php:317
-#: includes/class-vista-canales.php:320
+#: includes/class-vista-canales.php:391
+#: includes/class-vista-canales.php:394
 msgid "Mostrar"
 msgstr ""
 
-#: includes/class-vista-canales.php:318
+#: includes/class-vista-canales.php:392
 msgid "Ocultar"
 msgstr ""
 
-#: includes/class-vista-canales.php:333
+#: includes/class-vista-canales.php:407
 msgid "Plantilla de esta cuenta"
 msgstr ""
 
-#: includes/class-vista-canales.php:335
+#: includes/class-vista-canales.php:409
 msgid "Mensaje"
 msgstr ""
 
-#: includes/class-vista-canales.php:341
+#: includes/class-vista-canales.php:415
 msgid "Usar la plantilla de la red"
 msgstr ""
 
-#: includes/class-vista-canales.php:344
+#: includes/class-vista-canales.php:418
 msgid "Déjalo vacío para usar la plantilla de la red (pestaña Plantillas). Variables: {title}, {excerpt}, {url}, {hashtags}, {date}, {author}."
 msgstr ""
 
-#: includes/class-vista-canales.php:350
+#: includes/class-vista-canales.php:424
 msgid "Crear cuenta"
 msgstr ""
 
-#: includes/class-vista-canales.php:350
+#: includes/class-vista-canales.php:424
 msgid "Guardar cambios"
 msgstr ""
 
-#: includes/class-vista-canales.php:355
+#: includes/class-vista-canales.php:429
 msgid "Verificar la conexión"
 msgstr ""
 
-#: includes/class-vista-canales.php:356
+#: includes/class-vista-canales.php:430
 msgid "Pregunta a la red si la credencial de esta cuenta sigue sirviendo. No publica nada ni gasta cuota de envío."
 msgstr ""
 
-#: includes/class-vista-canales.php:362
+#: includes/class-vista-canales.php:436
 msgid "Cómo conseguir estas credenciales"
 msgstr ""
 
 #. translators: %s: nombre de la red social
-#: includes/class-vista-canales.php:368
+#: includes/class-vista-canales.php:442
 #, php-format
 msgid "Guía paso a paso de %s"
 msgstr ""
 
-#: includes/class-vista-canales.php:378
+#: includes/class-vista-canales.php:452
 msgid "Borrar esta cuenta"
 msgstr ""
 
-#: includes/class-vista-canales.php:379
+#: includes/class-vista-canales.php:453
 msgid "Se borra su configuración. Las entradas ya publicadas y el historial se quedan como están."
 msgstr ""
 
-#: includes/class-vista-canales.php:387
+#: includes/class-vista-canales.php:461
 msgid "¿Borrar esta cuenta?"
 msgstr ""
 
-#: includes/class-vista-canales.php:388
+#: includes/class-vista-canales.php:462
 msgid "Borrar cuenta"
 msgstr ""
 
-#: includes/class-vista-canales.php:433
+#: includes/class-vista-canales.php:487
+msgid "Falta token"
+msgstr ""
+
+#: includes/class-vista-canales.php:507
 msgid "Necesita reconexión"
 msgstr ""
 
-#: includes/class-vista-canales.php:434
+#: includes/class-vista-canales.php:508
 msgid "Error al verificar"
 msgstr ""
 
-#: includes/class-vista-canales.php:459
+#: includes/class-vista-canales.php:533
 msgid "Puede haber caducado"
 msgstr ""
 
-#: includes/class-vista-canales.php:460
+#: includes/class-vista-canales.php:534
 msgid "Caduca pronto"
 msgstr ""
 
-#: includes/class-vista-canales.php:472
+#: includes/class-vista-canales.php:546
 msgid "Sin comprobar"
 msgstr ""
 
-#: includes/class-vista-canales.php:481
+#: includes/class-vista-canales.php:555
 msgid "Configurado"
 msgstr ""
 
 #. translators: %s: nombre del sitio donde se genera el token.
-#: includes/class-vista-canales.php:533
+#: includes/class-vista-canales.php:660
 #, php-format
 msgid "El token se genera en %s."
 msgstr ""
 
 #. translators: 1: nombre del panel de desarrollador, 2: enlace a ese panel.
-#: includes/class-vista-canales.php:540
+#: includes/class-vista-canales.php:667
 #, php-format
 msgid "El token se genera en %1$s: %2$s"
 msgstr ""
 
-#: includes/class-vista-canales.php:559
+#: includes/class-vista-canales.php:686
 msgid "Verificar conexión"
 msgstr ""
 
 #: includes/class-vista-cola.php:43
-msgid "Una entrada puede salir en varias cuentas: cada una es un envío. Arrastra un envío a otro día para reprogramarlo, o hazlo desde la lista de abajo."
+msgid "Una entrada puede salir en varias cuentas: cada una es un envío. Arrastra un envío a otro día para reprogramarlo, o hazlo desde la lista de abajo («Lo que espera turno»), que también funciona con el teclado."
+msgstr ""
+
+#: includes/class-vista-cola.php:47
+msgid "Semana anterior"
+msgstr ""
+
+#: includes/class-vista-cola.php:47
+msgid "Mes anterior"
 msgstr ""
 
 #: includes/class-vista-cola.php:49
 msgid "Semana del "
+msgstr ""
+
+#: includes/class-vista-cola.php:51
+msgid "Semana siguiente"
+msgstr ""
+
+#: includes/class-vista-cola.php:51
+msgid "Mes siguiente"
 msgstr ""
 
 #: includes/class-vista-cola.php:66
@@ -1819,8 +1944,8 @@ msgid "No hay nada en la cola."
 msgstr ""
 
 #: includes/class-vista-cola.php:141
-#: includes/class-vista-cola.php:462
-#: includes/class-vista-cola.php:497
+#: includes/class-vista-cola.php:468
+#: includes/class-vista-cola.php:503
 msgid "Cuándo"
 msgstr ""
 
@@ -1828,80 +1953,106 @@ msgstr ""
 msgid "Reprogramar"
 msgstr ""
 
-#: includes/class-vista-cola.php:168
+#. translators: 1: título de la entrada, 2: cuenta.
+#: includes/class-vista-cola.php:170
+#, php-format
+msgid "Cuándo para %1$s en %2$s"
+msgstr ""
+
+#. translators: 1: título de la entrada, 2: cuenta.
+#: includes/class-vista-cola.php:171
+#, php-format
+msgid "Mover %1$s en %2$s"
+msgstr ""
+
+#. translators: 1: título de la entrada, 2: cuenta.
+#: includes/class-vista-cola.php:171
 msgid "Mover"
 msgstr ""
 
-#: includes/class-vista-cola.php:174
+#. translators: 1: título de la entrada, 2: cuenta.
+#: includes/class-vista-cola.php:177
+#, php-format
+msgid "Quitar %1$s en %2$s"
+msgstr ""
+
+#. translators: 1: título de la entrada, 2: cuenta.
+#: includes/class-vista-cola.php:177
 msgid "¿Quitar este envío de la cola?"
 msgstr ""
 
-#: includes/class-vista-cola.php:174
+#: includes/class-vista-cola.php:177
 msgid "Quitar"
 msgstr ""
 
-#: includes/class-vista-cola.php:193
+#: includes/class-vista-cola.php:196
 msgid "Lo que espera turno"
 msgstr ""
 
-#: includes/class-vista-cola.php:197
+#: includes/class-vista-cola.php:200
 msgid "Atascado: toca revisarlo"
 msgstr ""
 
-#: includes/class-vista-cola.php:220
+#: includes/class-vista-cola.php:223
 msgid "Se quedó atrás"
 msgstr ""
 
-#: includes/class-vista-cola.php:222
+#: includes/class-vista-cola.php:225
 msgid "Programados cuya hora ya pasó y no han salido: el cron puede no haber llegado a intentarlo. Se les puede dar salida ahora."
 msgstr ""
 
-#: includes/class-vista-cola.php:229
+#: includes/class-vista-cola.php:232
 msgid "Enviar todo lo atrasado"
 msgstr ""
 
-#: includes/class-vista-cola.php:233
+#: includes/class-vista-cola.php:236
 msgid "Atrasado"
 msgstr ""
 
-#: includes/class-vista-cola.php:248
+#: includes/class-vista-cola.php:251
 msgid "Ya no se insiste solo"
 msgstr ""
 
-#: includes/class-vista-cola.php:249
+#: includes/class-vista-cola.php:252
 msgid "Se intentó varias veces sin éxito. Se avisó por correo; desde aquí se puede reintentar cuando esté resuelto."
 msgstr ""
 
-#: includes/class-vista-cola.php:250
+#: includes/class-vista-cola.php:253
 msgid "Se dejó de insistir"
 msgstr ""
 
-#: includes/class-vista-cola.php:464
+#. translators: %s: texto del envío.
+#: includes/class-vista-cola.php:380
+#, php-format
+msgid "%s. Para moverlo con el teclado, usa la lista de abajo."
+msgstr ""
+
+#: includes/class-vista-cola.php:470
 msgid "Intentos"
 msgstr ""
 
-#: includes/class-vista-cola.php:465
+#: includes/class-vista-cola.php:471
 msgid "Qué hacer"
 msgstr ""
 
-#: includes/class-vista-cola.php:479
+#: includes/class-vista-cola.php:485
 msgid "Enviar ahora"
 msgstr ""
 
-#: includes/class-vista-cola.php:500
-#: includes/class-vista-registro.php:89
+#: includes/class-vista-cola.php:506
+#: includes/class-vista-registro.php:97
 msgid "Resultado"
 msgstr ""
 
-#: includes/class-vista-cola.php:501
+#: includes/class-vista-cola.php:507
 msgid "Enlace"
 msgstr ""
 
-#: includes/class-vista-cola.php:512
+#: includes/class-vista-cola.php:518
 msgid "Enviado"
 msgstr ""
 
-#: includes/class-vista-cola.php:519
+#: includes/class-vista-cola.php:525
 msgid "Ver entrada"
 msgstr ""
 
@@ -1974,7 +2125,7 @@ msgid "El plugin guarda el token que se pega a mano; no lo refresca solo. Estos 
 msgstr ""
 
 #: includes/class-vista-guia.php:46
-#: includes/class-vista-registro.php:73
+#: includes/class-vista-registro.php:81
 msgid "Red"
 msgstr ""
 
@@ -2399,208 +2550,227 @@ msgstr ""
 msgid "Documentación oficial de Mastodon API"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:27
+#: includes/class-vista-plantillas.php:34
 msgid "Plantillas de mensaje"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:30
+#: includes/class-vista-plantillas.php:37
 msgid "Variables disponibles:"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:40
+#: includes/class-vista-plantillas.php:47
 msgid "Ver con la entrada"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:46
+#: includes/class-vista-plantillas.php:53
 msgid "La vista previa y el contador de cada plantilla usan esta entrada."
 msgstr ""
 
-#: includes/class-vista-plantillas.php:49
+#: includes/class-vista-plantillas.php:56
 msgid "Pulsa una variable para insertarla donde tengas el cursor. La vista previa se actualiza sola y te dice si el mensaje cabe en esa red o si se recortará."
 msgstr ""
 
-#: includes/class-vista-plantillas.php:50
+#: includes/class-vista-plantillas.php:57
+msgid "Los hashtags de {hashtags} y {categorias_hashtags} salen en minúsculas, sin tildes ni ñ y sin separadores: «Educación ambiental» da #educacionambiental y «año 2027» da #ano2027. Las etiquetas que no dejan dos letras o números seguidos (un emoji, «!!!», «C++») no generan hashtag."
+msgstr ""
+
+#: includes/class-vista-plantillas.php:58
 msgid "Se usa la primera que esté puesta, de lo más concreto a lo más general: lo que se escribe para un envío concreto, lo de esa entrada, la plantilla de la cuenta (en su pantalla), la de su red y la global. Si no hay ninguna, la de fábrica de cada red, que se ve bajo cada campo."
 msgstr ""
 
-#: includes/class-vista-plantillas.php:56
+#: includes/class-vista-plantillas.php:64
 msgid "Plantilla global"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:59
+#: includes/class-vista-plantillas.php:67
+#: includes/class-vista-plantillas.php:69
 msgid "Mensaje por defecto"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:63
+#: includes/class-vista-plantillas.php:71
 msgid "Se usa cuando un canal no tiene su propia plantilla."
 msgstr ""
 
-#: includes/class-vista-plantillas.php:68
+#: includes/class-vista-plantillas.php:76
 msgid "Plantillas por red"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:69
+#: includes/class-vista-plantillas.php:77
 msgid "Déjalo vacío para usar la plantilla global. Cada cuenta puede tener la suya propia en su pantalla."
 msgstr ""
 
-#: includes/class-vista-plantillas.php:78
+#. translators: %s: nombre de la red.
+#: includes/class-vista-plantillas.php:86
+#, php-format
+msgid "Plantilla para %s"
+msgstr ""
+
+#. translators: %s: nombre de la red.
+#: includes/class-vista-plantillas.php:86
 msgid "Usar plantilla global"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:88
+#: includes/class-vista-plantillas.php:96
 msgid "Ahora mismo se usa la de fábrica para esta red:"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:90
+#: includes/class-vista-plantillas.php:98
 msgid "Se usa esta en vez de la global. La de fábrica para esta red es:"
 msgstr ""
 
-#: includes/class-vista-plantillas.php:127
+#: includes/class-vista-plantillas.php:135
 msgid "Volver a la de fábrica"
 msgstr ""
 
-#: includes/class-vista-registro.php:61
+#: includes/class-vista-registro.php:69
 msgid "Historial de publicaciones"
 msgstr ""
 
-#: includes/class-vista-registro.php:69
+#: includes/class-vista-registro.php:77
 msgid "No hay publicaciones registradas todavía."
 msgstr ""
 
-#: includes/class-vista-registro.php:75
 #: includes/class-vista-registro.php:83
+#: includes/class-vista-registro.php:91
 msgid "Todas"
 msgstr ""
 
-#: includes/class-vista-registro.php:91
+#: includes/class-vista-registro.php:99
 msgid "Todos"
 msgstr ""
 
-#: includes/class-vista-registro.php:92
+#: includes/class-vista-registro.php:100
+#: includes/class-vista-registro.php:143
 msgid "Salió"
 msgstr ""
 
-#: includes/class-vista-registro.php:93
+#: includes/class-vista-registro.php:101
+#: includes/class-vista-registro.php:144
 msgid "Falló"
 msgstr ""
 
-#: includes/class-vista-registro.php:94
+#: includes/class-vista-registro.php:102
 msgid "Observado (sin enviar)"
 msgstr ""
 
-#: includes/class-vista-registro.php:97
+#: includes/class-vista-registro.php:105
 msgid "Filtrar"
 msgstr ""
 
-#: includes/class-vista-registro.php:99
+#: includes/class-vista-registro.php:107
 msgid "Quitar filtros"
 msgstr ""
 
 #. translators: 1: primera fila que se ve, 2: última, 3: total, 4: página, 5: páginas.
-#: includes/class-vista-registro.php:111
+#: includes/class-vista-registro.php:119
 #, php-format
 msgid "Mostrando %1$d-%2$d de %3$d (página %4$d de %5$d)."
 msgstr ""
 
-#: includes/class-vista-registro.php:119
+#: includes/class-vista-registro.php:127
 msgid "¿Borrar todo el historial?"
 msgstr ""
 
-#: includes/class-vista-registro.php:122
+#: includes/class-vista-registro.php:130
 msgid "Limpiar historial"
 msgstr ""
 
-#: includes/class-vista-registro.php:127
+#: includes/class-vista-registro.php:135
 msgid "Con esos filtros no hay nada."
 msgstr ""
 
-#: includes/class-vista-registro.php:134
-msgid "OBSERVADO"
+#: includes/class-vista-registro.php:144
+msgid "Observado"
 msgstr ""
 
-#: includes/class-vista-registro.php:144
+#: includes/class-vista-registro.php:158
 msgid "prueba"
 msgstr ""
 
-#: includes/class-vista-registro.php:153
+#: includes/class-vista-registro.php:167
 msgid "Reintentar"
 msgstr ""
 
-#: includes/class-vista-registro.php:181
+#: includes/class-vista-registro.php:195
+#: includes/class-vista-registro.php:308
 msgid "Anterior"
 msgstr ""
 
 #. translators: 1: página actual, 2: total de páginas.
-#: includes/class-vista-registro.php:187
+#: includes/class-vista-registro.php:201
+#: includes/class-vista-registro.php:310
 #, php-format
 msgid "Página %1$d de %2$d"
 msgstr ""
 
-#: includes/class-vista-registro.php:194
+#: includes/class-vista-registro.php:208
+#: includes/class-vista-registro.php:312
 msgid "Siguiente"
 msgstr ""
 
-#: includes/class-vista-registro.php:207
+#: includes/class-vista-registro.php:221
 msgid "Cola de reintentos"
 msgstr ""
 
-#: includes/class-vista-registro.php:208
+#: includes/class-vista-registro.php:222
 msgid "Pendientes: "
 msgstr ""
 
-#: includes/class-vista-registro.php:209
+#: includes/class-vista-registro.php:223
 msgid "Fallidos: "
 msgstr ""
 
-#: includes/class-vista-registro.php:254
+#: includes/class-vista-registro.php:279
 msgid "Propuestas de publicación"
 msgstr ""
 
-#: includes/class-vista-registro.php:255
+#: includes/class-vista-registro.php:280
 msgid "Publicar una entrada no envía nada: crea una propuesta por cuenta. Revisa el texto y la imagen; aprobar es el envío."
 msgstr ""
 
-#: includes/class-vista-registro.php:257
+#: includes/class-vista-registro.php:282
 msgid "No hay propuestas pendientes."
 msgstr ""
 
-#: includes/class-vista-registro.php:271
-msgid "Cola de moderación"
-msgstr ""
-
-#: includes/class-vista-registro.php:273
-msgid "No hay publicaciones pendientes de revisión."
-msgstr ""
-
-#: includes/class-vista-registro.php:279
-msgid "Canal"
-msgstr ""
-
-#: includes/class-vista-registro.php:280
-msgid "Fecha"
-msgstr ""
-
-#: includes/class-vista-registro.php:304
-#: includes/class-vista-registro.php:346
-msgid "(entrada eliminada)"
-msgstr ""
-
-#: includes/class-vista-registro.php:314
-msgid "Aprobar"
+#: includes/class-vista-registro.php:319
+msgid "Cola de revisión (registros anteriores)"
 msgstr ""
 
 #: includes/class-vista-registro.php:320
-msgid "Rechazar"
+msgid "Filas que dejó la cola de revisión de versiones anteriores del plugin. Se publican o se descartan igual que las propuestas de arriba."
+msgstr ""
+
+#: includes/class-vista-registro.php:322
+msgid "No hay publicaciones pendientes de revisión."
+msgstr ""
+
+#: includes/class-vista-registro.php:328
+msgid "Canal"
+msgstr ""
+
+#: includes/class-vista-registro.php:329
+msgid "Fecha"
 msgstr ""
 
 #: includes/class-vista-registro.php:353
-msgid "Sin imagen destacada."
+#: includes/class-vista-registro.php:397
+msgid "(entrada eliminada)"
 msgstr ""
 
-#: includes/class-vista-registro.php:369
+#: includes/class-vista-registro.php:363
+#: includes/class-vista-registro.php:420
 msgid "Publicar ahora"
 msgstr ""
 
-#: includes/class-vista-registro.php:376
+#: includes/class-vista-registro.php:369
+#: includes/class-vista-registro.php:427
 msgid "Descartar"
+msgstr ""
+
+#: includes/class-vista-registro.php:401
+msgid "Imagen destacada de la entrada"
+msgstr ""
+
+#: includes/class-vista-registro.php:404
+msgid "Sin imagen destacada."
 msgstr ""

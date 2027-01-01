@@ -87,6 +87,40 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringContainsString('Recolocar ahora', $html);
         }
 
+        public function testElEnlaceHoyEsUnEnlaceConSuUrlYNoTextoEnCrudo(): void
+        {
+            $this->escenario();
+
+            $html = $this->render([]);
+
+            $this->assertMatchesRegularExpression(
+                '#<a class="button" href="[^"]*tab=queue[^"]*vista=mes[^"]*anio=' . wp_date( 'Y' ) . '&mes=' . (int) wp_date( 'n' ) . '[^"]*">Hoy</a>#',
+                $html,
+                'El botón «Hoy» es un enlace con su href, no la URL suelta (publisher#163, #139).'
+            );
+            $this->assertSame(
+                1,
+                preg_match_all( '#<a class="button"[^>]*>Hoy</a>#', $html ),
+                'Hay un solo «Hoy» y es un enlace (publisher#163).'
+            );
+        }
+
+        public function testElCalendarioSeManejaConTecladoYSeAnuncia(): void
+        {
+            [$post] = $this->escenario();
+
+            $html = $this->render([]);
+
+            $this->assertStringContainsString('aria-label="Mes anterior"', $html, 'Las flechas tienen nombre (publisher#147).');
+            $this->assertStringContainsString('aria-label="Mes siguiente"', $html);
+            $this->assertStringContainsString('aria-current="page"', $html, 'La vista activa se anuncia.');
+            $this->assertStringContainsString('tabindex="0"', $html, 'Los envíos se pueden enfocar con el teclado.');
+            $this->assertStringContainsString('usa la lista de abajo', $html, 'Y se anuncia la alternativa de teclado.');
+            $this->assertStringContainsString('Mover Fiesta del centro en Telegram — Cuenta principal', $html, 'Los botones dicen sobre qué envío actúan.');
+            $this->assertStringContainsString('Quitar Fiesta del centro en Telegram — Cuenta principal', $html);
+            $this->assertStringContainsString('Cuándo para Fiesta del centro en Telegram — Cuenta principal', $html);
+        }
+
         public function testLaVistaDeSemanaPintaSieteDias(): void
         {
             $this->escenario();
@@ -115,6 +149,35 @@ namespace ConvocaPublisher\Tests {
 
             $this->assertStringContainsString('cp-cal__envio--hecho', $html, 'Lo que ya salió se distingue.');
             $this->assertStringContainsString('draggable="false"', $html, 'Y no se puede arrastrar: no hay nada que mover.');
+        }
+
+        public function testElChipDeUnEnvioSalidoUsaElNombreDeLaCuentaYNoSuId(): void
+        {
+            $this->escenario();
+            $cuenta = Profile_Store::all()[0];
+
+            update_option('convoca_publisher_publish_log', [
+                [
+                    'title'    => 'Ya salió',
+                    'channel'  => (string) $cuenta['id'],
+                    'success'  => true,
+                    'time'     => wp_date('Y-m-d H:i:s'),
+                    'response' => 'ok',
+                ],
+            ]);
+
+            $html = $this->render([]);
+
+            $this->assertMatchesRegularExpression(
+                '#<span class="cp-cal__envio cp-cal__envio--hecho"[^>]*>[^<]*' . preg_quote((string) $cuenta['name'], '#') . '[^<]*</span>#',
+                $html,
+                'El chip de un envío ya salido enseña el nombre visible de la cuenta (publisher#144).'
+            );
+            $this->assertStringNotContainsString(
+                (string) $cuenta['id'],
+                $html,
+                'El chip no enseña el id crudo de la cuenta (publisher#144).'
+            );
         }
 
         public function testUnFalloSeVeComoFallo(): void

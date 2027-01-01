@@ -111,7 +111,7 @@ final class TestPublishChannelTest extends TestCase
             public function get_name(): string { return 'Telegram'; }
             public function is_available(): bool { return true; }
 
-            public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
+            public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array
             {
                 ++$this->calls;
                 if (1 === $this->calls) {

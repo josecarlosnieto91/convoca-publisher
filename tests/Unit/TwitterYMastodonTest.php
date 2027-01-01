@@ -113,6 +113,28 @@ final class TwitterYMastodonTest extends TestCase
         $this->assertSame(['media-7'], $cuerpo['media']['media_ids'], 'el tweet lleva el media_id de la subida');
     }
 
+    /**
+     * El alt de la imagen viaja a X como campo `alt_text` de la subida (publisher#156).
+     */
+    public function test_twitter_manda_el_texto_alternativo_en_la_subida(): void
+    {
+        $this->conBearer();
+        $this->encolar([
+            ['response' => ['code' => 200], 'body' => 'binario-de-la-imagen'],
+            ['response' => ['code' => 200], 'body' => '{"data":{"id":"media-7"}}'],
+            ['response' => ['code' => 200], 'body' => '{"data":{"id":"t"}}'],
+        ]);
+
+        $canal = new Twitter();
+        $canal->set_image_alt('Huerto comunitario en Siero');
+        $resultado = $canal->publish(10, 'Con foto', 'https://example.com/?p=10', 'https://example.com/foto.jpg');
+
+        $this->assertTrue($resultado['success']);
+        $subida = (string) ($GLOBALS['_cp_test_http'][1]['args']['body'] ?? '');
+        $this->assertStringContainsString('name="alt_text"', $subida, 'La subida lleva el alt (publisher#156).');
+        $this->assertStringContainsString('Huerto comunitario en Siero', $subida);
+    }
+
     public function test_twitter_si_la_imagen_falla_publica_sin_media(): void
     {
         $this->conBearer();
@@ -154,7 +176,8 @@ final class TwitterYMastodonTest extends TestCase
         $resultado = (new Twitter())->publish(10, 'Hola', '');
 
         $this->assertFalse($resultado['success']);
-        $this->assertSame('Unauthorized', $resultado['error'], 'el motivo que da la red no se tapa');
+        $this->assertStringContainsString('token caducado', $resultado['error'], 'el motivo que da la red no se tapa');
+        $this->assertStringContainsString('Revisa la credencial en Canales', $resultado['error'], 'y se añade qué hacer (publisher#151)');
     }
 
     public function test_twitter_verificar_conexion_sin_token(): void
@@ -243,6 +266,46 @@ final class TwitterYMastodonTest extends TestCase
         $this->assertTrue($resultado['success']);
         $cuerpo = json_decode($GLOBALS['_cp_test_http'][2]['args']['body'], true);
         $this->assertSame(['media-3'], $cuerpo['media_ids']);
+    }
+
+    /**
+     * El alt de la imagen viaja a Mastodon en la parte `description` del multipart (publisher#156).
+     */
+    public function test_mastodon_manda_el_texto_alternativo_en_la_subida(): void
+    {
+        $this->conMastodon();
+        $this->encolar([
+            ['response' => ['code' => 200], 'body' => 'binario'],
+            ['response' => ['code' => 200], 'body' => '{"id":"media-3"}'],
+            ['response' => ['code' => 200], 'body' => '{"id":"m-2"}'],
+        ]);
+
+        $canal = new Mastodon();
+        $canal->set_image_alt('Huerto comunitario en Siero');
+        $resultado = $canal->publish(10, 'Con foto', 'https://example.com/?p=10', 'https://example.com/f.jpg');
+
+        $this->assertTrue($resultado['success']);
+        $subida = (string) ($GLOBALS['_cp_test_http'][1]['args']['body'] ?? '');
+        $this->assertStringContainsString('name="description"', $subida, 'La subida lleva la parte description (publisher#156).');
+        $this->assertStringContainsString('Huerto comunitario en Siero', $subida);
+    }
+
+    /**
+     * Sin alt, la subida a Mastodon no lleva `description` vacía.
+     */
+    public function test_mastodon_sin_alt_no_manda_descripcion(): void
+    {
+        $this->conMastodon();
+        $this->encolar([
+            ['response' => ['code' => 200], 'body' => 'binario'],
+            ['response' => ['code' => 200], 'body' => '{"id":"media-3"}'],
+            ['response' => ['code' => 200], 'body' => '{"id":"m-2"}'],
+        ]);
+
+        (new Mastodon())->publish(10, 'Con foto', 'https://example.com/?p=10', 'https://example.com/f.jpg');
+
+        $subida = (string) ($GLOBALS['_cp_test_http'][1]['args']['body'] ?? '');
+        $this->assertStringNotContainsString('name="description"', $subida);
     }
 
     public function test_mastodon_si_la_red_da_422_no_dice_que_publico(): void

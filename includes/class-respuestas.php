@@ -64,8 +64,14 @@ final class Respuestas {
 			$texto = '';
 		}
 
+		// Sin motivo en el cuerpo se usa el texto por defecto, y también pasa por el saneado y
+		// la frase de qué hacer: puede ser lo único que vea quien publica (publisher#151).
 		if ( '' === $texto ) {
-			return $defecto;
+			$texto = $defecto;
+		}
+
+		if ( '' === $texto ) {
+			return '';
 		}
 
 		// `wp_strip_all_tags` y no `sanitize_text_field`: el mensaje puede venir con `<` y `>` de una
@@ -73,7 +79,40 @@ final class Respuestas {
 		$texto = wp_strip_all_tags( $texto );
 
 		// Y nunca sale una credencial, la haya puesto el canal o el proveedor.
-		return Secrets::redact( $texto );
+		$texto = Secrets::redact( $texto );
+
+		// Las redes devuelven sus fallos de credencial en inglés y sin decir qué hacer
+		// («Malformed access token»). Se añade una frase en castellano con el siguiente paso
+		// (publisher#151); el mensaje original se conserva para poder buscarlo.
+		//
+		// Si el texto ya viene orientado —un canal que lo pasó por aquí y una vista que lo
+		// vuelve a pasar al pintarlo— la frase no se repite (publisher#151).
+		$ayuda = __( 'Revisa la credencial en Canales: puede haber caducado o no tener permisos.', 'convoca-publisher' );
+
+		if ( self::parece_problema_de_credencial( $texto ) && ! str_contains( $texto, $ayuda ) ) {
+			$texto .= ' ' . $ayuda;
+		}
+
+		return $texto;
+	}
+
+	/**
+	 * ¿El mensaje de la red huele a credencial caducada, inválida o sin permisos?
+	 *
+	 * No se busca «invalid» a secas: «Invalid value» es un error de datos, no de credencial.
+	 *
+	 * @param string $texto Mensaje ya limpio.
+	 */
+	private static function parece_problema_de_credencial( string $texto ): bool {
+		$agujas = array( 'token', 'oauth', 'unauthorized', 'expired', 'expir', 'invalid_grant', 'permission', 'forbidden', 'credential', '401', '403' );
+
+		foreach ( $agujas as $aguja ) {
+			if ( false !== stripos( $texto, $aguja ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -89,6 +128,8 @@ final class Respuestas {
 			array( 'error_description' ),
 			array( 'error' ),
 			array( 'message' ),
+			// TikTok anida el suyo en `data.error.message` (publisher#151).
+			array( 'data', 'error', 'message' ),
 			array( 'description' ),
 			array( 'detail' ),
 		);

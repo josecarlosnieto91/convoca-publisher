@@ -2,11 +2,11 @@
 
 **Publica tus entradas de WordPress en redes sociales automáticamente.**
 
-Parte del [ecosistema Convoca](https://github.com/josecarlosnieto91). 7 redes sociales desde tu WordPress. Canales gratuitos y PRO según tus necesidades.
+Parte del [ecosistema Convoca](https://getconvoca.app). 8 redes sociales (7 canales) desde tu WordPress. Canales gratuitos y PRO según tus necesidades.
 
-[![CI](https://github.com/josecarlosnieto91/convoca-publisher/actions/workflows/ci.yml/badge.svg)](https://github.com/josecarlosnieto91/convoca-publisher/actions/workflows/ci.yml)
-![PHP](https://img.shields.io/badge/PHP-8.0%2B-777bb3)
-![WP](https://img.shields.io/badge/WordPress-6.0%2B-21759b)
+![Docs](https://img.shields.io/badge/docs-getconvoca.app-21759b)
+![PHP](https://img.shields.io/badge/PHP-8.2%2B-777bb3)
+![WP](https://img.shields.io/badge/WordPress-6.4%2B-21759b)
 
 ## ✨ Canales incluidos
 
@@ -19,6 +19,8 @@ Parte del [ecosistema Convoca](https://github.com/josecarlosnieto91). 7 redes so
 | Google My Business | ✅ | Post con CTA |
 | Telegram | ✅ | Mensaje + foto |
 | Mastodon | ✅ | Toot con imagen adjunta |
+
+7 canales que publican en 8 redes: **Facebook / Instagram** es un solo canal (la misma página) y publica en las dos. Facebook, X y LinkedIn van con el plan gratuito; TikTok, Google My Business, Telegram y Mastodon van con la licencia PRO del Publisher.
 
 ## 🚀 Características
 
@@ -37,7 +39,7 @@ Parte del [ecosistema Convoca](https://github.com/josecarlosnieto91). 7 redes so
 
 ## 📦 Instalación
 
-1. Descarga el [último release](https://github.com/josecarlosnieto91/convoca-publisher/releases)
+1. Descarga el paquete desde la [documentación del plugin](https://docs.getconvoca.app/plugins/convoca-publisher/)
 2. Sube la carpeta `convoca-publisher` a `/wp-content/plugins/`
 3. Activa el plugin desde el menú Plugins
 4. Ve a **Convoca Publisher → Ajustes** y configura los tokens
@@ -45,16 +47,19 @@ Parte del [ecosistema Convoca](https://github.com/josecarlosnieto91). 7 redes so
 ## 🛠️ Desarrollo
 
 ```bash
-git clone https://github.com/josecarlosnieto91/convoca-publisher.git
+git clone <repositorio Forgejo del proyecto> convoca-publisher
 cd convoca-publisher
 composer install
 composer test
 ```
 
+El repositorio de desarrollo vive en el Forgejo del proyecto (el de GitHub es solo un
+espejo y no se empuja ahí).
+
 
 ## 🏷️ Versión
 
-1.4.2
+1.24.35
 
 ## 🧩 Hooks
 
@@ -70,8 +75,8 @@ El historial completo de versiones está en [CHANGELOG.md](CHANGELOG.md).
 
 ## 📋 Requisitos
 
-- PHP 8.0+
-- WordPress 6.0+
+- PHP 8.2+
+- WordPress 6.4+
 - Extensions: `openssl`, `json`, `mbstring`
 
 ## 🏗️ Arquitectura
@@ -155,12 +160,9 @@ Prueba Convoca sin instalar nada:
 
 ## 🔗 Ecosistema
 
-- [Convoca Core](https://github.com/josecarlosnieto91/convoca-core)
-- [Convoca Members](https://github.com/josecarlosnieto91/convoca-members)
-- [Convoca Enroll](https://github.com/josecarlosnieto91/convoca-enroll)
-- [Convoca Gateway](https://github.com/josecarlosnieto91/convoca-gateway)
-- [Convoca Shifts](https://github.com/josecarlosnieto91/convoca-shifts)
-- [Convoca Publisher](https://github.com/josecarlosnieto91/convoca-publisher)
+- [Convoca](https://getconvoca.app)
+- [Documentación de Convoca](https://docs.getconvoca.app)
+- [Demo](https://demo.getconvoca.app)
 
 ## 📖 Documentación
 
@@ -175,8 +177,7 @@ composer test        # la puerta: estilo del proyecto (phpcs), phpstan, segurida
 composer test:unit   # solo las unitarias
 ```
 
-`composer test:cs` **no** entra en `composer test`: es el formateador (`php-cs-fixer`) con sus reglas por
-defecto, y este proyecto no las sigue —pide reformatear 35 de 66 ficheros por alineación de `?? ''`—.
-El estilo que se exige es `composer test:phpcs`, que es el reglamento del proyecto (`.phpcs.xml.dist`) y
-el mismo que corre el CI. Si alguien quiere pasar el formateador, `composer test:cs-fix` lo aplica, pero
-revísalo antes de comitear: es cosmético.
+`composer test:cs` ya **no existe**: era el formateador (`php-cs-fixer`) con sus reglas por defecto, que
+pedía reformatear la mayoría de los ficheros y nunca se ejecutaba en el CI. El formateo no es gate; la
+puerta de estilo es `composer test:phpcs` (`.phpcs.xml.dist`), que es la que corre el CI. La decisión
+está explicada en [docs/deuda-tecnica.md](docs/deuda-tecnica.md).

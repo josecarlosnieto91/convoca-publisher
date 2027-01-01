@@ -58,3 +58,18 @@ grep -rnoE "'action'[^,)]*[,:][^,)]*'convoca_publisher_[a-z_]+'" assets/js/*.js 
 grep -rhoE "admin_action_[a-z_]+" --include='*.php' includes/ | sort -u
 grep -rhoE "admin\.php\?action=[a-z_]+" --include='*.php' includes/ | sort -u
 ```
+
+## Formateo: `php-cs-fixer` no es gate (decisión de publisher#132)
+
+El script `composer test:cs` (y `test:cs-fix`) se retiró de `composer.json`: ejecutaba
+`php-cs-fixer fix --dry-run` con la configuración por defecto del proyecto, que pide
+reformatear 89 de 124 ficheros (alineación de `?? ''`, de asignaciones, etc.). Un comando que
+siempre falla enseña a ignorar los fallos, y ningún job del CI lo ejecutaba.
+
+- El **formateo no es gate** en este repo. La puerta de estilo es `composer test:phpcs`
+  (`.phpcs.xml.dist`), que es la que corre el CI y acepta el estilo real del código.
+- `friendsofphp/php-cs-fixer` y `.php-cs-fixer.dist.php` siguen en el repo: quien quiera pasar
+  el formateador puede hacerlo a mano con `vendor/bin/php-cs-fixer`, pero el resultado es
+  cosmético y no se exige.
+- `tests/Unit/ScriptsComposerTest.php` comprueba que los scripts del agregado `composer test`
+  existen y que no reaparece un `test:cs` rojo sin dueño.

@@ -110,7 +110,7 @@ class Linkedin implements ChannelInterface {
 		// sola vez y sale redactado, porque la URL de la llamada lleva el token (publisher#123).
 		$error = Respuestas::mensaje(
 			$body_resp,
-			__( 'LinkedIn no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+			__( 'LinkedIn no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
 		);
 		return array(
 			'success' => false,
@@ -193,7 +193,7 @@ class Linkedin implements ChannelInterface {
 			);
 		}
 
-		$error_msg = $body['message'] ?? $body['error_description'] ?? __( 'LinkedIn no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		$error_msg = $body['message'] ?? $body['error_description'] ?? __( 'LinkedIn no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 		return array(
 			'success' => false,
 			'message' => $error_msg,

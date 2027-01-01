@@ -186,7 +186,7 @@ class Publisher {
 	 * @param array<string, mixed> $resultado Resultado del canal.
 	 * @return array<string, mixed>
 	 */
-	private static function redactar_resultado( array $resultado ): array {
+	public static function redactar_resultado( array $resultado ): array {
 		foreach ( array( 'error', 'message', 'notice' ) as $clave ) {
 			if ( isset( $resultado[ $clave ] ) && is_string( $resultado[ $clave ] ) ) {
 				$resultado[ $clave ] = Crypto::redactar( $resultado[ $clave ] );
@@ -305,6 +305,7 @@ class Publisher {
 
 		$url       = get_permalink( $post );
 		$image_url = $this->get_featured_image( $post );
+		$image_alt = self::get_featured_image_alt( $post_id );
 		$hashtags  = $this->get_post_hashtags( $post );
 		$results   = array();
 
@@ -327,6 +328,35 @@ class Publisher {
 
 		if ( array() !== $account_ids ) {
 			$cuentas = array_intersect_key( $cuentas, array_flip( $account_ids ) );
+
+			// Compartir a mano en una cuenta concreta es una acción explícita: la cuenta
+			// desmarcada en la entrada no se excluye (publisher#131). Sin credenciales no se
+			// puede enviar, y se dice por qué en vez de quedarse en «No se pudo compartir».
+			if ( $force ) {
+				foreach ( $account_ids as $cuenta_id ) {
+					$cuenta_id = (string) $cuenta_id;
+
+					if ( isset( $cuentas[ $cuenta_id ] ) || ! isset( $this->channels[ $cuenta_id ] ) ) {
+						continue;
+					}
+
+					$canal = $this->channels[ $cuenta_id ];
+
+					if ( ! $canal->is_available() ) {
+						$results[ $cuenta_id ] = array(
+							'success' => false,
+							'error'   => sprintf(
+								/* translators: %s: nombre de la cuenta. */
+								__( 'La cuenta %s no tiene sus credenciales completas: complétalas en Canales antes de compartir.', 'convoca-publisher' ),
+								$canal->get_name()
+							),
+						);
+						continue;
+					}
+
+					$cuentas[ $cuenta_id ] = $canal;
+				}
+			}
 		}
 
 		foreach ( $cuentas as $channel_id => $channel ) {
@@ -470,6 +500,8 @@ class Publisher {
 			}
 
 			try {
+				self::preparar_alt( $channel, $post_id );
+
 				$result = $channel->publish( $post_id, $message, $url, $image_url );
 
 				// El texto de error viene de la red (o de `WP_Error`, que arrastra la URL con el
@@ -715,6 +747,8 @@ class Publisher {
 			);
 		}
 
+		self::preparar_alt( $canal, (int) $post_id );
+
 		$resultado = $canal->publish(
 			$post_id,
 			$this->preview_message( $post_id, $channel_id ),
@@ -912,9 +946,14 @@ class Publisher {
 		// En las redes que interpretan HTML, lo que viene de la entrada se escapa: un `&` o un `<`
 		// en un título rompen el parseo y la red rechaza el mensaje entero. Nuestro propio `<b>` no
 		// se escapa, porque se añade después.
+		//
+		// En las que no interpretan HTML (Facebook, Instagram, LinkedIn, X, …) WordPress puede
+		// tener guardado el título con entidades (`&amp;`) cuando lo escribió alguien sin
+		// `unfiltered_html`: se decodifican aquí, en el único sitio que sustituye variables, para
+		// que el mensaje diga «Huerto & compost» y no «Huerto &amp; compost» (publisher#153).
 		$escapa = static fn( string $valor ): string => 'html' === Platform_Rules::bold_format( $network )
 			? esc_html( $valor )
-			: $valor;
+			: html_entity_decode( $valor, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		// El título, escapado una sola vez si la red interpreta HTML: se usa para `{title}` y, en
 		// las redes con formato, dentro de `{titulo_negrita}`. Escaparlo dos veces sacaría
@@ -1038,9 +1077,15 @@ class Publisher {
 	/**
 	 * Convierte una lista de nombres (etiquetas o categorías) en hashtags.
 	 *
-	 * `sanitize_title` quita acentos y símbolos y deja guiones; los guiones se quitan después
-	 * para que quede una sola palabra: `Taller de huerto` da `#Tallerdehuerto`. El tope es el
-	 * mismo para las dos, y por eso está aquí y no duplicado.
+	 * Criterio (decidido en publisher#160 y escrito también en la ayuda de Plantillas):
+	 * `sanitize_title` quita acentos y ñ, pasa a minúsculas y deja guiones; los guiones se
+	 * quitan después para que quede una sola palabra: «Educación ambiental» da
+	 * `#educacionambiental` y «año 2027» da `#ano2027`. Se mantiene a propósito: es lo que
+	 * aceptan todas las redes del plugin sin discusión sobre mayúsculas Unicamel.
+	 *
+	 * Una etiqueta que no deja un slug de alfanuméricos (o de una sola letra) no genera
+	 * hashtag: `#` suelto, `#%f0%9f%8d%8a` o `#c` son basura publicada y consumen cupo
+	 * (publisher#155). El tope cuenta solo hashtags válidos y distintos.
 	 *
 	 * @param array<int, string> $names Nombres tal y como están escritos.
 	 * @param int                $limit Cuántos como mucho.
@@ -1056,7 +1101,14 @@ class Publisher {
 		$hashtags = array();
 
 		foreach ( $names as $name ) {
-			$tag = '#' . str_replace( array( '-', '_', ' ' ), '', sanitize_title( (string) $name ) );
+			$slug = str_replace( array( '-', '_', ' ' ), '', sanitize_title( (string) $name ) );
+
+			// Ni vacío, ni con `%` (lo que WordPress codifica de un emoji), ni de una sola letra.
+			if ( ! preg_match( '/^[A-Za-z0-9]{2,}$/', $slug ) ) {
+				continue;
+			}
+
+			$tag = '#' . $slug;
 
 			if ( in_array( $tag, $hashtags, true ) ) {
 				continue;
@@ -1079,6 +1131,38 @@ class Publisher {
 		}
 		$image = wp_get_attachment_image_src( $thumb_id, 'large' );
 		return $image ? $image[0] : '';
+	}
+
+	/**
+	 * Deja puesto en el canal el texto alternativo de la imagen destacada, si lo admite.
+	 *
+	 * El alt no viaja en `publish()` (el contrato se queda con cuatro parámetros): solo lo
+	 * usan Mastodon y X, que exponen `set_image_alt()` (publisher#156).
+	 *
+	 * @param object $canal   Instancia del canal o cuenta.
+	 * @param int    $post_id Entrada.
+	 */
+	public static function preparar_alt( object $canal, int $post_id ): void {
+		if ( method_exists( $canal, 'set_image_alt' ) ) {
+			$canal->set_image_alt( self::get_featured_image_alt( $post_id ) );
+		}
+	}
+
+	/**
+	 * Texto alternativo de la imagen destacada: el `alt` que ya está en la Mediateca.
+	 *
+	 * Lo usan Mastodon y X, que lo admiten (publisher#156).
+	 *
+	 * @param int $post_id Entrada.
+	 */
+	public static function get_featured_image_alt( int $post_id ): string {
+		$thumb_id = (int) get_post_thumbnail_id( $post_id );
+
+		if ( $thumb_id <= 0 ) {
+			return '';
+		}
+
+		return trim( (string) get_post_meta( $thumb_id, '_wp_attachment_image_alt', true ) );
 	}
 
 	/**

@@ -37,6 +37,22 @@ class Twitter implements ChannelInterface {
 		return ! empty( $bearer );
 	}
 
+	/**
+	 * Texto alternativo de la imagen que se va a subir (el `alt` de la Mediateca).
+	 *
+	 * @var string
+	 */
+	private string $image_alt = '';
+
+	/**
+	 * Deja puesto el texto alternativo de la imagen (publisher#156).
+	 *
+	 * @param string $alt Texto alternativo.
+	 */
+	public function set_image_alt( string $alt ): void {
+		$this->image_alt = $alt;
+	}
+
 	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
 		$bearer = Ajustes::texto( 'convoca_publisher_twitter_bearer_token' );
 
@@ -47,25 +63,26 @@ class Twitter implements ChannelInterface {
 			);
 		}
 
-		$tweet_text = html_entity_decode( wp_trim_words( $message, 25 ) );
+		$tweet_text = html_entity_decode( $message, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		// Si el mensaje ya trae el enlace, no se pega otra vez; y el recorte se calcula sobre lo
 		// que de verdad se va a mandar, no sobre un enlace que ya estaba dentro.
-		$falta = \ConvocaPublisher\Platform_Rules::url_if_missing( $tweet_text, $url );
-		$cola  = '' === $falta ? '' : ' ' . $falta;
+		$falta    = \ConvocaPublisher\Platform_Rules::url_if_missing( $tweet_text, $url );
+		$cola     = '' === $falta ? '' : ' ' . $falta;
+		$completo = trim( $tweet_text . $cola );
 
-		if ( mb_strlen( $tweet_text . $cola ) > 280 ) {
-			$tweet_text = mb_substr( $tweet_text, 0, 260 - mb_strlen( $cola ) ) . '…';
-		}
+		// Se envía entero si cabe en los 280 (con el peso que X da a los enlaces); si no, se
+		// recorta por caracteres conservando el enlace, no por palabras (publisher#154).
+		$tweet = \ConvocaPublisher\Platform_Rules::check( 'twitter', $completo )['fit']
+			? $completo
+			: \ConvocaPublisher\Platform_Rules::trim( 'twitter', $completo );
 
-		$tweet = $tweet_text . $cola;
-
-		$body = array( 'text' => mb_substr( $tweet, 0, 280 ) );
+		$body = array( 'text' => $tweet );
 
 		$aviso = '';
 
 		if ( ! empty( $image_url ) ) {
-			$media_id = $this->upload_media( $image_url, $bearer );
+			$media_id = $this->upload_media( $image_url, $bearer, $this->image_alt );
 			if ( '' !== $media_id ) {
 				$body['media'] = array( 'media_ids' => array( $media_id ) );
 			} else {
@@ -110,14 +127,36 @@ class Twitter implements ChannelInterface {
 			return $exito;
 		}
 
-		$error = $resp_body['title'] ?? $resp_body['detail'] ?? __( 'X (Twitter) no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		// El motivo de X, con la frase de qué hacer si es de credencial (publisher#151).
+		$defecto = is_scalar( $resp_body['title'] ?? null ) && '' !== trim( (string) $resp_body['title'] )
+			? (string) $resp_body['title']
+			: __( 'X (Twitter) no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+
 		return array(
 			'success' => false,
-			'error'   => $error,
+			'error'   => Respuestas::mensaje( $resp_body, $defecto ),
 		);
 	}
 
-	private function upload_media( string $image_url, string $bearer ): string {
+	/**
+	 * Parte multipart del texto alternativo (`alt_text`) en la subida de la imagen.
+	 *
+	 * Sin alt (o en blanco) no se manda la parte: X no admite el campo vacío (publisher#156).
+	 *
+	 * @param string $boundary Separador del multipart.
+	 * @param string $alt      Texto alternativo.
+	 */
+	private static function parte_alt( string $boundary, string $alt ): string {
+		if ( '' === trim( $alt ) ) {
+			return '';
+		}
+
+		return "--{$boundary}\r\n"
+			. "Content-Disposition: form-data; name=\"alt_text\"\r\n\r\n"
+			. $alt . "\r\n";
+	}
+
+	private function upload_media( string $image_url, string $bearer, string $alt = '' ): string {
 		// La imagen viene de un campo del editor: sin validar, la URL podía apuntar a la red
 		// interna (publisher#112, mismo caso que Mastodon).
 		if ( ! wp_http_validate_url( $image_url ) ) {
@@ -134,6 +173,7 @@ class Twitter implements ChannelInterface {
 				. "Content-Disposition: form-data; name=\"media\"; filename=\"image.jpg\"\r\n"
 				. "Content-Type: image/jpeg\r\n\r\n"
 				. wp_remote_retrieve_body( $image_data ) . "\r\n"
+				. self::parte_alt( $boundary, $alt )
 				. "--{$boundary}--";
 
 		// v2: la subida v1.1 exige OAuth 1.0a y un Bearer de aplicación no puede usarla
@@ -169,7 +209,7 @@ class Twitter implements ChannelInterface {
 			'convoca_publisher_twitter_template'     => array(
 				'title'       => __( 'Plantilla del tweet', 'convoca-publisher' ),
 				'type'        => 'text',
-				'description' => __( '{title}, {excerpt}, {url}, {hashtags}. Máximo 280 caracteres total. Por defecto: {title} {url} {hashtags}', 'convoca-publisher' ),
+				'description' => __( '{title}, {excerpt}, {url}, {hashtags}. Máximo 280 caracteres total. Por defecto: {title} {url}', 'convoca-publisher' ),
 			),
 		);
 	}
@@ -223,7 +263,7 @@ class Twitter implements ChannelInterface {
 			);
 		}
 
-		$error_msg = $body['title'] ?? $body['detail'] ?? __( 'X (Twitter) no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		$error_msg = $body['title'] ?? $body['detail'] ?? __( 'X (Twitter) no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
 		return array(
 			'success' => false,
 			'message' => $error_msg,

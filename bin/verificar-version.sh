@@ -57,6 +57,21 @@ if [[ -f CHANGELOG.md ]]; then
     fi
 fi
 
+# --- 3b. Tested up to en readme.txt y cabecera, y contra el WP_VERSION del CI ------
+if [[ -f readme.txt ]]; then
+    tested_readme=$(head -10 readme.txt | grep -m1 -E '^Tested up to:' | sed -E 's/.*Tested up to:[[:space:]]*//' | tr -d '\r' | xargs)
+    tested_cabecera=$(head -40 "$fuente" | grep -m1 -E 'Tested up to:' | sed -E 's/.*Tested up to:[[:space:]]*//' | tr -d '\r' | xargs)
+    if [[ -n $tested_readme && -n $tested_cabecera && $tested_readme != "$tested_cabecera" ]]; then
+        echo "✗ Tested up to del readme ($tested_readme) ≠ cabecera ($tested_cabecera)"; fallos=$((fallos+1))
+    fi
+    if [[ -f .github/workflows/ci.yml ]]; then
+        tested_ci=$(grep -m1 -E 'WP_VERSION:' .github/workflows/ci.yml | sed -E "s/.*WP_VERSION:[[:space:]]*'?([0-9.]+)'?.*/\1/" | tr -d '\r' | xargs)
+        if [[ -n $tested_ci && -n $tested_readme && $tested_readme != "$tested_ci" ]]; then
+            echo "✗ Tested up to del readme ($tested_readme) ≠ WP_VERSION del CI ($tested_ci)"; fallos=$((fallos+1))
+        fi
+    fi
+fi
+
 # --- 4. Constante propia, solo si es un literal ----------------------------------
 prefijo="CONVOCA_$(echo "${slug:-$nombre}" | tr 'a-z-' 'A-Z_')_VERSION"
 propia=$(grep -rhE "define\([[:space:]]*'$prefijo'[[:space:]]*,[[:space:]]*'[0-9]+\.[0-9]+\.[0-9]+'" \

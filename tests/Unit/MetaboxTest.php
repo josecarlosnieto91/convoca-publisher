@@ -213,8 +213,34 @@ final class MetaboxTest extends TestCase
         $this->assertStringContainsString('2026-12-01T18:00', $html, 'la hora guardada tiene que aparecer');
     }
 
+    // ── etiquetas accesibles (publisher#137) ─────────────────────────────────────────────────
+
+    public function test_los_controles_del_editor_tienen_etiqueta_y_el_parrafo_va_fuera(): void
+    {
+        $GLOBALS['_cp_publisher_stub'] = null;
+        $html = $this->render();
+
+        $this->assertStringContainsString('for="convoca-publisher-message"', $html, 'El textarea del mensaje tiene etiqueta.');
+        $this->assertStringContainsString('for="convoca_publisher_schedule_time"', $html, 'El campo de fecha también.');
+        $this->assertDoesNotMatchRegularExpression('/<label\b[^>]*>(?:(?!<\/label>).)*<p\b/s', $html, 'Ningún <p> dentro de un <label>.');
+    }
+
     public function test_sin_cuentas_configuradas_lo_dice_en_vez_de_dejar_el_hueco(): void
     {
+        $GLOBALS['_cp_publisher_stub'] = new class {
+            public function get_channels(): array
+            {
+                return [];
+            }
+
+            public function get_channel(string $id): ?object
+            {
+                unset($id);
+
+                return null;
+            }
+        };
+
         $html = $this->render();
 
         $this->assertStringContainsString('Todavía no hay ninguna cuenta configurada', $html);
@@ -344,7 +370,7 @@ final class MetaboxTest extends TestCase
         // La cuenta tiene que existir: el handler la valida antes de llegar al publicador.
         $GLOBALS['_cp_test_options']['convoca_publisher_facebook_token']   = 'token';
         $GLOBALS['_cp_test_options']['convoca_publisher_facebook_page_id'] = '123';
-        $_POST = ['post_id' => 10, 'cuenta' => 'facebook'];
+        $_POST = ['post_id' => 10, 'cuenta' => 'fb'];
         // Sin publicador inicializado, el singleton está a null.
         try {
             Metabox::ajax_share();

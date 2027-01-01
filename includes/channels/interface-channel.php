@@ -32,6 +32,11 @@ interface ChannelInterface {
 	 * @param string $message
 	 * @param string $url
 	 * @param string $image_url
+	 *
+	 * El texto alternativo de la imagen (el `alt` de la Mediateca) NO viaja en la firma: lo
+	 * reciben por `set_image_alt()` las redes que lo admiten (Mastodon y X) y el publicador se
+	 * lo deja puesto antes de llamar a `publish()` (publisher#156). Así el contrato de todos
+	 * los canales sigue con cuatro parámetros.
 	 * `notice` es para los envíos que salen bien a medias: el muro de Facebook se publica y
 	 * Instagram falla, por ejemplo. No es un fallo (reintentar duplicaría lo ya publicado),
 	 * pero hay que contarlo.

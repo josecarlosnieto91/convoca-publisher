@@ -200,6 +200,32 @@ final class RetryProcesoTest extends TestCase
         $this->assertContains('delete', $GLOBALS['_cp_test_db']['calls'], 'y al ir bien se borra de la cola');
     }
 
+    public function test_el_exito_de_la_cola_marca_enviada_deja_historial_y_resultados(): void
+    {
+        $canal = $this->canal();
+        $GLOBALS['_cp_test_db']['results'] = [$this->entrada()];
+
+        Retry::process_queue();
+
+        $this->assertCount(1, $canal->sent, 'la publicación se intenta una sola vez');
+
+        $marcas = \ConvocaPublisher\Publisher::sent_map(10);
+        $this->assertArrayHasKey('fb', $marcas, 'el éxito de la cola deja la marca de enviada (publisher#129)');
+
+        $this->assertArrayHasKey('delete', array_flip($GLOBALS['_cp_test_db']['calls']), 'la fila se borra de la cola');
+
+        $historial = get_option('convoca_publisher_publish_log', []);
+        $this->assertIsArray($historial);
+        $this->assertCount(1, $historial, 'el éxito deja una fila en el historial');
+        $this->assertTrue((bool) $historial[0]['success']);
+        $this->assertSame('fb', $historial[0]['channel']);
+        $this->assertSame('Mensaje guardado', $canal->sent[0]['message']);
+
+        $resultados = get_post_meta(10, '_convoca_publisher_publish_results', true);
+        $this->assertIsArray($resultados);
+        $this->assertTrue((bool) $resultados['fb']['success'], 'el resultado del envío queda en la entrada');
+    }
+
     public function test_un_post_que_ya_no_esta_publicado_se_descarta_sin_publicar(): void
     {
         $canal = $this->canal();

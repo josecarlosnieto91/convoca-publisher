@@ -19,8 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Vista_Canales {
 	public static function render_channels_tab(): void {
-		$networks = Plugin::networks();
-		$accounts = convoca_publisher()->get_channels();
+		$networks     = Plugin::networks();
+		$accounts     = convoca_publisher()->get_channels();
+		$con_licencia = Plugin::tiene_licencia_publisher();
+
+		self::imprimir_aviso_canales();
 
 		$verify_result = get_transient( 'convoca_publisher_verify_result_' . get_current_user_id() );
 
@@ -44,38 +47,49 @@ final class Vista_Canales {
 		}
 
 		if ( empty( $accounts ) ) {
+			$primera = isset( $networks['facebook'] ) ? 'facebook' : (string) array_key_first( $networks );
 			?>
 			<div class="cp-notice">
 				<h2><?php echo esc_html__( 'Por dónde empezar', 'convoca-publisher' ); ?></h2>
 				<p><?php echo esc_html__( 'Todavía no hay ninguna cuenta configurada: mientras no la haya, el plugin no publica en ninguna red. El orden que menos guerra da:', 'convoca-publisher' ); ?></p>
 				<ol class="cp-steps">
 					<li>
-						<strong><?php echo esc_html__( 'Telegram', 'convoca-publisher' ); ?></strong> —
-						<?php echo esc_html__( 'un bot con BotFather y el identificador del chat. Dos minutos y se verifica en un clic.', 'convoca-publisher' ); ?>
+						<strong><?php echo esc_html__( 'Facebook / Instagram', 'convoca-publisher' ); ?></strong> —
+						<?php echo esc_html__( 'la página de Facebook del sitio y, si la usas, su cuenta de Instagram.', 'convoca-publisher' ); ?>
 					</li>
 					<li>
-						<strong><?php echo esc_html__( 'Mastodon', 'convoca-publisher' ); ?></strong> —
-						<?php echo esc_html__( 'la dirección de tu instancia y un token de acceso. No caduca por sí solo.', 'convoca-publisher' ); ?>
+						<strong><?php echo esc_html__( 'Twitter / X', 'convoca-publisher' ); ?></strong> —
+						<?php echo esc_html__( 'la cuenta de X del sitio.', 'convoca-publisher' ); ?>
+					</li>
+					<li>
+						<strong><?php echo esc_html__( 'LinkedIn', 'convoca-publisher' ); ?></strong> —
+						<?php echo esc_html__( 'la página de LinkedIn de la entidad.', 'convoca-publisher' ); ?>
 					</li>
 					<li>
 						<strong><?php echo esc_html__( 'El resto', 'convoca-publisher' ); ?></strong> —
-						<?php echo esc_html__( 'Facebook, LinkedIn, Twitter/X, TikTok y Google piden cuenta de desarrollador y tokens que caducan cada cierto tiempo.', 'convoca-publisher' ); ?>
+						<?php
+						echo esc_html(
+							$con_licencia
+								? __( 'Telegram, Mastodon, TikTok y Google My Business.', 'convoca-publisher' )
+								: __( 'Telegram, Mastodon, TikTok y Google My Business van con la licencia PRO del Publisher: con ella se activan solas.', 'convoca-publisher' )
+						);
+						?>
 					</li>
 				</ol>
-				<?php if ( isset( $networks['telegram'] ) ) : ?>
+				<?php if ( '' !== $primera ) : ?>
 					<p><a class="button button-primary" href="
 					<?php
 					echo esc_url(
 						self::tab_url(
 							'channels',
 							array(
-								'canal' => 'telegram',
+								'canal' => $primera,
 								'nueva' => 1,
 							)
 						)
 					);
 					?>
-																"><?php echo esc_html__( 'Empezar por Telegram', 'convoca-publisher' ); ?></a></p>
+											"><?php echo esc_html__( 'Empezar por Facebook / Instagram', 'convoca-publisher' ); ?></a></p>
 				<?php endif; ?>
 			</div>
 			<?php
@@ -95,19 +109,35 @@ final class Vista_Canales {
 				)
 			);
 			$free = Profile_Store::LIMIT_PER_NETWORK - count( $own );
+			// Las redes PRO no se ofrecen sin licencia: ni tarjeta con «Añadir cuenta» ni alta
+			// que acabe en una cuenta que el plugin no ve (publisher#134).
+			$bloqueada = ! $con_licencia && in_array( (string) $network_id, Plugin::REDES_PRO, true );
 			?>
 			<div class="cp-section">
 				<div class="cp-card__head">
 					<h2><?php echo Icons::svg( (string) $network_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG propio. ?><?php echo esc_html( $network->get_name() ); ?></h2>
-					<?php if ( empty( $own ) ) : ?>
+					<?php if ( $bloqueada ) : ?>
 						<?php
 						// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado propio, ya escapado.
 						echo self::status_badge(
 							array(
-								'key'   => 'missing',
+								'key'   => 'pro',
 								'class' => 'cp-status--off',
-								'icon'  => '❌',
-								'label' => __( 'Falta token', 'convoca-publisher' ),
+								'icon'  => '🔒',
+								'label' => __( 'Licencia PRO', 'convoca-publisher' ),
+							)
+						);
+						// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+						?>
+					<?php elseif ( empty( $own ) ) : ?>
+						<?php
+						// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado propio, ya escapado.
+						echo self::status_badge(
+							array(
+								'key'   => 'sin-cuenta',
+								'class' => 'cp-status--off',
+								'icon'  => '➖',
+								'label' => __( 'Sin cuenta', 'convoca-publisher' ),
 							)
 						);
 						// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -125,7 +155,9 @@ final class Vista_Canales {
 					<?php endif; ?>
 				</div>
 
-				<?php if ( empty( $own ) ) : ?>
+				<?php if ( $bloqueada ) : ?>
+					<p class="description"><?php echo esc_html__( 'Esta red va con la licencia PRO del Publisher. Sin ella no se pueden añadir cuentas de esta red ni publicar en ella.', 'convoca-publisher' ); ?></p>
+				<?php elseif ( empty( $own ) ) : ?>
 					<p class="description"><?php echo esc_html__( 'Esta red no publica todavía: no tiene ninguna cuenta configurada.', 'convoca-publisher' ); ?></p>
 					<?php if ( '' !== self::token_help( (string) $network_id ) ) : ?>
 						<p class="description"><?php echo self::token_help( (string) $network_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado propio, ya escapado en token_help(). ?></p>
@@ -161,7 +193,9 @@ final class Vista_Canales {
 					</table>
 				<?php endif; ?>
 
-				<?php if ( $free > 0 ) : ?>
+				<?php if ( $bloqueada ) : ?>
+					<?php // Sin licencia PRO no se ofrece el alta: acabaría en una cuenta que Canales no ve. ?>
+				<?php elseif ( $free > 0 ) : ?>
 					<p>
 						<a class="button" href="
 						<?php
@@ -213,13 +247,21 @@ final class Vista_Canales {
 		$guardado    = isset( $_GET['guardado'] );
 		$new_account = ! $account;
 
-		$nombre = $account
+		// Aviso de un solo uso (alta fallida, cuenta borrada, red PRO…). Si el alta no pasó la
+		// validación, trae los valores escritos y los errores para no perder lo tecleado (#141).
+		$aviso   = self::tomar_aviso_canales();
+		$valores = (array) ( $aviso['valores'] ?? array() );
+
+		// Resultado de «Verificar conexión» en la propia ficha: la redirección trae
+		// `convoca_publisher_verified` y el resultado está en el transient (publisher#142).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta el resultado de la verificación que acaba de hacer admin-post.
+		$verificado    = isset( $_GET['convoca_publisher_verified'] );
+		$verify_result = $verificado ? get_transient( 'convoca_publisher_verify_result_' . get_current_user_id() ) : false;
+
+		$nombre       = $account
 			? $account->get_name()
-			: sprintf(
-				/* translators: %s: nombre de la red */
-				__( '%s — cuenta nueva', 'convoca-publisher' ),
-				$network->get_name()
-			);
+			: $network->get_name();
+		$nombre_campo = isset( $valores['cuenta_nombre'] ) ? (string) $valores['cuenta_nombre'] : ( $account ? $account->get_name() : '' );
 		?>
 		<div class="wrap">
 			<h1 class="wp-heading-inline"><?php echo Icons::svg( (string) $network_id, 24 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG propio. ?><?php echo esc_html( $nombre ); ?></h1>
@@ -230,6 +272,32 @@ final class Vista_Canales {
 			<p>
 				<a href="<?php echo esc_url( self::tab_url( 'channels' ) ); ?>">&larr; <?php echo esc_html__( 'Todos los canales', 'convoca-publisher' ); ?></a>
 			</p>
+
+			<?php self::imprimir_aviso( $aviso ); ?>
+
+			<?php if ( false !== $verify_result && is_array( $verify_result ) ) : ?>
+				<?php
+				delete_transient( 'convoca_publisher_verify_result_' . get_current_user_id() );
+
+				$verificado_ok  = ! empty( $verify_result['success'] );
+				$verificado_msg = Respuestas::mensaje( (string) ( $verify_result['message'] ?? '' ), '' );
+				$verificado_txt = $verificado_ok
+					? sprintf(
+						/* translators: 1: mensaje de la red, 2: fecha y hora de la verificación. */
+						__( 'Conexión correcta: %1$s (verificada el %2$s).', 'convoca-publisher' ),
+						'' !== $verificado_msg ? $verificado_msg : __( 'la red ha confirmado la credencial', 'convoca-publisher' ),
+						(string) wp_date( 'd/m/Y H:i' )
+					)
+					: sprintf(
+						/* translators: %s: motivo del fallo. */
+						__( 'La verificación falló: %s', 'convoca-publisher' ),
+						'' !== $verificado_msg ? $verificado_msg : __( 'la red no ha explicado el motivo.', 'convoca-publisher' )
+					);
+				?>
+				<div class="notice <?php echo $verificado_ok ? 'notice-success' : 'notice-error'; ?> is-dismissible">
+					<p><?php echo esc_html( ( $verificado_ok ? '✅ ' : '❌ ' ) . $verificado_txt ); ?></p>
+				</div>
+			<?php endif; ?>
 
 			<?php if ( $guardado ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php echo esc_html__( 'Cuenta guardada.', 'convoca-publisher' ); ?></p></div>
@@ -258,7 +326,7 @@ final class Vista_Canales {
 					<h2><?php echo esc_html__( 'Esta cuenta', 'convoca-publisher' ); ?></h2>
 					<div class="cp-field">
 						<label for="cuenta_nombre"><?php echo esc_html__( 'Nombre', 'convoca-publisher' ); ?></label>
-						<input type="text" id="cuenta_nombre" name="cuenta_nombre" value="<?php echo esc_attr( $nombre ); ?>" class="cp-input regular-text" />
+						<input type="text" id="cuenta_nombre" name="cuenta_nombre" value="<?php echo esc_attr( $nombre_campo ); ?>" class="cp-input regular-text" placeholder="<?php echo esc_attr__( 'Por ejemplo: «Telegram — Cuenta principal»', 'convoca-publisher' ); ?>" />
 						<p class="description"><?php echo esc_html__( 'Con qué nombre la reconoces. Por ejemplo: «Telegram — Cuenta principal», «Facebook — Grupo».', 'convoca-publisher' ); ?></p>
 					</div>
 
@@ -292,8 +360,14 @@ final class Vista_Canales {
 						// Un token no se pinta en el HTML: quedaba en la caché del navegador, en una
 						// extensión o en una captura. El campo sale vacío y, si ya hay valor, se
 						// avisa de que se conserva al guardar sin escribirlo (publisher#41 y #77).
-						$secreto = 'password' === $type;
-						$pista   = $secreto && '' !== $value ? __( 'Guardado. Déjalo en blanco para no cambiarlo.', 'convoca-publisher' ) : '';
+						//
+						// Si el formulario viene de un alta que no pasó la validación, se devuelve
+						// lo que se escribió (también el token: lo acaba de teclear la persona en
+						// esta misma pantalla) para no perderlo (publisher#141).
+						$secreto  = 'password' === $type;
+						$venia    = isset( $valores[ $key ] );
+						$mostrado = $venia ? (string) $valores[ $key ] : ( $secreto ? '' : $value );
+						$pista    = $secreto && ! $venia && '' !== $value ? __( 'Guardado. Déjalo en blanco para no cambiarlo.', 'convoca-publisher' ) : '';
 						?>
 						<div class="cp-field">
 							<label for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $field['title'] ); ?></label>
@@ -302,7 +376,7 @@ final class Vista_Canales {
 								type="<?php echo esc_attr( $type ); ?>"
 								id="<?php echo esc_attr( $key ); ?>"
 								name="<?php echo esc_attr( $key ); ?>"
-								value="<?php echo esc_attr( $secreto ? '' : $value ); ?>"
+								value="<?php echo esc_attr( $mostrado ); ?>"
 								class="cp-input regular-text"
 								<?php if ( '' !== $pista ) : ?>
 									placeholder="<?php echo esc_attr( $pista ); ?>"
@@ -339,7 +413,7 @@ final class Vista_Canales {
 								rows="3"
 								class="cp-input cp-input--wide"
 								placeholder="<?php echo esc_attr__( 'Usar la plantilla de la red', 'convoca-publisher' ); ?>"
-							><?php echo esc_textarea( $account->get_template() ); ?></textarea>
+							><?php echo esc_textarea( isset( $valores['cuenta_plantilla'] ) ? (string) $valores['cuenta_plantilla'] : $account->get_template() ); ?></textarea>
 							<p class="description">
 								<?php echo esc_html__( 'Déjalo vacío para usar la plantilla de la red (pestaña Plantillas). Variables: {title}, {excerpt}, {url}, {hashtags}, {date}, {author}.', 'convoca-publisher' ); ?>
 							</p>
@@ -480,6 +554,59 @@ final class Vista_Canales {
 			'icon'  => '✅',
 			'label' => __( 'Configurado', 'convoca-publisher' ),
 		);
+	}
+
+	/**
+	 * Saca el aviso de un solo uso de la pantalla de Canales y lo borra.
+	 *
+	 * @return array{message?: string, error?: bool, errores?: string[], valores?: array<string, string>}
+	 */
+	private static function tomar_aviso_canales(): array {
+		$clave = 'convoca_publisher_channels_notice_' . get_current_user_id();
+		$aviso = get_transient( $clave );
+
+		if ( false === $aviso || ! is_array( $aviso ) ) {
+			return array();
+		}
+
+		delete_transient( $clave );
+
+		return $aviso;
+	}
+
+	/**
+	 * Pinta el aviso de un solo uso de la pantalla de Canales (alta fallida, cuenta borrada,
+	 * red PRO…). Devuelve el aviso para que quien llama pueda usar valores y errores.
+	 *
+	 * @param array{message?: string, error?: bool, errores?: string[]} $aviso Aviso ya sacado.
+	 */
+	public static function imprimir_aviso( array $aviso ): void {
+		$mensaje = (string) ( $aviso['message'] ?? '' );
+		$errores = (array) ( $aviso['errores'] ?? array() );
+
+		if ( '' === $mensaje && array() === $errores ) {
+			return;
+		}
+
+		$lista = '';
+
+		foreach ( $errores as $error ) {
+			$lista .= '<li>' . esc_html( (string) $error ) . '</li>';
+		}
+
+		printf(
+			'<div class="notice %1$s is-dismissible"><p>%2$s</p>%3$s</div>',
+			! empty( $aviso['error'] ) ? 'notice-error' : 'notice-success',
+			esc_html( $mensaje ),
+			'' === $lista ? '' : '<ul>' . $lista . '</ul>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cada elemento va escapado arriba.
+		);
+	}
+
+	/**
+	 * Aviso de un solo uso de la pantalla de Canales: lo saca y lo pinta.
+	 */
+	public static function imprimir_aviso_canales(): void {
+		self::imprimir_aviso( self::tomar_aviso_canales() );
 	}
 
 	/**

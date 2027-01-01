@@ -164,7 +164,7 @@ final class Vista_Guia {
 				<li><?php echo esc_html__( 'Pega ambos en la pantalla del canal: Canales → TikTok', 'convoca-publisher' ); ?></li>
 			</ol>
 			<p><strong><?php echo esc_html__( 'Campos necesarios:', 'convoca-publisher' ); ?></strong> <?php echo esc_html__( 'Access Token, Open ID', 'convoca-publisher' ); ?></p>
-			<p><a href="https://developers.tiktok.com/documentation" target="_blank" rel="noopener noreferrer">📄 <?php echo esc_html__( 'Documentación oficial de TikTok', 'convoca-publisher' ); ?></a></p>
+			<p><a href="https://developers.tiktok.com/doc/" target="_blank" rel="noopener noreferrer">📄 <?php echo esc_html__( 'Documentación oficial de TikTok', 'convoca-publisher' ); ?></a></p>
 		</div>
 
 		<!-- Google My Business -->

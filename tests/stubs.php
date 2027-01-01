@@ -105,7 +105,26 @@ function add_option(string $option, mixed $value, string $deprecated = '', bool 
 
     return true;
 }
-function register_setting(string $option_group, string $option_name, array $args = []): void {}
+function register_setting(string $option_group, string $option_name, array $args = []): void
+{
+    // Se apunta: es la única forma de comprobar en qué grupo queda cada opción (options.php
+    // guarda TODO lo registrado en el grupo que trae el formulario).
+    $GLOBALS['_cp_test_settings'][$option_group][$option_name] = $args;
+}
+
+function add_menu_page(string $page_title, string $menu_title, string $capability, string $menu_slug, callable|string $callback = '', string $icon_url = '', int|float $position = null): string
+{
+    $GLOBALS['_cp_test_menus']['top'][] = compact('page_title', 'menu_title', 'capability', 'menu_slug', 'callback', 'icon_url', 'position');
+
+    return 'toplevel_page_' . $menu_slug;
+}
+
+function add_submenu_page(string $parent_slug, string $page_title, string $menu_title, string $capability, string $menu_slug, callable|string $callback = '', int|float $position = null): string|false
+{
+    $GLOBALS['_cp_test_menus']['sub'][] = compact('parent_slug', 'page_title', 'menu_title', 'capability', 'menu_slug', 'callback', 'position');
+
+    return $parent_slug . '_page_' . $menu_slug;
+}
 
 // --- WP Core ---
 function wp_salt(string $scheme = 'auth'): string
@@ -583,9 +602,22 @@ function wp_safe_remote_head(string $url, array $args = []): array|WP_Error
 
 function sanitize_title(string $title): string
 {
-    // Como WordPress: minúsculas, lo que no sea alfanumérico pasa a guion y se recorta.
+    // Como WordPress: quita las tildes y la ñ (remove_accents), pasa a minúsculas, codifica
+    // en porcentaje lo que no es ASCII (utf8_uri_encode: un emoji queda `%f0%9f%8d%8a`) y
+    // lo que no es alfanumérico pasa a guion y se recorta.
+    $title = strtr($title, [
+        'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n', 'ç' => 'c',
+        'Á' => 'a', 'É' => 'e', 'Í' => 'i', 'Ó' => 'o', 'Ú' => 'u', 'Ü' => 'u', 'Ñ' => 'n', 'Ç' => 'c',
+        '—' => '-', '–' => '-',
+    ]);
     $title = strtolower($title);
-    $title = preg_replace('/[^a-z0-9]+/', '-', $title) ?? '';
+    $title = (string) preg_replace_callback(
+        '/[^\x20-\x7E]/',
+        static fn(array $m): string => '%' . bin2hex($m[0]),
+        $title
+    );
+    $title = (string) preg_replace('/%(?![0-9a-f]{2})/', '', $title);
+    $title = preg_replace('/[^a-z0-9%]+/', '-', $title) ?? '';
 
     return trim($title, '-');
 }
@@ -782,7 +814,10 @@ function submit_button(string $text = '', string $type = 'primary', string $name
 {
     echo '<button type="submit">' . esc_html($text) . '</button>';
 }
-function settings_fields(string $option_group): void {}
+function settings_fields(string $option_group): void
+{
+    echo '<input type="hidden" name="option_page" value="' . esc_attr($option_group) . '" />';
+}
 function wp_kses_post(string $data): string
 {
     // Aproximación: quita el HTML que no pintaría nada en un texto de ajustes. kses de verdad

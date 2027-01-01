@@ -136,6 +136,98 @@ final class CanalesRealesTest extends TestCase
      * @dataProvider canales
      */
     /**
+     * X envía entero un mensaje de 200 caracteres que cabe en 280 (publisher#154).
+     *
+     * Antes se recortaba por palabras a 25 («wp_trim_words») antes de mirar el límite: un
+     * mensaje de 255 caracteres que cabía salía cortado con «…».
+     */
+    public function test_x_envia_entero_un_mensaje_de_200_caracteres_que_cabe(): void
+    {
+        foreach ($this->credenciales()['twitter'] as $opcion => $valor) {
+            $GLOBALS['_cp_test_options'][$opcion] = $valor;
+        }
+
+        $GLOBALS['_cp_test_http'] = [];
+        $GLOBALS['_cp_test_http_queue'] = [
+            ['response' => ['code' => 200], 'body' => '{"data":{"id":"tweet-1"}}'],
+        ];
+
+        $mensaje = trim(str_repeat('palabra ', 25)) . ' https://example.com/?p=10';
+        $this->assertGreaterThan(200, mb_strlen($mensaje));
+
+        $resultado = (new Twitter())->publish(10, $mensaje, 'https://example.com/?p=10');
+
+        $this->assertTrue($resultado['success']);
+        $cuerpo = json_decode((string) $GLOBALS['_cp_test_http'][0]['args']['body'], true);
+        $this->assertSame($mensaje, $cuerpo['text'], 'Cabe en 280: se envía entero, sin recorte.');
+    }
+
+    /**
+     * Google My Business envía entero un mensaje de 800 caracteres (cabe en 1500).
+     */
+    public function test_gmb_envia_entero_un_mensaje_de_800_caracteres(): void
+    {
+        foreach ($this->credenciales()['googlemybusiness'] as $opcion => $valor) {
+            $GLOBALS['_cp_test_options'][$opcion] = $valor;
+        }
+
+        $GLOBALS['_cp_test_http'] = [];
+        $GLOBALS['_cp_test_http_queue'] = [
+            ['response' => ['code' => 200], 'body' => '{"name":"accounts/1/locations/2/localPosts/3"}'],
+        ];
+
+        $mensaje = trim(str_repeat('Huerto comunitario en Siero. ', 27));
+        $this->assertGreaterThan(700, mb_strlen($mensaje));
+
+        $resultado = (new GoogleMyBusiness())->publish(10, $mensaje, 'https://example.com/?p=10');
+
+        $this->assertTrue($resultado['success']);
+        $cuerpo = json_decode((string) $GLOBALS['_cp_test_http'][0]['args']['body'], true);
+        $this->assertSame($mensaje, $cuerpo['summary'], 'Cabe en 1500: se envía entero.');
+    }
+
+    /**
+     * TikTok recorta a 100 caracteres (no por palabras, no a mitad de palabra) y el contador
+     * de Platform_Rules mide lo mismo que se envía (publisher#154).
+     */
+    public function test_tiktok_recorta_a_100_caracteres_y_el_contador_dice_lo_mismo(): void
+    {
+        $this->assertSame(100, \ConvocaPublisher\Platform_Rules::limit('tiktok'));
+
+        foreach ($this->credenciales()['tiktok'] as $opcion => $valor) {
+            $GLOBALS['_cp_test_options'][$opcion] = $valor;
+        }
+
+        $GLOBALS['_cp_test_http'] = [];
+        $GLOBALS['_cp_test_http_queue'] = [
+            ['response' => ['code' => 200], 'body' => '{"data":{"publish_id":"publicado-1"}}'],
+        ];
+
+        $mensaje = trim(str_repeat('Huerto urbano en Siero ', 12)); // 276 caracteres
+        $this->assertGreaterThan(100, mb_strlen($mensaje));
+
+        $resultado = (new TikTok())->publish(10, $mensaje, 'https://example.com/?p=10', 'https://example.com/video.mp4');
+
+        $this->assertTrue($resultado['success']);
+        $cuerpo  = json_decode((string) $GLOBALS['_cp_test_http'][0]['args']['body'], true);
+        $titulo  = (string) ($cuerpo['post_info']['title'] ?? '');
+        $this->assertLessThanOrEqual(100, mb_strlen($titulo), 'Lo enviado cabe en el límite que dice el contador.');
+        $this->assertStringEndsWith('…', $titulo, 'Se recorta con puntos suspensivos, por caracteres.');
+        $this->assertStringStartsWith('Huerto urbano en Siero', $titulo, 'Y no se parte a mitad de palabra.');
+    }
+
+    /**
+     * La ayuda de X dice la plantilla de fábrica real (publisher#154).
+     */
+    public function test_la_ayuda_de_x_dice_la_plantilla_de_fabrica_real(): void
+    {
+        $campos = (new Twitter())->get_settings_fields();
+
+        $this->assertStringContainsString('Por defecto: {title} {url}', $campos['convoca_publisher_twitter_template']['description']);
+        $this->assertStringNotContainsString('Por defecto: {title} {url} {hashtags}', $campos['convoca_publisher_twitter_template']['description']);
+    }
+
+    /**
      * Google My Business rechaza `UNSPECIFIED_ALERT_TYPE` con `STANDARD` (publisher#22).
      */
     public function test_gmb_no_manda_alert_type_con_una_publicacion_standard(): void

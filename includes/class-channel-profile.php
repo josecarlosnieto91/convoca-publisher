@@ -113,6 +113,17 @@ final class Channel_Profile implements Channels\ChannelInterface {
 		return $resultado;
 	}
 
+	/**
+	 * Deja puesto el texto alternativo de la imagen si el canal lo admite (Mastodon, X).
+	 *
+	 * @param string $alt Texto alternativo.
+	 */
+	public function set_image_alt( string $alt ): void {
+		if ( method_exists( $this->channel, 'set_image_alt' ) ) {
+			$this->channel->set_image_alt( $alt );
+		}
+	}
+
 	public function get_settings_fields(): array {
 		return $this->channel->get_settings_fields();
 	}

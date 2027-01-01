@@ -27,6 +27,16 @@ final class VistaGuiaTest extends TestCase {
 	}
 
 	/**
+	 * La documentación de TikTok enlazada existe: /documentation daba 404 (publisher#158).
+	 */
+	public function test_el_enlace_a_la_documentacion_de_tiktok_no_es_el_404(): void {
+		$html = $this->html();
+
+		$this->assertStringContainsString( 'https://developers.tiktok.com/doc/', $html );
+		$this->assertStringNotContainsString( 'https://developers.tiktok.com/documentation', $html );
+	}
+
+	/**
 	 * La guía también explica caducidades y límites de las demás redes.
 	 */
 	public function test_guia_de_caducidades(): void {

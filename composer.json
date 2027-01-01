@@ -33,8 +33,6 @@
   },
   "scripts": {
     "test:stan": "php -d memory_limit=1G vendor/bin/phpstan analyse --memory-limit=1G",
-    "test:cs": "PHP_CS_FIXER_IGNORE_ENV=1 php vendor/bin/php-cs-fixer fix --dry-run --diff .",
-    "test:cs-fix": "PHP_CS_FIXER_IGNORE_ENV=1 php vendor/bin/php-cs-fixer fix .",
     "test:unit": "phpunit",
     "test": [
       "@test:phpcs",

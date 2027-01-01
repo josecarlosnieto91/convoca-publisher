@@ -21,6 +21,21 @@ defined( 'ABSPATH' ) || exit;
 
 class Admin {
 
+	/**
+	 * Grupo de opciones de las plantillas.
+	 *
+	 * Las plantillas van en su propio grupo porque `options.php` actualiza **todo** lo
+	 * registrado en el grupo que trae el formulario, poniendo vacío lo que no viaja en ese
+	 * POST: guardar una plantilla apagaba el límite diario, el espaciado, los avisos y la
+	 * política por cuenta (publisher#135).
+	 */
+	public const GRUPO_PLANTILLAS = 'convoca_publisher_templates';
+
+	/**
+	 * Grupo de la pestaña Probar (solo el canal de pruebas).
+	 */
+	public const GRUPO_PRUEBA = 'convoca_publisher_admin_test';
+
 	public static function init(): void {
 		add_action( 'admin_menu', array( self::class, 'add_menu_page' ) );
 		add_action( 'admin_init', array( self::class, 'register_settings' ) );
@@ -56,6 +71,20 @@ class Admin {
 			80
 		);
 
+		// Decisión de publisher#151: el menú sigue siendo de primer nivel. El plugin se instala
+		// y funciona sin convoca-core (no hay menú «Convoca» donde colgarlo), y cambiar de padre
+		// movería la página de sitio en las instalaciones con núcleo. Lo que sí se quita es la
+		// entrada duplicada: WordPress crea un primer submenú con el mismo nombre que el menú;
+		// se sustituye por «Canales», que es lo que abre.
+		add_submenu_page(
+			'convoca-publisher',
+			esc_html__( 'Convoca Publisher', 'convoca-publisher' ),
+			esc_html__( 'Canales', 'convoca-publisher' ),
+			'manage_options',
+			'convoca-publisher',
+			array( self::class, 'render_page' )
+		);
+
 		add_submenu_page(
 			'convoca-publisher',
 			esc_html__( 'Historial', 'convoca-publisher' ),
@@ -76,22 +105,21 @@ class Admin {
 	}
 
 	public static function register_settings(): void {
+		// Las plantillas de red se registran siempre, haya cuenta o no (y sin licencia): son
+		// las opciones `convoca_publisher_<red>_template` que lee el publicador. Antes solo
+		// se registraban las de las redes con cuenta, así que escribir en LinkedIn o X sin
+		// tener cuenta de esa red se descartaba al guardar (publisher#135).
+		foreach ( array_keys( Publisher::factory_templates() ) as $red ) {
+			self::registrar_plantilla( 'convoca_publisher_' . $red . '_template' );
+		}
+
 		$channels = convoca_publisher()->get_channels();
 		foreach ( $channels as $channel ) {
 			foreach ( $channel->get_settings_fields() as $key => $field ) {
 				if ( str_ends_with( $key, '_template' ) ) {
 					// `wp_kses_post` y no `sanitize_text_field`: la segunda borra los saltos
 					// de línea, así que una plantilla de varias líneas volvía hecha una sola.
-					register_setting(
-						'convoca_publisher_settings',
-						$key,
-						array(
-							'type'              => 'string',
-							'sanitize_callback' => 'wp_kses_post',
-							'show_in_rest'      => false,
-							'default'           => '',
-						)
-					);
+					self::registrar_plantilla( (string) $key );
 				} elseif ( 'password' === $field['type'] ) {
 					// Una credencial no se limpia como texto visible: `sanitize_text_field` colapsa
 					// espacios y quita `<` y `>`, y cambiarle un byte a un token es dejarlo inválido
@@ -142,7 +170,7 @@ class Admin {
 			)
 		);
 		register_setting(
-			'convoca_publisher_settings',
+			self::GRUPO_PLANTILLAS,
 			'convoca_publisher_message_template',
 			array(
 				'type'              => 'string',
@@ -151,7 +179,7 @@ class Admin {
 			)
 		);
 		register_setting(
-			'convoca_publisher_settings',
+			self::GRUPO_PRUEBA,
 			'convoca_publisher_test_channel',
 			array(
 				'type'              => 'string',
@@ -243,6 +271,25 @@ class Admin {
 				'sanitize_callback' => array( self::class, 'sanitize_routing' ),
 				'show_in_rest'      => false,
 				'default'           => array(),
+			)
+		);
+	}
+
+	/**
+	 * Registra una opción de plantilla en el grupo de plantillas.
+	 *
+	 * `wp_kses_post` y no `sanitize_text_field`: la segunda borra los saltos de línea, así que
+	 * una plantilla de varias líneas volvía hecha una sola.
+	 */
+	private static function registrar_plantilla( string $key ): void {
+		register_setting(
+			self::GRUPO_PLANTILLAS,
+			$key,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => 'wp_kses_post',
+				'show_in_rest'      => false,
+				'default'           => '',
 			)
 		);
 	}
@@ -619,19 +666,45 @@ class Admin {
 	 * @return void
 	 */
 	private static function imprimir_resultado_canal( string $channel_id, array $result ): void {
-		$icon = ! empty( $result['success'] ) ? '✅' : '❌';
+		// Una simulación correcta no es un fallo: antes salía con ❌ y el id interno
+		// (publisher#146).
+		if ( ! empty( $result['dry_run'] ) ) {
+			$icon = 'ℹ️';
+		} else {
+			$icon = ! empty( $result['success'] ) ? '✅' : '❌';
+		}
 
-		echo '<p>' . esc_html( $icon ) . ' <strong>' . esc_html( $channel_id ) . '</strong>: ';
+		// La cuenta se nombra por su nombre visible; el id queda como detalle (#146).
+		$cuenta_visible = Admin\Log_View::etiqueta_cuenta( $channel_id );
+
+		echo '<p>' . esc_html( $icon ) . ' <strong>' . esc_html( $cuenta_visible ) . '</strong>';
+
+		if ( $cuenta_visible !== $channel_id ) {
+			echo ' <span class="description">(' . esc_html( $channel_id ) . ')</span>';
+		}
+
+		echo ': ';
 
 		if ( ! empty( $result['dry_run'] ) ) {
 			echo esc_html( (string) ( $result['message'] ?? __( 'Simulación: no se publica.', 'convoca-publisher' ) ) );
 		} elseif ( ! empty( $result['success'] ) ) {
 			echo esc_html__( 'Publicado! ID: ', 'convoca-publisher' ) . esc_html( (string) ( $result['post_id'] ?? '' ) );
 		} else {
-			echo esc_html( (string) ( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) ) );
+			echo esc_html( (string) ( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Canales.', 'convoca-publisher' ) ) );
 		}
 
 		echo '</p>';
+	}
+
+	/**
+	 * Nombre visible de la red por su id, para enseñarlo en la pestaña Probar.
+	 *
+	 * @param string $network_id Id de la red.
+	 */
+	private static function nombre_de_red( string $network_id ): string {
+		$redes = Plugin::networks();
+
+		return isset( $redes[ $network_id ] ) ? $redes[ $network_id ]->get_name() : $network_id;
 	}
 
 	private static function render_channel_screen( \ConvocaPublisher\Channels\ChannelInterface $channel ): void {
@@ -750,84 +823,122 @@ class Admin {
 	}
 
 	private static function render_test_tab(): void {
-		$channels = convoca_publisher()->get_channels();
+		self::aviso_guardado();
+
+		$canal_de_pruebas = (string) get_option( 'convoca_publisher_test_channel', '' );
 		?>
 		<div class="cp-section">
 			<h2><?php echo esc_html__( 'Prueba de publicación', 'convoca-publisher' ); ?></h2>
-			<p><?php echo esc_html__( 'Selecciona una entrada reciente y haz clic en "Publicar en redes" para probar la integración.', 'convoca-publisher' ); ?></p>
+			<p><?php echo esc_html__( 'Selecciona una entrada reciente y haz clic en «Simular publicación» (o en «Publicar solo en el canal de pruebas», si eliges uno) para probar la integración.', 'convoca-publisher' ); ?></p>
 
-			<?php $canal_de_pruebas = (string) get_option( 'convoca_publisher_test_channel', '' ); ?>
-			<form method="post" action="options.php">
-				<?php settings_fields( 'convoca_publisher_settings' ); ?>
-				<table class="form-table">
-					<tr>
-						<th scope="row"><?php echo esc_html__( 'Canal de pruebas', 'convoca-publisher' ); ?></th>
-						<td>
-							<select name="convoca_publisher_test_channel">
-								<option value=""><?php echo esc_html__( 'Ninguno: prueba en las redes configuradas', 'convoca-publisher' ); ?></option>
-								<?php foreach ( Plugin::accounts() as $cuenta_id => $cuenta ) : ?>
-									<option value="<?php echo esc_attr( (string) $cuenta_id ); ?>" <?php selected( $canal_de_pruebas, (string) $cuenta_id ); ?>>
-										<?php echo esc_html( $cuenta->get_name() . ' — ' . $cuenta->get_channel_id() ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-							<p class="description">
-								<?php echo esc_html__( 'Si eliges uno, el botón de abajo publica SOLO ahí: es la forma de probar sin que la entrada salga en las redes de verdad. Elige un canal que no sea público (por ejemplo tu Telegram).', 'convoca-publisher' ); ?>
-							</p>
-						</td>
-					</tr>
-				</table>
-				<?php submit_button( __( 'Guardar canal de pruebas', 'convoca-publisher' ), 'secondary' ); ?>
-			</form>
-
-			<form method="post">
-				<?php wp_nonce_field( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ); ?>
-				<table class="form-table">
-					<tr>
-						<th scope="row"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></th>
-						<td>
-							<?php
-							$candidatas = self::test_candidates();
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Solo para recordar la entrada elegida en el desplegable de la pestaña Probar.
-							$elegida = isset( $_POST['convoca_publisher_test_post_id'] ) ? intval( $_POST['convoca_publisher_test_post_id'] ) : 0;
-							?>
-							<select name="convoca_publisher_test_post_id" id="convoca_publisher_test_post_id">
-								<option value=""><?php echo esc_html__( 'Seleccionar entrada...', 'convoca-publisher' ); ?></option>
-								<?php foreach ( $candidatas as $candidata ) : ?>
-									<option value="<?php echo esc_attr( (string) $candidata['id'] ); ?>" <?php selected( $elegida, $candidata['id'] ); ?>>
-										<?php echo esc_html( $candidata['label'] ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-							<?php if ( ! $candidatas ) : ?>
-								<p class="description"><?php echo esc_html__( 'No hay entradas publicadas que probar todavía: publica una y vuelve a esta pestaña.', 'convoca-publisher' ); ?></p>
-							<?php endif; ?>
-						</td>
-					</tr>
-				</table>
-				<p class="sp-test-publish">
-					<button type="submit" name="convoca_publisher_do_test" class="button button-primary">
-						<?php
-						echo '' !== $canal_de_pruebas
-							? esc_html__( '🚀 Publicar solo en el canal de pruebas', 'convoca-publisher' )
-							: esc_html__( '🔎 Simular publicación', 'convoca-publisher' );
-						?>
-					</button>
-					<?php if ( '' === $canal_de_pruebas ) : ?>
-						<span class="description"><?php echo esc_html__( 'Sin canal de pruebas, esto solo simula: no publica en ninguna red.', 'convoca-publisher' ); ?></span>
-					<?php endif; ?>
-				</p>
-			</form>
-
-			<?php
-			if ( isset( $_POST['convoca_publisher_do_test'] ) && check_admin_referer( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ) ) {
-				self::imprimir_prueba( $canal_de_pruebas );
-			}
-			?>
+			<?php self::form_canal_de_pruebas( $canal_de_pruebas ); ?>
+			<?php self::form_prueba_publicacion( $canal_de_pruebas ); ?>
+			<?php self::quizas_imprimir_prueba( $canal_de_pruebas ); ?>
 		</div>
 		<?php
 	}
 
+	/**
+	 * Aviso de «guardado» tras el redirect de `options.php` (publisher#138).
+	 */
+	private static function aviso_guardado(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta el aviso de guardado; el nonce ya lo comprobó options.php.
+		if ( isset( $_GET['settings-updated'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Cambios guardados.', 'convoca-publisher' ) . '</p></div>';
+		}
+	}
+
+	/**
+	 * Formulario que elige la cuenta de pruebas de la pestaña Probar.
+	 *
+	 * @param string $canal_de_pruebas Cuenta elegida, o vacío.
+	 */
+	private static function form_canal_de_pruebas( string $canal_de_pruebas ): void {
+		?>
+		<form method="post" action="options.php">
+			<?php settings_fields( self::GRUPO_PRUEBA ); ?>
+			<table class="form-table">
+				<tr>
+					<th scope="row"><label for="convoca_publisher_test_channel"><?php echo esc_html__( 'Canal de pruebas', 'convoca-publisher' ); ?></label></th>
+					<td>
+						<select name="convoca_publisher_test_channel" id="convoca_publisher_test_channel">
+							<option value=""><?php echo esc_html__( 'Ninguno: prueba en las redes configuradas', 'convoca-publisher' ); ?></option>
+							<?php foreach ( convoca_publisher()->get_channels() as $cuenta_id => $cuenta ) : ?>
+								<?php
+								$cp_red = $cuenta instanceof Channel_Profile ? $cuenta->get_channel_id() : $cuenta->get_id();
+								?>
+								<option value="<?php echo esc_attr( (string) $cuenta_id ); ?>" <?php selected( $canal_de_pruebas, (string) $cuenta_id ); ?>>
+									<?php echo esc_html( $cuenta->get_name() . ' — ' . self::nombre_de_red( (string) $cp_red ) ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description">
+							<?php echo esc_html__( 'Si eliges uno, el botón de abajo publica SOLO ahí: es la forma de probar sin que la entrada salga en las redes de verdad. Elige un canal que no sea público (por ejemplo tu Telegram).', 'convoca-publisher' ); ?>
+						</p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button( __( 'Guardar canal de pruebas', 'convoca-publisher' ), 'secondary' ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Formulario que lanza la prueba (simulada o solo en la cuenta de pruebas).
+	 *
+	 * @param string $canal_de_pruebas Cuenta elegida, o vacío.
+	 */
+	private static function form_prueba_publicacion( string $canal_de_pruebas ): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Solo para recordar la entrada elegida en el desplegable de la pestaña Probar.
+		$elegida = isset( $_POST['convoca_publisher_test_post_id'] ) ? intval( $_POST['convoca_publisher_test_post_id'] ) : 0;
+		?>
+		<form method="post">
+			<?php wp_nonce_field( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ); ?>
+			<table class="form-table">
+				<tr>
+					<th scope="row"><label for="convoca_publisher_test_post_id"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></label></th>
+					<td>
+						<?php $candidatas = self::test_candidates(); ?>
+						<select name="convoca_publisher_test_post_id" id="convoca_publisher_test_post_id">
+							<option value=""><?php echo esc_html__( 'Seleccionar entrada...', 'convoca-publisher' ); ?></option>
+							<?php foreach ( $candidatas as $candidata ) : ?>
+								<option value="<?php echo esc_attr( (string) $candidata['id'] ); ?>" <?php selected( $elegida, $candidata['id'] ); ?>>
+									<?php echo esc_html( $candidata['label'] ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+						<?php if ( ! $candidatas ) : ?>
+							<p class="description"><?php echo esc_html__( 'No hay entradas publicadas que probar todavía: publica una y vuelve a esta pestaña.', 'convoca-publisher' ); ?></p>
+						<?php endif; ?>
+					</td>
+				</tr>
+			</table>
+			<p class="sp-test-publish">
+				<button type="submit" name="convoca_publisher_do_test" class="button button-primary">
+					<?php
+					echo '' !== $canal_de_pruebas
+						? esc_html__( '🚀 Publicar solo en el canal de pruebas', 'convoca-publisher' )
+						: esc_html__( '🔎 Simular publicación', 'convoca-publisher' );
+					?>
+				</button>
+				<?php if ( '' === $canal_de_pruebas ) : ?>
+					<span class="description"><?php echo esc_html__( 'Sin canal de pruebas, esto solo simula: no publica en ninguna red.', 'convoca-publisher' ); ?></span>
+				<?php endif; ?>
+			</p>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Pinta el resultado de la prueba si se ha lanzado el formulario con su nonce.
+	 *
+	 * @param string $canal_de_pruebas Cuenta elegida, o vacío.
+	 */
+	private static function quizas_imprimir_prueba( string $canal_de_pruebas ): void {
+		if ( isset( $_POST['convoca_publisher_do_test'] ) && check_admin_referer( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ) ) {
+			self::imprimir_prueba( $canal_de_pruebas );
+		}
+	}
 	/**
 	 * Historial de publicaciones: con filtros por red, cuenta y estado, y reintento de lo que falló.
 	 */
@@ -851,7 +962,7 @@ class Admin {
 
 		// El canal tiene que ser una cuenta de ESTE plugin: con un id cualquiera se llegaba a
 		// `publish_to_accounts()` con una clave inventada.
-		$canales = array_map( 'strval', array_keys( Plugin::accounts() ) );
+		$canales = array_map( 'strval', array_keys( convoca_publisher()->get_channels() ) );
 		if ( ! in_array( $canal, $canales, true ) ) {
 			wp_die( esc_html__( 'Ese canal no existe.', 'convoca-publisher' ) );
 		}
@@ -881,50 +992,69 @@ class Admin {
 	}
 
 	/**
-	 * Reenvía a la cuenta y dice si salió.
+	 * Reenvía a la cuenta y devuelve lo que contestó la red.
+	 *
+	 * Se devuelve el resultado entero (no solo si salió) para que el aviso pueda decir el
+	 * motivo real cuando falla, en vez de mandar a buscar un dato que el historial no
+	 * enseñaba (publisher#136).
 	 *
 	 * @param int    $post_id Entrada.
 	 * @param string $canal   Cuenta.
-	 * @return bool
+	 * @return array<string, mixed>
 	 */
-	private static function reenviar( int $post_id, string $canal ): bool {
+	private static function reenviar( int $post_id, string $canal ): array {
 		$publicador = Publisher::instance();
 
 		if ( ! $publicador ) {
-			return false;
+			return array(
+				'success' => false,
+				'error'   => __( 'El publicador no está disponible.', 'convoca-publisher' ),
+			);
 		}
 
 		$resultado = (array) $publicador->publish_to_accounts( $post_id, array( $canal ), true, true );
 
-		return ! empty( $resultado[ $canal ]['success'] );
+		return isset( $resultado[ $canal ] ) && is_array( $resultado[ $canal ] )
+			? $resultado[ $canal ]
+			: array(
+				'success' => false,
+				'error'   => __( 'No se pudo compartir.', 'convoca-publisher' ),
+			);
 	}
 
 	/**
 	 * Deja el aviso del reenvío y resuelve el nombre visible de la cuenta.
 	 *
-	 * @param string $canal Cuenta.
-	 * @param bool   $salio Si salió bien.
+	 * @param string               $canal      Cuenta.
+	 * @param array<string, mixed> $resultado Lo que contestó la red.
 	 * @return void
 	 */
-	private static function avisar_reenvio( string $canal, bool $salio ): void {
+	private static function avisar_reenvio( string $canal, array $resultado ): void {
 		$nombre = $canal;
 
-		foreach ( Plugin::accounts() as $id => $cuenta ) {
+		foreach ( convoca_publisher()->get_channels() as $id => $cuenta ) {
 			if ( (string) $id === $canal ) {
 				$nombre = $cuenta->get_name();
 				break;
 			}
 		}
 
-		set_transient(
-			'convoca_publisher_queue_notice_' . get_current_user_id(),
-			$salio
+		$salio = ! empty( $resultado['success'] );
+
+		$aviso = $salio
+			? sprintf(
 				/* translators: %s: nombre de la cuenta. */
-				? sprintf( __( 'Reenviado a %s.', 'convoca-publisher' ), $nombre )
-				/* translators: %s: nombre de la cuenta. */
-				: sprintf( __( 'No se pudo reenviar a %s. El motivo está en el historial.', 'convoca-publisher' ), $nombre ),
-			30
-		);
+				__( 'Reenviado a %s.', 'convoca-publisher' ),
+				$nombre
+			)
+			: sprintf(
+				/* translators: 1: nombre de la cuenta, 2: motivo que dio la red. */
+				__( 'No se pudo reenviar a %1$s: %2$s', 'convoca-publisher' ),
+				$nombre,
+				(string) ( $resultado['error'] ?? __( 'la red no ha explicado el fallo.', 'convoca-publisher' ) )
+			);
+
+		set_transient( 'convoca_publisher_queue_notice_' . get_current_user_id(), $aviso, 30 );
 	}
 
 	public static function render_about_page(): void {
@@ -1004,6 +1134,11 @@ class Admin {
 			$volver = admin_url( 'admin.php?page=convoca-publisher-canales' );
 		}
 
+		// Al volver a la ficha no puede arrastrar `guardado=1` de un guardado anterior: el
+		// banner «Cuenta guardada.» se quedaba pegado a la URL y salía tras verificar
+		// (publisher#142).
+		$volver = remove_query_arg( array( 'guardado', 'convoca_publisher_verified' ), $volver );
+
 		wp_safe_redirect( add_query_arg( 'convoca_publisher_verified', $channel_id, $volver ) );
 		exit;
 	}
@@ -1071,6 +1206,37 @@ class Admin {
 	}
 
 	/**
+	 * ¿Se puede ofrecer y guardar una cuenta de esta red con la licencia actual?
+	 *
+	 * Las redes PRO (Telegram, Mastodon, TikTok, Google My Business) van con la licencia PRO
+	 * del Publisher. Sin ella, el alta se bloquea en vez de guardar una cuenta que Canales no
+	 * enseña ni el publicador usa (publisher#134).
+	 */
+	public static function red_permitida( string $network_id ): bool {
+		return ! in_array( $network_id, Plugin::REDES_PRO, true ) || Plugin::tiene_licencia_publisher();
+	}
+
+	/**
+	 * Deja un aviso de un solo uso para la pantalla de Canales (lo pinta Vista_Canales).
+	 *
+	 * @param string               $mensaje Texto del aviso.
+	 * @param bool                 $error   Si es de error (rojo) o de éxito (verde).
+	 * @param array<string, mixed> $datos   Extra opcional: `errores` (lista) y `valores` (lo escrito).
+	 */
+	public static function aviso_canales( string $mensaje, bool $error = false, array $datos = array() ): void {
+		set_transient(
+			'convoca_publisher_channels_notice_' . get_current_user_id(),
+			array(
+				'message' => $mensaje,
+				'error'   => $error,
+				'errores' => array_values( array_map( 'strval', (array) ( $datos['errores'] ?? array() ) ) ),
+				'valores' => (array) ( $datos['valores'] ?? array() ),
+			),
+			30
+		);
+	}
+
+	/**
 	 * Guardar (o crear) una cuenta.
 	 */
 	public static function handle_save_account(): void {
@@ -1090,6 +1256,20 @@ class Admin {
 			wp_die( esc_html__( 'Esa red no existe.', 'convoca-publisher' ) );
 		}
 
+		if ( ! self::red_permitida( $network_id ) ) {
+			self::aviso_canales(
+				sprintf(
+					/* translators: %s: nombre de la red. */
+					__( '%s va con la licencia PRO del Publisher: no se ha guardado la cuenta.', 'convoca-publisher' ),
+					$networks[ $network_id ]->get_name()
+				),
+				true
+			);
+			wp_safe_redirect( self::tab_url( 'channels' ) );
+
+			return;
+		}
+
 		$campos     = $networks[ $network_id ]->get_settings_fields();
 		$anteriores = array();
 
@@ -1105,7 +1285,40 @@ class Admin {
 		$errores  = self::validar_ajustes( $network_id, $settings );
 
 		if ( array() !== $errores ) {
-			wp_die( esc_html( implode( ' ', $errores ) ) );
+			// Antes esto era un `wp_die`: pantalla blanca de error de WordPress, sin cabecera ni
+			// formulario, y lo escrito se perdía. Ahora se vuelve a la ficha con los avisos y
+			// con los valores tecleados (publisher#141).
+			$valores = array( 'cuenta_nombre' => $name );
+
+			foreach ( array_keys( $campos ) as $campo ) {
+				if ( isset( $_POST[ $campo ] ) && is_scalar( $_POST[ $campo ] ) ) {
+					$valores[ (string) $campo ] = (string) wp_unslash( (string) $_POST[ $campo ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- se vuelve a pintar escapado y es lo que la persona acaba de escribir.
+				}
+			}
+
+			if ( isset( $_POST['cuenta_plantilla'] ) && is_scalar( $_POST['cuenta_plantilla'] ) ) {
+				$valores['cuenta_plantilla'] = (string) wp_unslash( (string) $_POST['cuenta_plantilla'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			}
+
+			self::aviso_canales(
+				__( 'No se ha guardado la cuenta. Revisa los avisos.', 'convoca-publisher' ),
+				true,
+				array(
+					'errores' => $errores,
+					'valores' => $valores,
+				)
+			);
+
+			$volver = '' !== $account_id
+				? array( 'canal' => $account_id )
+				: array(
+					'canal' => $network_id,
+					'nueva' => 1,
+				);
+
+			wp_safe_redirect( self::tab_url( 'channels', $volver ) );
+
+			return;
 		}
 
 		if ( $existe ) {
@@ -1122,6 +1335,16 @@ class Admin {
 			$cuenta = Profile_Store::create( $network_id, $name, $settings, $template );
 
 			if ( false === $cuenta ) {
+				// Antes volvía a Canales en silencio. El motivo es el límite de cuentas por red
+				// (publisher#148).
+				self::aviso_canales(
+					sprintf(
+						/* translators: %d: máximo de cuentas por red. */
+						__( 'No se pudo crear la cuenta: ya hay %d de esa red, que es el máximo. Borra una para añadir otra.', 'convoca-publisher' ),
+						(int) Profile_Store::LIMIT_PER_NETWORK
+					),
+					true
+				);
 				wp_safe_redirect( self::tab_url( 'channels' ) );
 
 				return;
@@ -1207,6 +1430,8 @@ class Admin {
 
 		Profile_Store::delete( $account_id );
 
+		self::aviso_canales( __( 'Cuenta borrada.', 'convoca-publisher' ) );
+
 		wp_safe_redirect( self::tab_url( 'channels' ) );
 		exit;
 	}
@@ -1263,7 +1488,7 @@ class Admin {
 			|| 'publish' !== $post->post_status
 			|| ! current_user_can( 'edit_post', $post->ID )
 			|| ! current_user_can( 'publish_posts' )
-			|| array() === Plugin::accounts()
+			|| array() === convoca_publisher()->get_channels()
 		) {
 			return $acciones;
 		}

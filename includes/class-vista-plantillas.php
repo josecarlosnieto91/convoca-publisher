@@ -19,6 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Vista_Plantillas {
 
 	public static function render(): void {
+		// Plantillas guarda por `options.php`: tras guardar, la pantalla llega con
+		// `settings-updated=true` (publisher#138).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo decide si se pinta el aviso de guardado; el nonce ya lo comprobó options.php.
+		if ( isset( $_GET['settings-updated'] ) ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Cambios guardados.', 'convoca-publisher' ) . '</p></div>';
+		}
+
 		// Plantillas por RED (es lo que lee el publicador cuando la cuenta no tiene la
 		// suya). Las de cuenta se editan en la pantalla de cada cuenta: aquí no pintan.
 		$networks = Plugin::networks();
@@ -47,18 +54,19 @@ final class Vista_Plantillas {
 					</p>
 				<?php endif; ?>
 				<p><?php echo esc_html__( 'Pulsa una variable para insertarla donde tengas el cursor. La vista previa se actualiza sola y te dice si el mensaje cabe en esa red o si se recortará.', 'convoca-publisher' ); ?></p>
+				<p><?php echo esc_html__( 'Los hashtags de {hashtags} y {categorias_hashtags} salen en minúsculas, sin tildes ni ñ y sin separadores: «Educación ambiental» da #educacionambiental y «año 2027» da #ano2027. Las etiquetas que no dejan dos letras o números seguidos (un emoji, «!!!», «C++») no generan hashtag.', 'convoca-publisher' ); ?></p>
 				<p><?php echo esc_html__( 'Se usa la primera que esté puesta, de lo más concreto a lo más general: lo que se escribe para un envío concreto, lo de esa entrada, la plantilla de la cuenta (en su pantalla), la de su red y la global. Si no hay ninguna, la de fábrica de cada red, que se ve bajo cada campo.', 'convoca-publisher' ); ?></p>
 			</div>
 
 			<form method="post" action="options.php">
-				<?php settings_fields( 'convoca_publisher_settings' ); ?>
+				<?php settings_fields( Admin::GRUPO_PLANTILLAS ); ?>
 
 				<h3><?php echo esc_html__( 'Plantilla global', 'convoca-publisher' ); ?></h3>
 				<table class="form-table">
 					<tr>
 						<th scope="row"><?php echo esc_html__( 'Mensaje por defecto', 'convoca-publisher' ); ?></th>
 						<td>
-							<textarea id="cp-plantilla-global" name="convoca_publisher_message_template" rows="3" class="cp-input cp-input--wide"><?php echo esc_textarea( (string) get_option( 'convoca_publisher_message_template', '{title} — {url} {hashtags}' ) ); ?></textarea>
+							<textarea id="cp-plantilla-global" name="convoca_publisher_message_template" rows="3" class="cp-input cp-input--wide" aria-label="<?php echo esc_attr__( 'Mensaje por defecto', 'convoca-publisher' ); ?>"><?php echo esc_textarea( (string) get_option( 'convoca_publisher_message_template', '{title} — {url} {hashtags}' ) ); ?></textarea>
 							<?php self::herramientas( '#cp-plantilla-global', '' ); ?>
 							<p class="description"><?php echo esc_html__( 'Se usa cuando un canal no tiene su propia plantilla.', 'convoca-publisher' ); ?></p>
 						</td>
@@ -75,7 +83,7 @@ final class Vista_Plantillas {
 					?>
 				<div class="cp-channel-template">
 					<h4><?php echo esc_html( $channel->get_name() ); ?></h4>
-					<textarea id="cp-plantilla-<?php echo esc_attr( $channel->get_id() ); ?>" name="<?php echo esc_attr( $tkey ); ?>" rows="3" class="cp-input cp-input--wide" placeholder="<?php echo esc_attr__( 'Usar plantilla global', 'convoca-publisher' ); ?>"><?php echo esc_textarea( (string) $tval ); ?></textarea>
+					<textarea id="cp-plantilla-<?php echo esc_attr( $channel->get_id() ); ?>" name="<?php echo esc_attr( $tkey ); ?>" rows="3" class="cp-input cp-input--wide" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: nombre de la red. */ __( 'Plantilla para %s', 'convoca-publisher' ), $channel->get_name() ) ); ?>" placeholder="<?php echo esc_attr__( 'Usar plantilla global', 'convoca-publisher' ); ?>"><?php echo esc_textarea( (string) $tval ); ?></textarea>
 					<?php
 					self::herramientas(
 						'#cp-plantilla-' . $channel->get_id(),

@@ -39,6 +39,70 @@ final class LogHistoryTest extends TestCase
         return $filas;
     }
 
+    public function testElFiltroDeRedUsaElNombreVisibleDeLaRed(): void
+    {
+        $cuenta = \ConvocaPublisher\Profile_Store::create('facebook', 'Facebook QA', [
+            'convoca_publisher_facebook_token'   => 'tok',
+            'convoca_publisher_facebook_page_id' => '1',
+        ]);
+        $this->assertIsArray($cuenta);
+
+        $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [[
+            'channel'  => (string) $cuenta['id'],
+            'success'  => true,
+            'title'    => 'Entrada',
+            'time'     => '2027-01-01 12:00:00',
+            'post_id'  => 1,
+        ]];
+
+        ob_start();
+        \ConvocaPublisher\Vista_Registro::log_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('>Facebook / Instagram</option>', $html, 'El filtro «Red» lee el nombre, no el id (publisher#151).');
+        $this->assertStringContainsString('value="facebook"', $html, 'El valor sigue siendo el id de la red.');
+        $this->assertStringContainsString('Facebook / Instagram · Facebook QA', $html, 'La fila dice el nombre visible de la cuenta con su red (publisher#144).');
+    }
+
+    public function testLaFechaDelHistorialSaleEnFormatoLegible(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [[
+            'channel' => 'facebook-qa',
+            'success' => true,
+            'title'   => 'Entrada',
+            'time'    => '2027-01-01 12:34:05',
+            'post_id' => 1,
+        ]];
+
+        ob_start();
+        \ConvocaPublisher\Vista_Registro::log_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('01/01/2027 12:34', $html, 'd/m/Y H:i, como el resto del plugin (publisher#144).');
+        $this->assertStringNotContainsString('2027-01-01 12:34:05', $html, 'Nada de la marca de tiempo en bruto.');
+    }
+
+    public function testLaFilaFallidaMuestraElMotivoYElChipConSuClase(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [[
+            'channel'  => 'facebook-qa',
+            'success'  => false,
+            'title'    => 'Entrada #5',
+            'time'     => '2027-01-01 12:34:05',
+            'post_id'  => 5,
+            'response' => 'Malformed access token',
+        ]];
+
+        ob_start();
+        \ConvocaPublisher\Vista_Registro::log_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('cp-status--fail', $html, 'El chip usa la clase de color del plugin (publisher#136).');
+        $this->assertStringContainsString('Falló', $html, 'Y el mismo vocabulario que el filtro de la pantalla.');
+        $this->assertStringContainsString('Malformed access token', $html, 'La fila fallida enseña el motivo guardado en response.');
+        $this->assertStringNotContainsString('>FAIL<', $html, 'Nada de FAIL sin traducir.');
+    }
+
     public function testSePaginaDeVeinticincoEnVeinticincoYLoUltimoPrimero(): void
     {
         $pagina = Log_View::page($this->filas(30), 1, 25);

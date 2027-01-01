@@ -194,10 +194,9 @@ class Metabox {
 		$schedule_ts  = (int) get_post_meta( $post->ID, '_convoca_publisher_schedule_time', true );
 		$schedule_val = $schedule_ts ? wp_date( 'Y-m-d\TH:i', $schedule_ts ) : '';
 		echo '<hr><p><strong>' . esc_html__( 'Programar publicación:', 'convoca-publisher' ) . '</strong></p>';
-		echo '<label class="cp-meta__label">';
-		echo '<input type="datetime-local" name="convoca_publisher_schedule_time" value="' . esc_attr( (string) $schedule_val ) . '" class="cp-meta__input">';
+		echo '<label class="cp-meta__label" for="convoca_publisher_schedule_time">' . esc_html__( 'Fecha y hora de publicación', 'convoca-publisher' ) . '</label>';
+		echo '<input type="datetime-local" id="convoca_publisher_schedule_time" name="convoca_publisher_schedule_time" value="' . esc_attr( (string) $schedule_val ) . '" class="cp-meta__input">';
 		echo '<p class="description cp-meta__help">' . esc_html__( 'Déjalo vacío para publicar al guardar el post.', 'convoca-publisher' ) . '</p>';
-		echo '</label>';
 
 		self::render_message( $post );
 
@@ -212,11 +211,10 @@ class Metabox {
 	 */
 	private static function render_message( \WP_Post $post ): void {
 		$propio  = (string) get_post_meta( $post->ID, Publisher::MESSAGE_META, true );
-		$cuentas = Plugin::accounts();
+		$cuentas = convoca_publisher()->get_channels();
 
 		echo '<hr><p><strong>' . esc_html__( 'Mensaje de esta entrada', 'convoca-publisher' ) . '</strong></p>';
-		echo '<textarea id="convoca-publisher-message" name="convoca_publisher_message" rows="4" class="widefat" placeholder="' . esc_attr__( '{title} — {url}', 'convoca-publisher' ) . '">' . esc_textarea( $propio ) . '</textarea>';
-		echo '<p class="description cp-meta__help">' . esc_html__( 'Vacío = la plantilla de la cuenta. Puedes usar {title}, {excerpt}, {url}, {hashtags}, {date}, {author}.', 'convoca-publisher' ) . '</p>';
+		self::campo_mensaje( $propio );
 
 		if ( array() === $cuentas ) {
 			echo '<p class="description">' . esc_html__( 'Todavía no hay ninguna cuenta configurada.', 'convoca-publisher' ) . '</p>';
@@ -227,36 +225,73 @@ class Metabox {
 		$publicador = Publisher::instance();
 
 		foreach ( $cuentas as $id => $cuenta ) {
-			$red          = $cuenta->get_channel_id();
-			$mensaje      = $publicador ? $publicador->preview_message( $post->ID, (string) $id ) : '';
-			$cuenta_chars = Platform_Rules::count( $red, $mensaje );
-			$limite       = Platform_Rules::limit( $red );
-			$clase        = $cuenta_chars > $limite ? 'cp-contador cp-contador--pasado' : ( $cuenta_chars > (int) ( $limite * 0.9 ) ? 'cp-contador cp-contador--justo' : 'cp-contador' );
-			?>
-			<div class="cp-cuenta" data-cp-resumen data-cp-red="<?php echo esc_attr( $red ); ?>" data-cp-plantilla="<?php echo esc_attr( $mensaje ); ?>">
-				<p class="cp-cuenta__nombre">
-					<strong><?php echo esc_html( $cuenta->get_name() ); ?></strong>
-					<span class="cp-cuenta__red"><?php echo esc_html( $red ); ?></span>
-					<span class="<?php echo esc_attr( $clase ); ?>" data-cp-contador><?php echo esc_html( $cuenta_chars . ' / ' . $limite ); ?></span>
-				</p>
-				<p class="cp-previa" data-cp-previa><?php echo esc_html( $mensaje ); ?></p>
-				<p class="cp-aviso" data-cp-aviso hidden></p>
-				<?php
-				$cp_check = Preflight::validate( (int) $post->ID, (string) $id, false );
-				foreach ( $cp_check['blockers'] as $cp_bloqueo ) {
-					echo '<p class="cp-meta__fail">⛔ ' . esc_html( $cp_bloqueo ) . '</p>';
-				}
-				foreach ( $cp_check['warnings'] as $cp_aviso ) {
-					echo '<p class="cp-meta__warn">⚠️ ' . esc_html( $cp_aviso ) . '</p>';
-				}
-				?>
-				<p>
-					<button type="button" class="button button-small cp-compartir" data-post-id="<?php echo esc_attr( (string) $post->ID ); ?>" data-cuenta="<?php echo esc_attr( (string) $id ); ?>">
-						<?php echo esc_html__( 'Compartir ahora en esta cuenta', 'convoca-publisher' ); ?>
-					</button>
-				</p>
-			</div>
-			<?php
+			self::cuenta_previa( $post, (string) $id, $cuenta, $publicador );
+		}
+	}
+
+	/**
+	 * Campo del mensaje propio de la entrada, con su etiqueta accesible (publisher#137).
+	 *
+	 * @param string $propio Mensaje guardado.
+	 */
+	private static function campo_mensaje( string $propio ): void {
+		echo '<label class="screen-reader-text" for="convoca-publisher-message">' . esc_html__( 'Mensaje de esta entrada', 'convoca-publisher' ) . '</label>';
+		echo '<textarea id="convoca-publisher-message" name="convoca_publisher_message" rows="4" class="widefat" placeholder="' . esc_attr__( '{title} — {url}', 'convoca-publisher' ) . '">' . esc_textarea( $propio ) . '</textarea>';
+		echo '<p class="description cp-meta__help">' . esc_html__( 'Vacío = la plantilla de la cuenta. Puedes usar {title}, {excerpt}, {url}, {hashtags}, {date}, {author}.', 'convoca-publisher' ) . '</p>';
+	}
+
+	/**
+	 * Vista previa y recuento de una cuenta: el mensaje que se enviaría de verdad.
+	 *
+	 * @param \WP_Post                             $post       Entrada.
+	 * @param string                               $id         Id de la cuenta.
+	 * @param Channel_Profile|Channels\ChannelInterface $cuenta     Cuenta.
+	 * @param Publisher|null                       $publicador Publicador, o null si no está disponible.
+	 */
+	private static function cuenta_previa( \WP_Post $post, string $id, Channel_Profile|Channels\ChannelInterface $cuenta, ?Publisher $publicador ): void {
+		$red          = $cuenta instanceof Channel_Profile ? $cuenta->get_channel_id() : $cuenta->get_id();
+		$mensaje      = $publicador ? $publicador->preview_message( $post->ID, $id ) : '';
+		$cuenta_chars = Platform_Rules::count( $red, $mensaje );
+		$limite       = Platform_Rules::limit( $red );
+		$clase        = $cuenta_chars > $limite ? 'cp-contador cp-contador--pasado' : ( $cuenta_chars > (int) ( $limite * 0.9 ) ? 'cp-contador cp-contador--justo' : 'cp-contador' );
+		?>
+		<div class="cp-cuenta" data-cp-resumen data-cp-red="<?php echo esc_attr( $red ); ?>" data-cp-plantilla="<?php echo esc_attr( $mensaje ); ?>">
+			<p class="cp-cuenta__nombre">
+				<strong><?php echo esc_html( $cuenta->get_name() ); ?></strong>
+				<span class="cp-cuenta__red"><?php echo esc_html( $red ); ?></span>
+				<span class="<?php echo esc_attr( $clase ); ?>" data-cp-contador><?php echo esc_html( $cuenta_chars . ' / ' . $limite ); ?></span>
+			</p>
+			<p class="cp-previa" data-cp-previa><?php echo esc_html( $mensaje ); ?></p>
+			<p class="cp-aviso" data-cp-aviso hidden></p>
+			<?php self::bloqueos_y_avisos( (int) $post->ID, $id ); ?>
+			<?php if ( 'publish' === $post->post_status ) : ?>
+			<p>
+				<button type="button" class="button button-small cp-compartir" data-post-id="<?php echo esc_attr( (string) $post->ID ); ?>" data-cuenta="<?php echo esc_attr( $id ); ?>">
+					<?php echo esc_html__( 'Compartir ahora en esta cuenta', 'convoca-publisher' ); ?>
+				</button>
+			</p>
+			<?php else : ?>
+			<p class="description"><?php echo esc_html__( 'Se podrá compartir a mano cuando la entrada esté publicada.', 'convoca-publisher' ); ?></p>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Lo que impediría (bloqueos) o avisaría (avisos) la comprobación previa de esta cuenta.
+	 *
+	 * @param int    $post_id Entrada.
+	 * @param string $id      Id de la cuenta.
+	 */
+	private static function bloqueos_y_avisos( int $post_id, string $id ): void {
+		$cp_check = Preflight::validate( $post_id, $id, false );
+
+		foreach ( $cp_check['blockers'] as $cp_bloqueo ) {
+			echo '<p class="cp-meta__fail">⛔ ' . esc_html( $cp_bloqueo ) . '</p>';
+		}
+
+		foreach ( $cp_check['warnings'] as $cp_aviso ) {
+			echo '<p class="cp-meta__warn">⚠️ ' . esc_html( $cp_aviso ) . '</p>';
 		}
 	}
 
@@ -388,7 +423,7 @@ class Metabox {
 			wp_send_json_error( array( 'message' => __( 'Solo se puede compartir una entrada publicada.', 'convoca-publisher' ) ), 403 );
 		}
 
-		if ( ! in_array( $cuenta, array_map( 'strval', array_keys( Plugin::accounts() ) ), true ) ) {
+		if ( ! in_array( $cuenta, array_map( 'strval', array_keys( convoca_publisher()->get_channels() ) ), true ) ) {
 			wp_send_json_error( array( 'message' => __( 'Esa cuenta no existe.', 'convoca-publisher' ) ), 404 );
 		}
 

@@ -18,9 +18,19 @@ final class FakeChannel implements ChannelInterface
     /**
      * Lo que se le ha mandado, en orden: permite afirmar qué llegó y con qué texto.
      *
-     * @var array<int, array{message: string, url: string, image_url: string}>
+     * @var array<int, array{message: string, url: string, image_url: string, image_alt: string}>
      */
     public array $sent = [];
+
+    /**
+     * Texto alternativo que el publicador deja puesto antes de llamar a publish() (publisher#156).
+     */
+    private string $image_alt = '';
+
+    public function set_image_alt(string $alt): void
+    {
+        $this->image_alt = $alt;
+    }
 
     public function __construct(
         private readonly string $id,
@@ -58,7 +68,7 @@ final class FakeChannel implements ChannelInterface
 
     public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
     {
-        $this->sent[] = ['message' => $message, 'url' => $url, 'image_url' => $image_url];
+        $this->sent[] = ['message' => $message, 'url' => $url, 'image_url' => $image_url, 'image_alt' => $this->image_alt];
 
         if ($this->explota) {
             // Falla DESPUÉS de haber mandado: es el caso ambiguo de publisher#61.

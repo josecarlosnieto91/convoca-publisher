@@ -47,7 +47,10 @@ class Tiktok implements ChannelInterface {
 			);
 		}
 
-		$title = html_entity_decode( wp_trim_words( $message, 15 ) );
+		// El tope de TikTok es 100 caracteres: el mismo que aplica Platform_Rules para esta red y
+		// que enseña la ayuda. Antes se recortaba por palabras a 15 y luego a 100 a mitad de
+		// palabra, mientras el contador admitía hasta 2.200 (publisher#154).
+		$title = html_entity_decode( \ConvocaPublisher\Platform_Rules::trim( 'tiktok', $message ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		// TikTok no publica texto ni fotos por esta vía: necesita un VÍDEO accesible por URL
 		// (Content Posting API v2, `PULL_FROM_URL`). Antes se llamaba a un endpoint v1 obsoleto
@@ -64,7 +67,7 @@ class Tiktok implements ChannelInterface {
 
 		$body = array(
 			'post_info'   => array(
-				'title'           => mb_substr( $title, 0, 100 ),
+				'title'           => $title,
 				'privacy_level'   => 'PUBLIC_TO_EVERYONE',
 				'disable_duet'    => false,
 				'disable_stitch'  => false,
@@ -106,10 +109,14 @@ class Tiktok implements ChannelInterface {
 			);
 		}
 
-		$error = $resp_body['message'] ?? $resp_body['data']['error']['message'] ?? __( 'TikTok no ha explicado el fallo. Reintenta la publicacion; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' );
+		// El motivo de TikTok, con la frase de qué hacer si es de credencial (publisher#151). El
+		// error puede venir en `message` o en `data.error.message`: lo mira Respuestas::mensaje().
 		return array(
 			'success' => false,
-			'error'   => $error,
+			'error'   => Respuestas::mensaje(
+				$resp_body,
+				__( 'TikTok no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' )
+			),
 		);
 	}
 
@@ -218,12 +225,19 @@ class Tiktok implements ChannelInterface {
 
 			$nombre = isset( $body['data']['user']['display_name'] ) ? (string) $body['data']['user']['display_name'] : '';
 
+			$mensaje = __( 'Conexión correcta con TikTok.', 'convoca-publisher' );
+
+			if ( '' !== $nombre ) {
+				$mensaje = sprintf(
+					/* translators: %s: nombre visible de la cuenta de TikTok. */
+					__( 'Conexión correcta con TikTok (%s).', 'convoca-publisher' ),
+					$nombre
+				);
+			}
+
 			return array(
 				'success' => true,
-				'message' => '' !== $nombre
-					/* translators: %s: TikTok display name. */
-					? sprintf( __( 'Conexión correcta con TikTok (%s).', 'convoca-publisher' ), $nombre )
-					: __( 'Conexión correcta con TikTok.', 'convoca-publisher' ),
+				'message' => $mensaje,
 			);
 		}
 

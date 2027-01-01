@@ -380,7 +380,7 @@ namespace ConvocaPublisher\Tests {
                         return true;
                     }
 
-                    public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
+                    public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array
                     {
                         $GLOBALS['_cp_test_envios'][] = $this->id;
 

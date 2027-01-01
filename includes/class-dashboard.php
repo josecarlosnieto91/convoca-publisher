@@ -160,7 +160,7 @@ class Dashboard {
 						<?php echo ! empty( $ultimo['success'] ) ? '✅' : '❌'; ?>
 						<?php echo esc_html( (string) $ultimo['title'] ); ?>
 						<span class="description">
-							<?php echo esc_html( sprintf( '%s · %s', (string) $ultimo['account'], (string) $ultimo['time'] ) ); ?>
+							<?php echo esc_html( sprintf( '%s · %s', Admin\Log_View::etiqueta_cuenta( (string) $ultimo['account'] ), Admin\Log_View::fecha_legible( (string) $ultimo['time'] ) ) ); ?>
 						</span>
 					</li>
 				<?php endforeach; ?>

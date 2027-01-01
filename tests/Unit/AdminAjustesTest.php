@@ -48,4 +48,32 @@ final class AdminAjustesTest extends TestCase
 
         $this->assertSame(['cat_3' => [$cuenta['id']]], $rules);
     }
+
+    // ── El grupo de las plantillas (publisher#135) ─────────────────────────────
+
+    public function test_las_plantillas_viven_en_su_propio_grupo(): void
+    {
+        $GLOBALS['_cp_test_settings'] = [];
+        Admin::register_settings();
+
+        $grupos = $GLOBALS['_cp_test_settings'];
+        $plantillas = $grupos[Admin::GRUPO_PLANTILLAS] ?? [];
+        $general = $grupos['convoca_publisher_settings'] ?? [];
+
+        // Guardar Plantillas solo toca lo registrado en su grupo: `options.php` pone vacío lo
+        // registrado en el grupo que no viaja en el POST.
+        foreach (array_keys(\ConvocaPublisher\Publisher::factory_templates()) as $red) {
+            $clave = 'convoca_publisher_' . $red . '_template';
+            $this->assertArrayHasKey($clave, $plantillas, 'La plantilla de ' . $red . ' se registra aunque no haya cuenta.');
+            $this->assertArrayNotHasKey($clave, $general, $clave . ' no puede estar en el grupo general.');
+        }
+
+        $this->assertArrayHasKey('convoca_publisher_message_template', $plantillas);
+        $this->assertArrayNotHasKey('convoca_publisher_message_template', $general);
+        $this->assertArrayNotHasKey('convoca_publisher_daily_limit', $plantillas, 'Guardar Plantillas no reescribe el límite diario.');
+        $this->assertArrayNotHasKey('convoca_publisher_account_policy', $plantillas, 'Ni la política por cuenta.');
+        $this->assertArrayHasKey('convoca_publisher_daily_limit', $general);
+        $this->assertArrayNotHasKey('convoca_publisher_test_channel', $general, 'El canal de pruebas no viaja en el grupo general.');
+        $this->assertArrayHasKey('convoca_publisher_test_channel', $grupos[Admin::GRUPO_PRUEBA] ?? []);
+    }
 }
