@@ -215,6 +215,20 @@ final class MetaboxTest extends TestCase
 
     public function test_sin_cuentas_configuradas_lo_dice_en_vez_de_dejar_el_hueco(): void
     {
+        $GLOBALS['_cp_publisher_stub'] = new class {
+            public function get_channels(): array
+            {
+                return [];
+            }
+
+            public function get_channel(string $id): ?object
+            {
+                unset($id);
+
+                return null;
+            }
+        };
+
         $html = $this->render();
 
         $this->assertStringContainsString('Todavía no hay ninguna cuenta configurada', $html);
@@ -344,7 +358,7 @@ final class MetaboxTest extends TestCase
         // La cuenta tiene que existir: el handler la valida antes de llegar al publicador.
         $GLOBALS['_cp_test_options']['convoca_publisher_facebook_token']   = 'token';
         $GLOBALS['_cp_test_options']['convoca_publisher_facebook_page_id'] = '123';
-        $_POST = ['post_id' => 10, 'cuenta' => 'facebook'];
+        $_POST = ['post_id' => 10, 'cuenta' => 'fb'];
         // Sin publicador inicializado, el singleton está a null.
         try {
             Metabox::ajax_share();

@@ -765,7 +765,7 @@ class Admin {
 						<td>
 							<select name="convoca_publisher_test_channel">
 								<option value=""><?php echo esc_html__( 'Ninguno: prueba en las redes configuradas', 'convoca-publisher' ); ?></option>
-								<?php foreach ( Plugin::accounts() as $cuenta_id => $cuenta ) : ?>
+								<?php foreach ( convoca_publisher()->get_channels() as $cuenta_id => $cuenta ) : ?>
 									<option value="<?php echo esc_attr( (string) $cuenta_id ); ?>" <?php selected( $canal_de_pruebas, (string) $cuenta_id ); ?>>
 										<?php echo esc_html( $cuenta->get_name() . ' — ' . $cuenta->get_channel_id() ); ?>
 									</option>
@@ -851,7 +851,7 @@ class Admin {
 
 		// El canal tiene que ser una cuenta de ESTE plugin: con un id cualquiera se llegaba a
 		// `publish_to_accounts()` con una clave inventada.
-		$canales = array_map( 'strval', array_keys( Plugin::accounts() ) );
+		$canales = array_map( 'strval', array_keys( convoca_publisher()->get_channels() ) );
 		if ( ! in_array( $canal, $canales, true ) ) {
 			wp_die( esc_html__( 'Ese canal no existe.', 'convoca-publisher' ) );
 		}
@@ -909,7 +909,7 @@ class Admin {
 	private static function avisar_reenvio( string $canal, bool $salio ): void {
 		$nombre = $canal;
 
-		foreach ( Plugin::accounts() as $id => $cuenta ) {
+		foreach ( convoca_publisher()->get_channels() as $id => $cuenta ) {
 			if ( (string) $id === $canal ) {
 				$nombre = $cuenta->get_name();
 				break;
@@ -1071,6 +1071,31 @@ class Admin {
 	}
 
 	/**
+	 * ¿Se puede ofrecer y guardar una cuenta de esta red con la licencia actual?
+	 *
+	 * Las redes PRO (Telegram, Mastodon, TikTok, Google My Business) van con la licencia PRO
+	 * del Publisher. Sin ella, el alta se bloquea en vez de guardar una cuenta que Canales no
+	 * enseña ni el publicador usa (publisher#134).
+	 */
+	public static function red_permitida( string $network_id ): bool {
+		return ! in_array( $network_id, Plugin::REDES_PRO, true ) || Plugin::tiene_licencia_publisher();
+	}
+
+	/**
+	 * Deja un aviso de un solo uso para la pantalla de Canales (lo pinta Vista_Canales).
+	 */
+	public static function aviso_canales( string $mensaje, bool $error = false ): void {
+		set_transient(
+			'convoca_publisher_channels_notice_' . get_current_user_id(),
+			array(
+				'message' => $mensaje,
+				'error'   => $error,
+			),
+			30
+		);
+	}
+
+	/**
 	 * Guardar (o crear) una cuenta.
 	 */
 	public static function handle_save_account(): void {
@@ -1088,6 +1113,20 @@ class Admin {
 
 		if ( ! isset( $networks[ $network_id ] ) ) {
 			wp_die( esc_html__( 'Esa red no existe.', 'convoca-publisher' ) );
+		}
+
+		if ( ! self::red_permitida( $network_id ) ) {
+			self::aviso_canales(
+				sprintf(
+					/* translators: %s: nombre de la red. */
+					__( '%s va con la licencia PRO del Publisher: no se ha guardado la cuenta.', 'convoca-publisher' ),
+					$networks[ $network_id ]->get_name()
+				),
+				true
+			);
+			wp_safe_redirect( self::tab_url( 'channels' ) );
+
+			return;
 		}
 
 		$campos     = $networks[ $network_id ]->get_settings_fields();
@@ -1263,7 +1302,7 @@ class Admin {
 			|| 'publish' !== $post->post_status
 			|| ! current_user_can( 'edit_post', $post->ID )
 			|| ! current_user_can( 'publish_posts' )
-			|| array() === Plugin::accounts()
+			|| array() === convoca_publisher()->get_channels()
 		) {
 			return $acciones;
 		}

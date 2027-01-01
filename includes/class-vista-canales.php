@@ -19,8 +19,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Vista_Canales {
 	public static function render_channels_tab(): void {
-		$networks = Plugin::networks();
-		$accounts = convoca_publisher()->get_channels();
+		$networks     = Plugin::networks();
+		$accounts     = convoca_publisher()->get_channels();
+		$con_licencia = Plugin::tiene_licencia_publisher();
+
+		self::imprimir_aviso_canales();
 
 		$verify_result = get_transient( 'convoca_publisher_verify_result_' . get_current_user_id() );
 
@@ -44,38 +47,49 @@ final class Vista_Canales {
 		}
 
 		if ( empty( $accounts ) ) {
+			$primera = isset( $networks['facebook'] ) ? 'facebook' : (string) array_key_first( $networks );
 			?>
 			<div class="cp-notice">
 				<h2><?php echo esc_html__( 'Por dónde empezar', 'convoca-publisher' ); ?></h2>
 				<p><?php echo esc_html__( 'Todavía no hay ninguna cuenta configurada: mientras no la haya, el plugin no publica en ninguna red. El orden que menos guerra da:', 'convoca-publisher' ); ?></p>
 				<ol class="cp-steps">
 					<li>
-						<strong><?php echo esc_html__( 'Telegram', 'convoca-publisher' ); ?></strong> —
-						<?php echo esc_html__( 'un bot con BotFather y el identificador del chat. Dos minutos y se verifica en un clic.', 'convoca-publisher' ); ?>
+						<strong><?php echo esc_html__( 'Facebook / Instagram', 'convoca-publisher' ); ?></strong> —
+						<?php echo esc_html__( 'la página de Facebook del sitio y, si la usas, su cuenta de Instagram.', 'convoca-publisher' ); ?>
 					</li>
 					<li>
-						<strong><?php echo esc_html__( 'Mastodon', 'convoca-publisher' ); ?></strong> —
-						<?php echo esc_html__( 'la dirección de tu instancia y un token de acceso. No caduca por sí solo.', 'convoca-publisher' ); ?>
+						<strong><?php echo esc_html__( 'Twitter / X', 'convoca-publisher' ); ?></strong> —
+						<?php echo esc_html__( 'la cuenta de X del sitio.', 'convoca-publisher' ); ?>
+					</li>
+					<li>
+						<strong><?php echo esc_html__( 'LinkedIn', 'convoca-publisher' ); ?></strong> —
+						<?php echo esc_html__( 'la página de LinkedIn de la entidad.', 'convoca-publisher' ); ?>
 					</li>
 					<li>
 						<strong><?php echo esc_html__( 'El resto', 'convoca-publisher' ); ?></strong> —
-						<?php echo esc_html__( 'Facebook, LinkedIn, Twitter/X, TikTok y Google piden cuenta de desarrollador y tokens que caducan cada cierto tiempo.', 'convoca-publisher' ); ?>
+						<?php
+						echo esc_html(
+							$con_licencia
+								? __( 'Telegram, Mastodon, TikTok y Google My Business.', 'convoca-publisher' )
+								: __( 'Telegram, Mastodon, TikTok y Google My Business van con la licencia PRO del Publisher: con ella se activan solas.', 'convoca-publisher' )
+						);
+						?>
 					</li>
 				</ol>
-				<?php if ( isset( $networks['telegram'] ) ) : ?>
+				<?php if ( '' !== $primera ) : ?>
 					<p><a class="button button-primary" href="
 					<?php
 					echo esc_url(
 						self::tab_url(
 							'channels',
 							array(
-								'canal' => 'telegram',
+								'canal' => $primera,
 								'nueva' => 1,
 							)
 						)
 					);
 					?>
-																"><?php echo esc_html__( 'Empezar por Telegram', 'convoca-publisher' ); ?></a></p>
+											"><?php echo esc_html__( 'Empezar por Facebook / Instagram', 'convoca-publisher' ); ?></a></p>
 				<?php endif; ?>
 			</div>
 			<?php
@@ -95,11 +109,27 @@ final class Vista_Canales {
 				)
 			);
 			$free = Profile_Store::LIMIT_PER_NETWORK - count( $own );
+			// Las redes PRO no se ofrecen sin licencia: ni tarjeta con «Añadir cuenta» ni alta
+			// que acabe en una cuenta que el plugin no ve (publisher#134).
+			$bloqueada = ! $con_licencia && in_array( (string) $network_id, Plugin::REDES_PRO, true );
 			?>
 			<div class="cp-section">
 				<div class="cp-card__head">
 					<h2><?php echo Icons::svg( (string) $network_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG propio. ?><?php echo esc_html( $network->get_name() ); ?></h2>
-					<?php if ( empty( $own ) ) : ?>
+					<?php if ( $bloqueada ) : ?>
+						<?php
+						// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado propio, ya escapado.
+						echo self::status_badge(
+							array(
+								'key'   => 'pro',
+								'class' => 'cp-status--off',
+								'icon'  => '🔒',
+								'label' => __( 'Licencia PRO', 'convoca-publisher' ),
+							)
+						);
+						// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+						?>
+					<?php elseif ( empty( $own ) ) : ?>
 						<?php
 						// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado propio, ya escapado.
 						echo self::status_badge(
@@ -125,7 +155,9 @@ final class Vista_Canales {
 					<?php endif; ?>
 				</div>
 
-				<?php if ( empty( $own ) ) : ?>
+				<?php if ( $bloqueada ) : ?>
+					<p class="description"><?php echo esc_html__( 'Esta red va con la licencia PRO del Publisher. Sin ella no se pueden añadir cuentas de esta red ni publicar en ella.', 'convoca-publisher' ); ?></p>
+				<?php elseif ( empty( $own ) ) : ?>
 					<p class="description"><?php echo esc_html__( 'Esta red no publica todavía: no tiene ninguna cuenta configurada.', 'convoca-publisher' ); ?></p>
 					<?php if ( '' !== self::token_help( (string) $network_id ) ) : ?>
 						<p class="description"><?php echo self::token_help( (string) $network_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado propio, ya escapado en token_help(). ?></p>
@@ -161,7 +193,9 @@ final class Vista_Canales {
 					</table>
 				<?php endif; ?>
 
-				<?php if ( $free > 0 ) : ?>
+				<?php if ( $bloqueada ) : ?>
+					<?php // Sin licencia PRO no se ofrece el alta: acabaría en una cuenta que Canales no ve. ?>
+				<?php elseif ( $free > 0 ) : ?>
 					<p>
 						<a class="button" href="
 						<?php
@@ -230,6 +264,8 @@ final class Vista_Canales {
 			<p>
 				<a href="<?php echo esc_url( self::tab_url( 'channels' ) ); ?>">&larr; <?php echo esc_html__( 'Todos los canales', 'convoca-publisher' ); ?></a>
 			</p>
+
+			<?php self::imprimir_aviso_canales(); ?>
 
 			<?php if ( $guardado ) : ?>
 				<div class="notice notice-success is-dismissible"><p><?php echo esc_html__( 'Cuenta guardada.', 'convoca-publisher' ); ?></p></div>
@@ -479,6 +515,35 @@ final class Vista_Canales {
 			'class' => 'cp-status--ok',
 			'icon'  => '✅',
 			'label' => __( 'Configurado', 'convoca-publisher' ),
+		);
+	}
+
+	/**
+	 * Aviso de un solo uso de la pantalla de Canales (alta fallida, cuenta borrada, red PRO…).
+	 *
+	 * Lo escribe `Admin` con un transient por usuario y se pinta una vez, en la pestaña o en la
+	 * ficha, porque `admin-post` redirige y el mensaje no puede viajar en la URL.
+	 */
+	public static function imprimir_aviso_canales(): void {
+		$clave = 'convoca_publisher_channels_notice_' . get_current_user_id();
+		$aviso = get_transient( $clave );
+
+		if ( false === $aviso || ! is_array( $aviso ) ) {
+			return;
+		}
+
+		delete_transient( $clave );
+
+		$mensaje = (string) ( $aviso['message'] ?? '' );
+
+		if ( '' === $mensaje ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice %1$s is-dismissible"><p>%2$s</p></div>',
+			! empty( $aviso['error'] ) ? 'notice-error' : 'notice-success',
+			esc_html( $mensaje )
 		);
 	}
 

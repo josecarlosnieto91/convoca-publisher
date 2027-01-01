@@ -332,7 +332,14 @@ namespace ConvocaPublisher\Tests {
                 'convoca_publisher_telegram_chat_id' => '-100',
             ]);
 
-            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            $propia = static fn(): bool => true;
+            add_filter('convoca_publisher_redes_pro', $propia);
+
+            try {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            } finally {
+                remove_filter('convoca_publisher_redes_pro', $propia);
+            }
 
             $this->assertStringContainsString('Telegram — Cuenta principal', $html);
             $this->assertStringContainsString('1 cuenta', $html);
@@ -345,7 +352,36 @@ namespace ConvocaPublisher\Tests {
             $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
 
             $this->assertStringContainsString('Por dónde empezar', $html);
-            $this->assertStringContainsString('Empezar por Telegram', $html);
+            $this->assertStringContainsString('Empezar por Facebook / Instagram', $html, 'El asistente empieza por una red que se puede configurar sin licencia.');
+            $this->assertStringNotContainsString('Empezar por Telegram', $html);
+        }
+
+        public function testSinLicenciaLasRedesProNoOfrecenAnadirCuenta(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+
+            $this->assertStringContainsString('Licencia PRO', $html, 'Las tarjetas PRO se marcan como tales.');
+            $this->assertStringNotContainsString('canal=telegram', $html, 'Sin licencia no se ofrece el alta de Telegram.');
+            $this->assertStringNotContainsString('canal=mastodon', $html);
+            $this->assertStringContainsString('canal=facebook', $html, 'Las redes gratuitas sí se pueden añadir.');
+            $this->assertFalse(Admin::red_permitida('telegram'), 'Guardar una cuenta PRO sin licencia está bloqueado.');
+            $this->assertTrue(Admin::red_permitida('facebook'));
+        }
+
+        public function testConLicenciaLasRedesProOfrecenAnadirCuenta(): void
+        {
+            $con_licencia = static fn(): bool => true;
+            add_filter('convoca_publisher_redes_pro', $con_licencia);
+
+            try {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+                $permitida = Admin::red_permitida('telegram');
+            } finally {
+                remove_filter('convoca_publisher_redes_pro', $con_licencia);
+            }
+
+            $this->assertStringContainsString('canal=telegram', $html);
+            $this->assertTrue($permitida);
         }
 
         public function testConUnCanalConfiguradoYaNoSaleElAsistente(): void
@@ -394,7 +430,14 @@ namespace ConvocaPublisher\Tests {
                 Profile_Store::create('telegram', 'Cuenta ' . $i);
             }
 
-            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            $propia = static fn(): bool => true;
+            add_filter('convoca_publisher_redes_pro', $propia);
+
+            try {
+                $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+            } finally {
+                remove_filter('convoca_publisher_redes_pro', $propia);
+            }
 
             $this->assertStringContainsString('Límite alcanzado', $html);
         }

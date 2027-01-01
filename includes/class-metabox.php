@@ -212,7 +212,7 @@ class Metabox {
 	 */
 	private static function render_message( \WP_Post $post ): void {
 		$propio  = (string) get_post_meta( $post->ID, Publisher::MESSAGE_META, true );
-		$cuentas = Plugin::accounts();
+		$cuentas = convoca_publisher()->get_channels();
 
 		echo '<hr><p><strong>' . esc_html__( 'Mensaje de esta entrada', 'convoca-publisher' ) . '</strong></p>';
 		echo '<textarea id="convoca-publisher-message" name="convoca_publisher_message" rows="4" class="widefat" placeholder="' . esc_attr__( '{title} — {url}', 'convoca-publisher' ) . '">' . esc_textarea( $propio ) . '</textarea>';
@@ -392,7 +392,7 @@ class Metabox {
 			wp_send_json_error( array( 'message' => __( 'Solo se puede compartir una entrada publicada.', 'convoca-publisher' ) ), 403 );
 		}
 
-		if ( ! in_array( $cuenta, array_map( 'strval', array_keys( Plugin::accounts() ) ), true ) ) {
+		if ( ! in_array( $cuenta, array_map( 'strval', array_keys( convoca_publisher()->get_channels() ) ), true ) ) {
 			wp_send_json_error( array( 'message' => __( 'Esa cuenta no existe.', 'convoca-publisher' ) ), 404 );
 		}
 
