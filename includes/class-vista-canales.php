@@ -104,10 +104,10 @@ final class Vista_Canales {
 						// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado propio, ya escapado.
 						echo self::status_badge(
 							array(
-								'key'   => 'missing',
+								'key'   => 'sin-cuenta',
 								'class' => 'cp-status--off',
-								'icon'  => '❌',
-								'label' => __( 'Falta token', 'convoca-publisher' ),
+								'icon'  => '➖',
+								'label' => __( 'Sin cuenta', 'convoca-publisher' ),
 							)
 						);
 						// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped

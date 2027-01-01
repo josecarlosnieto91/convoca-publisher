@@ -320,7 +320,8 @@ namespace ConvocaPublisher\Tests {
             }
 
             $this->assertStringContainsString('cp-status', $html);
-            $this->assertStringContainsString('Falta token', $html);
+            $this->assertStringContainsString('Sin cuenta', $html, 'Una red sin cuentas dice «Sin cuenta», no «Falta token».');
+            $this->assertStringNotContainsString('Falta token', $html, '«Falta token» es solo para una cuenta a la que le falta la credencial.');
             $this->assertStringContainsString('Añadir cuenta', $html);
         }
 
