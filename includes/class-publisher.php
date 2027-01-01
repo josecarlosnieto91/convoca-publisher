@@ -941,9 +941,14 @@ class Publisher {
 		// En las redes que interpretan HTML, lo que viene de la entrada se escapa: un `&` o un `<`
 		// en un título rompen el parseo y la red rechaza el mensaje entero. Nuestro propio `<b>` no
 		// se escapa, porque se añade después.
+		//
+		// En las que no interpretan HTML (Facebook, Instagram, LinkedIn, X, …) WordPress puede
+		// tener guardado el título con entidades (`&amp;`) cuando lo escribió alguien sin
+		// `unfiltered_html`: se decodifican aquí, en el único sitio que sustituye variables, para
+		// que el mensaje diga «Huerto & compost» y no «Huerto &amp; compost» (publisher#153).
 		$escapa = static fn( string $valor ): string => 'html' === Platform_Rules::bold_format( $network )
 			? esc_html( $valor )
-			: $valor;
+			: html_entity_decode( $valor, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		// El título, escapado una sola vez si la red interpreta HTML: se usa para `{title}` y, en
 		// las redes con formato, dentro de `{titulo_negrita}`. Escaparlo dos veces sacaría

@@ -93,6 +93,30 @@ final class TemplateVariablesTest extends TestCase
         $this->assertSame('Pan & vino <gratis>', $sin, 'Donde no hay formato, el texto va tal cual.');
     }
 
+    public function testLasEntidadesGuardadasSeDecodificanEnLasRedesSinHtml(): void
+    {
+        // WordPress guarda `&amp;` cuando el título lo escribe alguien sin `unfiltered_html`.
+        // En las redes que no interpretan HTML la entidad no se decodifica en ninguna parte:
+        // salía «Huerto &amp; compost» publicado tal cual (publisher#153).
+        $titulo    = 'Huerto &amp; compost';
+        $contenido = 'Guía &quot;práctica&quot; de compost.';
+        $post      = $this->entrada($contenido, $titulo);
+        $post->post_excerpt = 'Guía &quot;práctica&quot; de compost.';
+
+        foreach (array('facebook', 'linkedin', 'twitter') as $red) {
+            $mensaje = Publisher::instance()->render_template($post, '{title} — {excerpt}', '', '', $red);
+
+            $this->assertStringContainsString('Huerto & compost', $mensaje, 'En ' . $red . ' sale el &, no la entidad.');
+            $this->assertStringContainsString('"práctica"', $mensaje, 'Y las comillas, no &quot;.');
+            $this->assertStringNotContainsString('&amp;', $mensaje);
+            $this->assertStringNotContainsString('&quot;', $mensaje);
+        }
+
+        // Telegram sí interpreta HTML: sigue escapado como antes.
+        $telegram = $this->sustituir('{title}', $contenido, 'telegram', $titulo);
+        $this->assertStringContainsString('&amp;', $telegram, 'Donde hay formato, se sigue escapando.');
+    }
+
     public function testLosHashtagsRepetidosSalenUnaSolaVez(): void
     {
         // Pasó de verdad en producción: dos etiquetas del sitio daban el mismo
