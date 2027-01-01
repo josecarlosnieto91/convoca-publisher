@@ -125,8 +125,16 @@ class Notifications {
 			return;
 		}
 
+		// Los avisos del plugin salen en SUS pantallas. Antes también en el Escritorio, en
+		// Entradas y en cualquier otra de wp-admin: el descarte no se guardaba en ningún
+		// sitio, así que el aviso reaparecía en cada carga y acababa de ruido de fondo en
+		// todas partes (publisher#140).
+		if ( ! str_contains( (string) $screen->id, 'convoca-publisher' ) ) {
+			return;
+		}
+
 		// 1. Privacy notice reminder (only on plugin pages)
-		if ( str_contains( $screen->id, 'convoca-publisher' ) && ! get_option( 'convoca_publisher_privacy_acknowledged', false ) ) {
+		if ( ! get_option( 'convoca_publisher_privacy_acknowledged', false ) ) {
 			echo '<div class="notice notice-warning is-dismissible cp-notice" data-key="privacy">';
 			echo '<p><strong>🔐 ' . esc_html__( 'Convoca Publisher — Aviso de privacidad', 'convoca-publisher' ) . '</strong></p>';
 			echo '<p>' . esc_html__( 'Este plugin envía datos a APIs de terceros. Por favor, lee y acepta el aviso de privacidad en Configuración.', 'convoca-publisher' ) . '</p>';
@@ -169,8 +177,8 @@ class Notifications {
 				echo '<p>🔄 <strong>' . esc_html__( 'Convoca Publisher:', 'convoca-publisher' ) . '</strong> ';
 				echo esc_html(
 					sprintf(
-					/* translators: %d: number of pending retry publications */
-						__( '%d publicaciones pendientes de reintentar.', 'convoca-publisher' ),
+						/* translators: %d: número de envíos en la cola de reintentos */
+						__( '%d envíos pendientes de reintentar.', 'convoca-publisher' ),
 						$stats['pending']
 					)
 				);
@@ -181,8 +189,8 @@ class Notifications {
 				echo '<p>❌ <strong>' . esc_html__( 'Convoca Publisher:', 'convoca-publisher' ) . '</strong> ';
 				echo esc_html(
 					sprintf(
-					/* translators: %d: number of permanently failed publications */
-						__( '%d publicaciones fallaron definitivamente. Revisa los tokens.', 'convoca-publisher' ),
+						/* translators: %d: número de envíos que fallaron definitivamente */
+						__( '%d envíos fallaron definitivamente. Revisa los tokens.', 'convoca-publisher' ),
 						$stats['failed']
 					)
 				);
