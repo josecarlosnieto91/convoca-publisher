@@ -714,7 +714,9 @@ class Googlemybusiness implements ChannelInterface {
 	 */
 	private static function local_post_body( string $message, string $url, string $image_url ): array {
 		$body = array(
-			'summary'      => mb_substr( html_entity_decode( wp_trim_words( $message, 50 ) ), 0, 1500 ),
+			// Se envía entero si cabe en los 1500 de Google; si no, se recorta por caracteres
+			// conservando el enlace, no por palabras (publisher#154).
+			'summary'      => html_entity_decode( \ConvocaPublisher\Platform_Rules::trim( 'googlemybusiness', $message ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 			'callToAction' => array(
 				'actionType' => 'LEARN_MORE',
 				'url'        => $url,

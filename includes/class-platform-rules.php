@@ -66,7 +66,9 @@ class Platform_Rules {
 			'bold'       => 'html',
 		),
 		'tiktok'           => array(
-			'chars'      => 2200,
+			// El canal recorta el título a 100 caracteres: el contador tiene que medir lo mismo
+			// que se envía (publisher#154).
+			'chars'      => 100,
 			'url_weight' => 0,
 			'hashtags'   => 0,
 			'urls'       => 0,

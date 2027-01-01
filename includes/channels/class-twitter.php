@@ -47,20 +47,21 @@ class Twitter implements ChannelInterface {
 			);
 		}
 
-		$tweet_text = html_entity_decode( wp_trim_words( $message, 25 ) );
+		$tweet_text = html_entity_decode( $message, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		// Si el mensaje ya trae el enlace, no se pega otra vez; y el recorte se calcula sobre lo
 		// que de verdad se va a mandar, no sobre un enlace que ya estaba dentro.
-		$falta = \ConvocaPublisher\Platform_Rules::url_if_missing( $tweet_text, $url );
-		$cola  = '' === $falta ? '' : ' ' . $falta;
+		$falta    = \ConvocaPublisher\Platform_Rules::url_if_missing( $tweet_text, $url );
+		$cola     = '' === $falta ? '' : ' ' . $falta;
+		$completo = trim( $tweet_text . $cola );
 
-		if ( mb_strlen( $tweet_text . $cola ) > 280 ) {
-			$tweet_text = mb_substr( $tweet_text, 0, 260 - mb_strlen( $cola ) ) . '…';
-		}
+		// Se envía entero si cabe en los 280 (con el peso que X da a los enlaces); si no, se
+		// recorta por caracteres conservando el enlace, no por palabras (publisher#154).
+		$tweet = \ConvocaPublisher\Platform_Rules::check( 'twitter', $completo )['fit']
+			? $completo
+			: \ConvocaPublisher\Platform_Rules::trim( 'twitter', $completo );
 
-		$tweet = $tweet_text . $cola;
-
-		$body = array( 'text' => mb_substr( $tweet, 0, 280 ) );
+		$body = array( 'text' => $tweet );
 
 		$aviso = '';
 
@@ -169,7 +170,7 @@ class Twitter implements ChannelInterface {
 			'convoca_publisher_twitter_template'     => array(
 				'title'       => __( 'Plantilla del tweet', 'convoca-publisher' ),
 				'type'        => 'text',
-				'description' => __( '{title}, {excerpt}, {url}, {hashtags}. Máximo 280 caracteres total. Por defecto: {title} {url} {hashtags}', 'convoca-publisher' ),
+				'description' => __( '{title}, {excerpt}, {url}, {hashtags}. Máximo 280 caracteres total. Por defecto: {title} {url}', 'convoca-publisher' ),
 			),
 		);
 	}

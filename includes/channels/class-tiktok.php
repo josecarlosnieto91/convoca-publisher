@@ -47,7 +47,10 @@ class Tiktok implements ChannelInterface {
 			);
 		}
 
-		$title = html_entity_decode( wp_trim_words( $message, 15 ) );
+		// El tope de TikTok es 100 caracteres: el mismo que aplica Platform_Rules para esta red y
+		// que enseña la ayuda. Antes se recortaba por palabras a 15 y luego a 100 a mitad de
+		// palabra, mientras el contador admitía hasta 2.200 (publisher#154).
+		$title = html_entity_decode( \ConvocaPublisher\Platform_Rules::trim( 'tiktok', $message ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		// TikTok no publica texto ni fotos por esta vía: necesita un VÍDEO accesible por URL
 		// (Content Posting API v2, `PULL_FROM_URL`). Antes se llamaba a un endpoint v1 obsoleto
@@ -64,7 +67,7 @@ class Tiktok implements ChannelInterface {
 
 		$body = array(
 			'post_info'   => array(
-				'title'           => mb_substr( $title, 0, 100 ),
+				'title'           => $title,
 				'privacy_level'   => 'PUBLIC_TO_EVERYONE',
 				'disable_duet'    => false,
 				'disable_stitch'  => false,
