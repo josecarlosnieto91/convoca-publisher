@@ -174,6 +174,26 @@ namespace ConvocaPublisher\Tests {
             $this->assertArrayNotHasKey($ids[1], $resultado, 'La cuenta desmarcada no recibe nada.');
         }
 
+        public function testElTextoAlternativoDeLaImagenLlegaALaCuenta(): void
+        {
+            $ids = $this->cuentas();
+            $this->entrada();
+            $GLOBALS['_cp_test_thumbnail_id'] = 55;
+            $GLOBALS['_cp_test_postmeta'][55]['_wp_attachment_image_alt'] = 'Huerto comunitario en Siero';
+
+            try {
+                (new Publisher($this->canales))->publish_to_accounts(77, [$ids[0]], true, false);
+            } finally {
+                unset($GLOBALS['_cp_test_thumbnail_id']);
+            }
+
+            $this->assertSame(
+                'Huerto comunitario en Siero',
+                $this->canales[$ids[0]]->sent[0]['image_alt'] ?? null,
+                'El alt que ya está en la Mediateca viaja al canal (publisher#156).'
+            );
+        }
+
         public function testCompartirAManoEnUnaCuentaDesmarcadaSiEnvia(): void
         {
             $ids = $this->cuentas();
@@ -198,7 +218,7 @@ namespace ConvocaPublisher\Tests {
                 public function get_channel_id(): string { return 'twitter'; }
                 public function get_name(): string { return 'X — Sin credenciales'; }
                 public function is_available(): bool { return false; }
-                public function publish(int $post_id, string $message, string $url, string $image_url = ''): array { return ['success' => true]; }
+                public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array { return ['success' => true]; }
                 public function verify_connection(): array { return ['success' => false, 'message' => '']; }
                 public function get_settings_fields(): array { return []; }
                 public function validate_settings(array $settings): array { return []; }

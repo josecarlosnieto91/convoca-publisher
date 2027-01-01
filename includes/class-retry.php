@@ -509,7 +509,7 @@ class Retry {
 		}
 
 		$image  = (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( (int) $item->post_id ), 'full' );
-		$result = $channel->publish( (int) $item->post_id, $message, (string) get_permalink( $post ), $image );
+		$result = $channel->publish( (int) $item->post_id, $message, (string) get_permalink( $post ), $image, Publisher::get_featured_image_alt( (int) $item->post_id ) );
 
 		$wpdb->delete( $table, array( 'id' => $id ) );
 		delete_post_meta( (int) $item->post_id, '_convoca_publisher_moderation' );
@@ -731,7 +731,7 @@ class Retry {
 			$url     = get_permalink( $post );
 			$message = (string) ( $item->payload ?? '' );
 			$image   = (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( (int) $item->post_id ), 'full' );
-			$result  = $channel->publish( (int) $item->post_id, $message, $url, $image );
+			$result  = $channel->publish( (int) $item->post_id, $message, $url, $image, Publisher::get_featured_image_alt( (int) $item->post_id ) );
 
 			if ( ! empty( $result['success'] ) ) {
 				$wpdb->delete( $table, array( 'id' => $item->id ) );

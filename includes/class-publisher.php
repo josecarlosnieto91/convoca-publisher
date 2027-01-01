@@ -305,6 +305,7 @@ class Publisher {
 
 		$url       = get_permalink( $post );
 		$image_url = $this->get_featured_image( $post );
+		$image_alt = self::get_featured_image_alt( $post_id );
 		$hashtags  = $this->get_post_hashtags( $post );
 		$results   = array();
 
@@ -499,7 +500,7 @@ class Publisher {
 			}
 
 			try {
-				$result = $channel->publish( $post_id, $message, $url, $image_url );
+				$result = $channel->publish( $post_id, $message, $url, $image_url, $image_alt );
 
 				// El texto de error viene de la red (o de `WP_Error`, que arrastra la URL con el
 				// token dentro). Se limpia aquí, en el único punto por el que pasan todos los
@@ -748,7 +749,8 @@ class Publisher {
 			$post_id,
 			$this->preview_message( $post_id, $channel_id ),
 			(string) get_permalink( $post ),
-			$this->get_featured_image( $post )
+			$this->get_featured_image( $post ),
+			self::get_featured_image_alt( $post_id )
 		);
 
 		// Una prueba manda un mensaje de verdad, así que tiene que dejar rastro: si no, «¿salió?»
@@ -1126,6 +1128,24 @@ class Publisher {
 		}
 		$image = wp_get_attachment_image_src( $thumb_id, 'large' );
 		return $image ? $image[0] : '';
+	}
+
+	/**
+	 * Texto alternativo de la imagen destacada: el `alt` que ya está en la Mediateca.
+	 *
+	 * Viaja al canal como quinto argumento de `publish()`; solo lo usan Mastodon y X, que lo
+	 * admiten (publisher#156).
+	 *
+	 * @param int $post_id Entrada.
+	 */
+	public static function get_featured_image_alt( int $post_id ): string {
+		$thumb_id = (int) get_post_thumbnail_id( $post_id );
+
+		if ( $thumb_id <= 0 ) {
+			return '';
+		}
+
+		return trim( (string) get_post_meta( $thumb_id, '_wp_attachment_image_alt', true ) );
 	}
 
 	/**

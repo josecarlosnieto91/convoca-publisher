@@ -72,7 +72,7 @@ class RetryAndModerationTest extends TestCase
                 return true;
             }
 
-            public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
+            public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array
             {
                 return ($this->onPublish)($post_id, $message, $url, $image_url);
             }

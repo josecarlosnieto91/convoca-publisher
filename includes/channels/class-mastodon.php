@@ -36,7 +36,7 @@ class Mastodon implements ChannelInterface {
 		return ! empty( Ajustes::texto( 'convoca_publisher_mastodon_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_mastodon_server' ) );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
+	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
 		$token      = Ajustes::texto( 'convoca_publisher_mastodon_token' );
 		$server     = rtrim( (string) Ajustes::texto( 'convoca_publisher_mastodon_server' ), '/' );
 		$visibility = Ajustes::texto( 'convoca_publisher_mastodon_visibility', 'public' );
@@ -85,7 +85,7 @@ class Mastodon implements ChannelInterface {
 		$aviso_imagen = '';
 
 		if ( ! empty( $image_url ) ) {
-			$subida = self::subir_imagen( $server, $token, $image_url );
+			$subida = self::subir_imagen( $server, $token, $image_url, $image_alt );
 
 			if ( '' !== (string) $subida['id'] ) {
 				$body['media_ids'] = array( $subida['id'] );
@@ -183,16 +183,28 @@ class Mastodon implements ChannelInterface {
 	/**
 	 * Cuerpo `multipart/form-data` de la subida.
 	 *
+	 * Con texto alternativo, Mastodon lo lee de la parte `description` (publisher#156).
+	 *
 	 * @param string               $boundary Frontera.
 	 * @param array{mime: string, extension: string} $tipos Tipo y extensión.
 	 * @param string               $cuerpo   Bytes de la imagen.
+	 * @param string               $alt      Texto alternativo (vacío = no se manda).
 	 * @return string
 	 */
-	private static function cuerpo_multipart( string $boundary, array $tipos, string $cuerpo ): string {
+	private static function cuerpo_multipart( string $boundary, array $tipos, string $cuerpo, string $alt = '' ): string {
+		$descripcion = '';
+
+		if ( '' !== trim( $alt ) ) {
+			$descripcion = "--{$boundary}\r\n"
+				. 'Content-Disposition: form-data; name="description"' . "\r\n\r\n"
+				. $alt . "\r\n";
+		}
+
 		return "--{$boundary}\r\n"
 			. 'Content-Disposition: form-data; name="file"; filename="imagen.' . $tipos['extension'] . '"' . "\r\n"
 			. "Content-Type: {$tipos['mime']}\r\n\r\n"
 			. $cuerpo . "\r\n"
+			. $descripcion
 			. "--{$boundary}--";
 	}
 
@@ -202,9 +214,10 @@ class Mastodon implements ChannelInterface {
 	 * @param string $server    Servidor.
 	 * @param string $token     Token.
 	 * @param string $image_url URL de la imagen.
+	 * @param string $alt       Texto alternativo de la imagen (vacío = sin descripción).
 	 * @return array{id: string, aviso: string}
 	 */
-	private static function subir_imagen( string $server, string $token, string $image_url ): array {
+	private static function subir_imagen( string $server, string $token, string $image_url, string $alt = '' ): array {
 		$bajada = wp_safe_remote_get( $image_url, array( 'timeout' => 15 ) );
 
 		if ( is_wp_error( $bajada ) || 200 !== (int) wp_remote_retrieve_response_code( $bajada ) ) {
@@ -225,7 +238,7 @@ class Mastodon implements ChannelInterface {
 					'Authorization' => "Bearer {$token}",
 					'Content-Type'  => "multipart/form-data; boundary={$boundary}",
 				),
-				'body'    => self::cuerpo_multipart( $boundary, $tipos, $cuerpo ),
+				'body'    => self::cuerpo_multipart( $boundary, $tipos, $cuerpo, $alt ),
 				'timeout' => 30,
 			)
 		);

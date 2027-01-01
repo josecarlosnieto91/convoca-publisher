@@ -36,7 +36,7 @@ class Tiktok implements ChannelInterface {
 		return ! empty( Ajustes::texto( 'convoca_publisher_tiktok_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_tiktok_open_id' ) );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
+	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
 		$token   = Ajustes::texto( 'convoca_publisher_tiktok_token' );
 		$open_id = Ajustes::texto( 'convoca_publisher_tiktok_open_id' );
 

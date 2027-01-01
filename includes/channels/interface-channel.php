@@ -32,13 +32,16 @@ interface ChannelInterface {
 	 * @param string $message
 	 * @param string $url
 	 * @param string $image_url
+	 * @param string $image_alt Texto alternativo de la imagen (el `alt` de la Mediateca). Solo
+	 *                          lo usan las redes que lo admiten (Mastodon y X); las demás lo
+	 *                          ignoran (publisher#156).
 	 * `notice` es para los envíos que salen bien a medias: el muro de Facebook se publica y
 	 * Instagram falla, por ejemplo. No es un fallo (reintentar duplicaría lo ya publicado),
 	 * pero hay que contarlo.
 	 *
 	 * @return array{success: bool, post_id?: string, error?: string, networks?: string, notice?: string}
 	 */
-	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array;
+	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array;
 
 	/**
 	 * Ajustes que necesita esta red en el panel (campos, tipo y ayuda).

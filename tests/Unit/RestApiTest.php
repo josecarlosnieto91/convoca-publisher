@@ -392,7 +392,7 @@ final class RestApiTest extends TestCase
                 return false;
             }
 
-            public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
+            public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array
             {
                 $this->sent[] = ['message' => $message, 'url' => $url];
 

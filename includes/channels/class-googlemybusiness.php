@@ -106,7 +106,7 @@ class Googlemybusiness implements ChannelInterface {
 		return '' !== $location && ( '' !== $token || '' !== $refresh );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
+	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
 		$location = $this->setting( 'convoca_publisher_gmb_location' );
 
 		if ( '' === $location ) {

@@ -35,7 +35,7 @@ namespace ConvocaPublisher\Channels {
             return false;
         }
 
-        public function publish(int $post_id, string $message, string $url, string $image_url = ''): array
+        public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array
         {
             return ['success' => false, 'error' => 'abstracto'];
         }
@@ -188,7 +188,7 @@ namespace ConvocaPublisher\Tests {
                     public function get_id(): string { return 'inventado'; }
                     public function get_name(): string { return 'Inventado'; }
                     public function is_available(): bool { return true; }
-                    public function publish(int $post_id, string $message, string $url, string $image_url = ''): array { return ['success' => true]; }
+                    public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array { return ['success' => true]; }
                     public function get_settings_fields(): array { return ['inventado_token' => ['label' => 'Token']]; }
                     public function validate_settings(array $settings): array { return []; }
                     public function verify_connection(): array { return ['success' => true]; }
@@ -239,7 +239,7 @@ namespace ConvocaPublisher\Tests {
                     public function get_id(): string { return 'ID_AQUI'; }
                     public function get_name(): string { return 'Prueba'; }
                     public function is_available(): bool { return true; }
-                    public function publish(int $post_id, string $message, string $url, string $image_url = ''): array { return ['success' => true]; }
+                    public function publish(int $post_id, string $message, string $url, string $image_url = '', string $image_alt = ''): array { return ['success' => true]; }
                     public function get_settings_fields(): array { return []; }
                     public function validate_settings(array $settings): array { return []; }
                     public function verify_connection(): array { return ['success' => true]; }

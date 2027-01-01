@@ -36,7 +36,7 @@ class Linkedin implements ChannelInterface {
 		return ! empty( Ajustes::texto( 'convoca_publisher_linkedin_token' ) ) && ! empty( Ajustes::texto( 'convoca_publisher_linkedin_urn' ) );
 	}
 
-	public function publish( int $post_id, string $message, string $url, string $image_url = '' ): array {
+	public function publish( int $post_id, string $message, string $url, string $image_url = '', string $image_alt = '' ): array {
 		$token = Ajustes::texto( 'convoca_publisher_linkedin_token' );
 		$urn   = Ajustes::texto( 'convoca_publisher_linkedin_urn' );
 
