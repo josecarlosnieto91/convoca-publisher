@@ -21,6 +21,21 @@ defined( 'ABSPATH' ) || exit;
 
 class Admin {
 
+	/**
+	 * Grupo de opciones de las plantillas.
+	 *
+	 * Las plantillas van en su propio grupo porque `options.php` actualiza **todo** lo
+	 * registrado en el grupo que trae el formulario, poniendo vacío lo que no viaja en ese
+	 * POST: guardar una plantilla apagaba el límite diario, el espaciado, los avisos y la
+	 * política por cuenta (publisher#135).
+	 */
+	public const GRUPO_PLANTILLAS = 'convoca_publisher_templates';
+
+	/**
+	 * Grupo de la pestaña Probar (solo el canal de pruebas).
+	 */
+	public const GRUPO_PRUEBA = 'convoca_publisher_admin_test';
+
 	public static function init(): void {
 		add_action( 'admin_menu', array( self::class, 'add_menu_page' ) );
 		add_action( 'admin_init', array( self::class, 'register_settings' ) );
@@ -76,22 +91,21 @@ class Admin {
 	}
 
 	public static function register_settings(): void {
+		// Las plantillas de red se registran siempre, haya cuenta o no (y sin licencia): son
+		// las opciones `convoca_publisher_<red>_template` que lee el publicador. Antes solo
+		// se registraban las de las redes con cuenta, así que escribir en LinkedIn o X sin
+		// tener cuenta de esa red se descartaba al guardar (publisher#135).
+		foreach ( array_keys( Publisher::factory_templates() ) as $red ) {
+			self::registrar_plantilla( 'convoca_publisher_' . $red . '_template' );
+		}
+
 		$channels = convoca_publisher()->get_channels();
 		foreach ( $channels as $channel ) {
 			foreach ( $channel->get_settings_fields() as $key => $field ) {
 				if ( str_ends_with( $key, '_template' ) ) {
 					// `wp_kses_post` y no `sanitize_text_field`: la segunda borra los saltos
 					// de línea, así que una plantilla de varias líneas volvía hecha una sola.
-					register_setting(
-						'convoca_publisher_settings',
-						$key,
-						array(
-							'type'              => 'string',
-							'sanitize_callback' => 'wp_kses_post',
-							'show_in_rest'      => false,
-							'default'           => '',
-						)
-					);
+					self::registrar_plantilla( (string) $key );
 				} elseif ( 'password' === $field['type'] ) {
 					// Una credencial no se limpia como texto visible: `sanitize_text_field` colapsa
 					// espacios y quita `<` y `>`, y cambiarle un byte a un token es dejarlo inválido
@@ -142,7 +156,7 @@ class Admin {
 			)
 		);
 		register_setting(
-			'convoca_publisher_settings',
+			self::GRUPO_PLANTILLAS,
 			'convoca_publisher_message_template',
 			array(
 				'type'              => 'string',
@@ -151,7 +165,7 @@ class Admin {
 			)
 		);
 		register_setting(
-			'convoca_publisher_settings',
+			self::GRUPO_PRUEBA,
 			'convoca_publisher_test_channel',
 			array(
 				'type'              => 'string',
@@ -243,6 +257,25 @@ class Admin {
 				'sanitize_callback' => array( self::class, 'sanitize_routing' ),
 				'show_in_rest'      => false,
 				'default'           => array(),
+			)
+		);
+	}
+
+	/**
+	 * Registra una opción de plantilla en el grupo de plantillas.
+	 *
+	 * `wp_kses_post` y no `sanitize_text_field`: la segunda borra los saltos de línea, así que
+	 * una plantilla de varias líneas volvía hecha una sola.
+	 */
+	private static function registrar_plantilla( string $key ): void {
+		register_setting(
+			self::GRUPO_PLANTILLAS,
+			$key,
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => 'wp_kses_post',
+				'show_in_rest'      => false,
+				'default'           => '',
 			)
 		);
 	}
@@ -758,7 +791,7 @@ class Admin {
 
 			<?php $canal_de_pruebas = (string) get_option( 'convoca_publisher_test_channel', '' ); ?>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'convoca_publisher_settings' ); ?>
+				<?php settings_fields( self::GRUPO_PRUEBA ); ?>
 				<table class="form-table">
 					<tr>
 						<th scope="row"><?php echo esc_html__( 'Canal de pruebas', 'convoca-publisher' ); ?></th>

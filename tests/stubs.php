@@ -105,7 +105,12 @@ function add_option(string $option, mixed $value, string $deprecated = '', bool 
 
     return true;
 }
-function register_setting(string $option_group, string $option_name, array $args = []): void {}
+function register_setting(string $option_group, string $option_name, array $args = []): void
+{
+    // Se apunta: es la única forma de comprobar en qué grupo queda cada opción (options.php
+    // guarda TODO lo registrado en el grupo que trae el formulario).
+    $GLOBALS['_cp_test_settings'][$option_group][$option_name] = $args;
+}
 
 // --- WP Core ---
 function wp_salt(string $scheme = 'auth'): string
@@ -782,7 +787,10 @@ function submit_button(string $text = '', string $type = 'primary', string $name
 {
     echo '<button type="submit">' . esc_html($text) . '</button>';
 }
-function settings_fields(string $option_group): void {}
+function settings_fields(string $option_group): void
+{
+    echo '<input type="hidden" name="option_page" value="' . esc_attr($option_group) . '" />';
+}
 function wp_kses_post(string $data): string
 {
     // Aproximación: quita el HTML que no pintaría nada en un texto de ajustes. kses de verdad

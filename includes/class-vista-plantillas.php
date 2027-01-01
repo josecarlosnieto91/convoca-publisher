@@ -51,7 +51,7 @@ final class Vista_Plantillas {
 			</div>
 
 			<form method="post" action="options.php">
-				<?php settings_fields( 'convoca_publisher_settings' ); ?>
+				<?php settings_fields( Admin::GRUPO_PLANTILLAS ); ?>
 
 				<h3><?php echo esc_html__( 'Plantilla global', 'convoca-publisher' ); ?></h3>
 				<table class="form-table">

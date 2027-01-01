@@ -80,6 +80,7 @@ namespace ConvocaPublisher\Tests {
                 'El campo global ya no es de una línea.'
             );
             $this->assertStringContainsString('la de fábrica para esta red', $html, 'Cada red dice con qué se queda si no escribes nada.');
+            $this->assertStringContainsString('name="option_page" value="convoca_publisher_templates"', $html, 'El formulario de Plantillas guarda solo su grupo.');
         }
 
         public function testLasVariablesSalenDeUnaSolaListaYSePuedenInsertar(): void
