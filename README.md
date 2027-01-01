@@ -175,8 +175,7 @@ composer test        # la puerta: estilo del proyecto (phpcs), phpstan, segurida
 composer test:unit   # solo las unitarias
 ```
 
-`composer test:cs` **no** entra en `composer test`: es el formateador (`php-cs-fixer`) con sus reglas por
-defecto, y este proyecto no las sigue —pide reformatear 35 de 66 ficheros por alineación de `?? ''`—.
-El estilo que se exige es `composer test:phpcs`, que es el reglamento del proyecto (`.phpcs.xml.dist`) y
-el mismo que corre el CI. Si alguien quiere pasar el formateador, `composer test:cs-fix` lo aplica, pero
-revísalo antes de comitear: es cosmético.
+`composer test:cs` ya **no existe**: era el formateador (`php-cs-fixer`) con sus reglas por defecto, que
+pedía reformatear la mayoría de los ficheros y nunca se ejecutaba en el CI. El formateo no es gate; la
+puerta de estilo es `composer test:phpcs` (`.phpcs.xml.dist`), que es la que corre el CI. La decisión
+está explicada en [docs/deuda-tecnica.md](docs/deuda-tecnica.md).
