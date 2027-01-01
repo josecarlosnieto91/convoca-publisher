@@ -203,8 +203,8 @@ class Rest {
 			// entrada (desmarcadas, sin credenciales o fuera del enrutado no) y con su
 			// política (observar/manual no envían). Antes anunciaba envíos en cualquier
 			// cuenta, incluso en las que el publicador no tocaría (publisher#130).
-			$filtro   = array_values( array_map( 'strval', (array) ( $channels_filter ?? array() ) ) );
-			$results  = array();
+			$filtro  = array_values( array_map( 'strval', (array) ( $channels_filter ?? array() ) ) );
+			$results = array();
 
 			foreach ( $publisher->preview_post( (int) $post_id ) as $id => $result ) {
 				$id = (string) $id;

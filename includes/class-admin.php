@@ -799,8 +799,11 @@ class Admin {
 							<select name="convoca_publisher_test_channel">
 								<option value=""><?php echo esc_html__( 'Ninguno: prueba en las redes configuradas', 'convoca-publisher' ); ?></option>
 								<?php foreach ( convoca_publisher()->get_channels() as $cuenta_id => $cuenta ) : ?>
+									<?php
+									$cp_red = $cuenta instanceof Channel_Profile ? $cuenta->get_channel_id() : $cuenta->get_id();
+									?>
 									<option value="<?php echo esc_attr( (string) $cuenta_id ); ?>" <?php selected( $canal_de_pruebas, (string) $cuenta_id ); ?>>
-										<?php echo esc_html( $cuenta->get_name() . ' — ' . $cuenta->get_channel_id() ); ?>
+										<?php echo esc_html( $cuenta->get_name() . ' — ' . $cp_red ); ?>
 									</option>
 								<?php endforeach; ?>
 							</select>

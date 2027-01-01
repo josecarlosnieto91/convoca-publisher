@@ -227,7 +227,7 @@ class Metabox {
 		$publicador = Publisher::instance();
 
 		foreach ( $cuentas as $id => $cuenta ) {
-			$red          = $cuenta->get_channel_id();
+			$red          = $cuenta instanceof Channel_Profile ? $cuenta->get_channel_id() : $cuenta->get_id();
 			$mensaje      = $publicador ? $publicador->preview_message( $post->ID, (string) $id ) : '';
 			$cuenta_chars = Platform_Rules::count( $red, $mensaje );
 			$limite       = Platform_Rules::limit( $red );
