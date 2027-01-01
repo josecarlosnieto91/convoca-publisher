@@ -87,6 +87,22 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringContainsString('Recolocar ahora', $html);
         }
 
+        public function testElCalendarioSeManejaConTecladoYSeAnuncia(): void
+        {
+            [$post] = $this->escenario();
+
+            $html = $this->render([]);
+
+            $this->assertStringContainsString('aria-label="Mes anterior"', $html, 'Las flechas tienen nombre (publisher#147).');
+            $this->assertStringContainsString('aria-label="Mes siguiente"', $html);
+            $this->assertStringContainsString('aria-current="page"', $html, 'La vista activa se anuncia.');
+            $this->assertStringContainsString('tabindex="0"', $html, 'Los envíos se pueden enfocar con el teclado.');
+            $this->assertStringContainsString('usa la lista de abajo', $html, 'Y se anuncia la alternativa de teclado.');
+            $this->assertStringContainsString('Mover Fiesta del centro en Telegram — Cuenta principal', $html, 'Los botones dicen sobre qué envío actúan.');
+            $this->assertStringContainsString('Quitar Fiesta del centro en Telegram — Cuenta principal', $html);
+            $this->assertStringContainsString('Cuándo para Fiesta del centro en Telegram — Cuenta principal', $html);
+        }
+
         public function testLaVistaDeSemanaPintaSieteDias(): void
         {
             $this->escenario();

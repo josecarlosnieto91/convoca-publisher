@@ -61,6 +61,25 @@ final class LogHistoryTest extends TestCase
 
         $this->assertStringContainsString('>Facebook / Instagram</option>', $html, 'El filtro «Red» lee el nombre, no el id (publisher#151).');
         $this->assertStringContainsString('value="facebook"', $html, 'El valor sigue siendo el id de la red.');
+        $this->assertStringContainsString('Facebook / Instagram · Facebook QA', $html, 'La fila dice el nombre visible de la cuenta con su red (publisher#144).');
+    }
+
+    public function testLaFechaDelHistorialSaleEnFormatoLegible(): void
+    {
+        $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [[
+            'channel' => 'facebook-qa',
+            'success' => true,
+            'title'   => 'Entrada',
+            'time'    => '2027-01-01 12:34:05',
+            'post_id' => 1,
+        ]];
+
+        ob_start();
+        \ConvocaPublisher\Vista_Registro::log_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('01/01/2027 12:34', $html, 'd/m/Y H:i, como el resto del plugin (publisher#144).');
+        $this->assertStringNotContainsString('2027-01-01 12:34:05', $html, 'Nada de la marca de tiempo en bruto.');
     }
 
     public function testLaFilaFallidaMuestraElMotivoYElChipConSuClase(): void

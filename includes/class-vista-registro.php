@@ -90,7 +90,7 @@ final class Vista_Registro {
 					<select name="cp-cuenta" id="cp-cuenta">
 						<option value=""><?php echo esc_html__( 'Todas', 'convoca-publisher' ); ?></option>
 						<?php foreach ( $datos['accounts'] as $id_cuenta => $etiqueta ) : ?>
-							<option value="<?php echo esc_attr( $id_cuenta ); ?>" <?php selected( $cuenta, (string) $id_cuenta ); ?>><?php echo esc_html( Admin\Log_View::label( (string) $id_cuenta, $redes, $nombres ) ); ?></option>
+							<option value="<?php echo esc_attr( $id_cuenta ); ?>" <?php selected( $cuenta, (string) $id_cuenta ); ?>><?php echo esc_html( Admin\Log_View::label( (string) $id_cuenta, $redes, $nombres, $nombres_red ) ); ?></option>
 						<?php endforeach; ?>
 					</select>
 
@@ -148,8 +148,8 @@ final class Vista_Registro {
 								<span class="cp-status <?php echo esc_attr( $log_clase ); ?>">
 									<?php echo esc_html( $log_texto ); ?>
 								</span>
-								<span class="cp-log__time"><?php echo isset( $log['time'] ) ? esc_html( (string) $log['time'] ) : ''; ?></span>
-								<span class="cp-log__channel"><?php echo esc_html( Admin\Log_View::label( (string) ( $log['channel'] ?? '' ), $redes, $nombres ) ); ?></span>
+								<span class="cp-log__time"><?php echo isset( $log['time'] ) ? esc_html( Admin\Log_View::fecha_legible( (string) $log['time'] ) ) : ''; ?></span>
+								<span class="cp-log__channel"><?php echo esc_html( Admin\Log_View::label( (string) ( $log['channel'] ?? '' ), $redes, $nombres, $nombres_red ) ); ?></span>
 								<span class="cp-log__title"><?php echo isset( $log['title'] ) ? esc_html( (string) $log['title'] ) : ''; ?></span>
 								<?php if ( '' !== $log_motivo ) : ?>
 									<span class="cp-log__response"><?php echo esc_html( $log_motivo ); ?></span>
@@ -316,17 +316,18 @@ endif;
 			<?php endif; ?>
 		</div>
 		<div class="cp-section">
-			<h2><?php echo esc_html__( 'Cola de moderación', 'convoca-publisher' ); ?></h2>
+			<h2><?php echo esc_html__( 'Cola de revisión (registros anteriores)', 'convoca-publisher' ); ?></h2>
+			<p class="description"><?php echo esc_html__( 'Filas que dejó la cola de revisión de versiones anteriores del plugin. Se publican o se descartan igual que las propuestas de arriba.', 'convoca-publisher' ); ?></p>
 			<?php if ( empty( $items ) ) : ?>
 				<p><?php echo esc_html__( 'No hay publicaciones pendientes de revisión.', 'convoca-publisher' ); ?></p>
 			<?php else : ?>
-				<table class="widefat striped">
+				<table class="wp-list-table widefat striped">
 					<thead>
 						<tr>
-							<th><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></th>
-							<th><?php echo esc_html__( 'Canal', 'convoca-publisher' ); ?></th>
-							<th><?php echo esc_html__( 'Fecha', 'convoca-publisher' ); ?></th>
-							<th><?php echo esc_html__( 'Acciones', 'convoca-publisher' ); ?></th>
+							<th scope="col"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></th>
+							<th scope="col"><?php echo esc_html__( 'Canal', 'convoca-publisher' ); ?></th>
+							<th scope="col"><?php echo esc_html__( 'Fecha', 'convoca-publisher' ); ?></th>
+							<th scope="col"><?php echo esc_html__( 'Acciones', 'convoca-publisher' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -352,20 +353,20 @@ endif;
 									<?php echo esc_html__( '(entrada eliminada)', 'convoca-publisher' ) . ' #' . intval( $item->post_id ); ?>
 								<?php endif; ?>
 							</td>
-							<td><?php echo esc_html( (string) $item->channel ); ?></td>
-							<td><?php echo esc_html( (string) ( $item->created_at ?? '' ) ); ?></td>
+							<td><?php echo esc_html( Admin\Log_View::etiqueta_cuenta( (string) $item->channel ) ); ?></td>
+							<td><?php echo esc_html( Admin\Log_View::fecha_legible( (string) ( $item->created_at ?? '' ) ) ); ?></td>
 							<td>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-acciones">
 									<input type="hidden" name="action" value="convoca_publisher_approve_review">
 									<input type="hidden" name="id" value="<?php echo (int) $review_id; ?>">
 									<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $review_id ); ?>
-									<button type="submit" class="button button-primary"><?php echo esc_html__( 'Aprobar', 'convoca-publisher' ); ?></button>
+									<button type="submit" class="button button-primary"><?php echo esc_html__( 'Publicar ahora', 'convoca-publisher' ); ?></button>
 								</form>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-acciones">
 									<input type="hidden" name="action" value="convoca_publisher_reject_review">
 									<input type="hidden" name="id" value="<?php echo (int) $review_id; ?>">
 									<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $review_id ); ?>
-									<button type="submit" class="button"><?php echo esc_html__( 'Rechazar', 'convoca-publisher' ); ?></button>
+									<button type="submit" class="button"><?php echo esc_html__( 'Descartar', 'convoca-publisher' ); ?></button>
 								</form>
 							</td>
 						</tr>
@@ -391,18 +392,18 @@ endif;
 			$propuesta_check = Preflight::validate( (int) $propuesta->post_id, (string) $propuesta->channel, false );
 			// Aprobar y descartar, por POST (publisher#96).
 		?>
-			<div class="cp-section" data-cp-propuesta="<?php echo (int) $propuesta_id; ?>" style="border:1px solid #dcdcde;padding:12px;margin-bottom:12px">
+			<div class="cp-section cp-propuesta" data-cp-propuesta="<?php echo (int) $propuesta_id; ?>">
 				<p>
 					<strong><?php echo $propuesta_post ? esc_html( $propuesta_post->post_title ) : esc_html__( '(entrada eliminada)', 'convoca-publisher' ); ?></strong>
-					— <?php echo esc_html( $propuesta_cuenta ? $propuesta_cuenta->get_name() : (string) $propuesta->channel ); ?>
+					— <?php echo esc_html( $propuesta_cuenta ? $propuesta_cuenta->get_name() : Admin\Log_View::etiqueta_cuenta( (string) $propuesta->channel ) ); ?>
 				</p>
 				<?php if ( $propuesta_check['image']['url'] ) : ?>
-					<p><img src="<?php echo esc_url( $propuesta_check['image']['url'] ); ?>" alt="" style="max-width:180px;height:auto" /></p>
+					<p><img class="cp-propuesta__img" src="<?php echo esc_url( $propuesta_check['image']['url'] ); ?>" alt="<?php echo esc_attr( $propuesta_post ? $propuesta_post->post_title : __( 'Imagen destacada de la entrada', 'convoca-publisher' ) ); ?>" /></p>
 					<p class="description"><?php echo esc_html( sprintf( '%d × %d px · %s', (int) $propuesta_check['image']['width'], (int) $propuesta_check['image']['height'], (string) $propuesta_check['image']['mime'] ) ); ?></p>
 				<?php else : ?>
 					<p class="description"><?php echo esc_html__( 'Sin imagen destacada.', 'convoca-publisher' ); ?></p>
 				<?php endif; ?>
-				<pre style="white-space:pre-wrap;background:#f6f7f7;padding:8px"><?php echo esc_html( (string) ( $propuesta->payload ?? '' ) ); ?></pre>
+				<pre class="cp-propuesta__texto"><?php echo esc_html( (string) ( $propuesta->payload ?? '' ) ); ?></pre>
 				<p class="description"><?php echo esc_html( sprintf( '%d / %d caracteres', (int) $propuesta_check['chars'], (int) $propuesta_check['limit'] ) ); ?></p>
 				<?php foreach ( $propuesta_check['blockers'] as $bloqueo ) : ?>
 					<p class="cp-status cp-status--fail">⛔ <?php echo esc_html( $bloqueo ); ?></p>
@@ -412,14 +413,14 @@ endif;
 				<?php endforeach; ?>
 				<p>
 					<?php if ( $propuesta_check['ok'] ) : ?>
-						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-acciones">
 							<input type="hidden" name="action" value="convoca_publisher_approve_review">
 							<input type="hidden" name="id" value="<?php echo (int) $propuesta_id; ?>">
 							<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $propuesta_id ); ?>
 							<button type="submit" class="button button-primary"><?php echo esc_html__( 'Publicar ahora', 'convoca-publisher' ); ?></button>
 						</form>
 					<?php endif; ?>
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-acciones">
 					<input type="hidden" name="action" value="convoca_publisher_reject_review">
 					<input type="hidden" name="id" value="<?php echo (int) $propuesta_id; ?>">
 					<?php wp_nonce_field( 'convoca_publisher_review_' . (int) $propuesta_id ); ?>

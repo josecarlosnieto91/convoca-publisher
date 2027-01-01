@@ -40,15 +40,15 @@ final class Vista_Cola {
 		$dia   = isset( $_GET['dia'] ) ? max( 1, min( 31, (int) $_GET['dia'] ) ) : (int) $hoy->format( 'j' );
 		?>
 		<p class="description">
-			<?php echo esc_html__( 'Una entrada puede salir en varias cuentas: cada una es un envío. Arrastra un envío a otro día para reprogramarlo, o hazlo desde la lista de abajo.', 'convoca-publisher' ); ?>
+			<?php echo esc_html__( 'Una entrada puede salir en varias cuentas: cada una es un envío. Arrastra un envío a otro día para reprogramarlo, o hazlo desde la lista de abajo («Lo que espera turno»), que también funciona con el teclado.', 'convoca-publisher' ); ?>
 		</p>
 
 		<div class="cp-cal__barra">
-			<a class="button" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, -1 ) ); ?>">&larr;</a>
+			<a class="button" aria-label="<?php echo esc_attr( 'semana' === $vista ? __( 'Semana anterior', 'convoca-publisher' ) : __( 'Mes anterior', 'convoca-publisher' ) ); ?>" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, -1 ) ); ?>">&larr;</a>
 			<strong class="cp-cal__titulo">
 				<?php echo esc_html( 'semana' === $vista ? __( 'Semana del ', 'convoca-publisher' ) . self::queue_week_start( $anio, $mes, $dia )->format( 'd/m/Y' ) : self::queue_month_name( $anio, $mes ) ); ?>
 			</strong>
-			<a class="button" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, 1 ) ); ?>">&rarr;</a>
+			<a class="button" aria-label="<?php echo esc_attr( 'semana' === $vista ? __( 'Semana siguiente', 'convoca-publisher' ) : __( 'Mes siguiente', 'convoca-publisher' ) ); ?>" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, 1 ) ); ?>">&rarr;</a>
 			<a class="button" href="
 			<?php
 			echo esc_url(
@@ -65,7 +65,7 @@ final class Vista_Cola {
 			?>
 									"><?php echo esc_html__( 'Hoy', 'convoca-publisher' ); ?></a>
 			<span class="cp-cal__vistas">
-				<a class="button <?php echo 'mes' === $vista ? 'button-primary' : ''; ?>" href="
+				<a class="button <?php echo 'mes' === $vista ? 'button-primary' : ''; ?>" <?php echo 'mes' === $vista ? 'aria-current="page"' : ''; ?> href="
 				<?php
 				echo esc_url(
 					Vista_Canales::tab_url(
@@ -80,7 +80,7 @@ final class Vista_Cola {
 				);
 				?>
 									"><?php echo esc_html__( 'Mes', 'convoca-publisher' ); ?></a>
-				<a class="button <?php echo 'semana' === $vista ? 'button-primary' : ''; ?>" href="
+				<a class="button <?php echo 'semana' === $vista ? 'button-primary' : ''; ?>" <?php echo 'semana' === $vista ? 'aria-current="page"' : ''; ?> href="
 				<?php
 				echo esc_url(
 					Vista_Canales::tab_url(
@@ -147,31 +147,34 @@ final class Vista_Cola {
 			<tbody>
 				<?php foreach ( $envios as $envio ) : ?>
 					<?php
-					$kind = (string) ( $envio['kind'] ?? 'schedule' );
-					$ref  = 'retry' === $kind ? 'retry:' . (int) ( $envio['id'] ?? 0 ) : 'schedule:' . (int) ( $envio['post_id'] ?? 0 );
+					$kind      = (string) ( $envio['kind'] ?? 'schedule' );
+					$ref       = 'retry' === $kind ? 'retry:' . (int) ( $envio['id'] ?? 0 ) : 'schedule:' . (int) ( $envio['post_id'] ?? 0 );
+					$cp_titulo = (string) ( $envio['title'] ?? '' );
+					$cp_cuenta = (string) ( $envio['account_name'] ?? '' );
+					$cp_cuando = (string) wp_date( 'd/m/Y H:i', (int) ( $envio['time'] ?? 0 ) );
 					?>
 					<tr>
 						<td>
-							<?php echo esc_html( (string) wp_date( 'd/m/Y H:i', (int) ( $envio['time'] ?? 0 ) ) ); ?>
+							<?php echo esc_html( $cp_cuando ); ?>
 							<?php if ( $atascados ) : ?>
 								<div class="description"><?php echo esc_html( (string) ( $envio['error'] ?? '' ) ); ?></div>
 							<?php endif; ?>
 						</td>
-						<td><?php echo esc_html( (string) ( $envio['account_name'] ?? '' ) ); ?></td>
-						<td><?php echo esc_html( (string) ( $envio['title'] ?? '' ) ); ?></td>
+						<td><?php echo esc_html( $cp_cuenta ); ?></td>
+						<td><?php echo esc_html( $cp_titulo ); ?></td>
 						<td>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-acciones">
 								<input type="hidden" name="action" value="convoca_publisher_queue_reschedule" />
 								<input type="hidden" name="convoca_publisher_envio" value="<?php echo esc_attr( $ref ); ?>" />
 								<?php wp_nonce_field( 'convoca_publisher_queue_reschedule' ); ?>
-								<input type="datetime-local" name="convoca_publisher_cuando" value="<?php echo esc_attr( (string) wp_date( 'Y-m-d\TH:i', (int) ( $envio['time'] ?? 0 ) ) ); ?>" />
-								<button type="submit" class="button"><?php echo esc_html__( 'Mover', 'convoca-publisher' ); ?></button>
+								<input type="datetime-local" name="convoca_publisher_cuando" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: título de la entrada, 2: cuenta. */ __( 'Cuándo para %1$s en %2$s', 'convoca-publisher' ), $cp_titulo, $cp_cuenta ) ); ?>" value="<?php echo esc_attr( (string) wp_date( 'Y-m-d\TH:i', (int) ( $envio['time'] ?? 0 ) ) ); ?>" />
+								<button type="submit" class="button" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: título de la entrada, 2: cuenta. */ __( 'Mover %1$s en %2$s', 'convoca-publisher' ), $cp_titulo, $cp_cuenta ) ); ?>"><?php echo esc_html__( 'Mover', 'convoca-publisher' ); ?></button>
 							</form>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="cp-acciones">
 								<input type="hidden" name="action" value="convoca_publisher_queue_cancel" />
 								<input type="hidden" name="convoca_publisher_envio" value="<?php echo esc_attr( $ref ); ?>" />
 								<?php wp_nonce_field( 'convoca_publisher_queue_cancel' ); ?>
-								<button type="submit" class="button" data-cp-confirm="<?php echo esc_attr__( '¿Quitar este envío de la cola?', 'convoca-publisher' ); ?>"><?php echo esc_html__( 'Quitar', 'convoca-publisher' ); ?></button>
+								<button type="submit" class="button" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: título de la entrada, 2: cuenta. */ __( 'Quitar %1$s en %2$s', 'convoca-publisher' ), $cp_titulo, $cp_cuenta ) ); ?>" data-cp-confirm="<?php echo esc_attr__( '¿Quitar este envío de la cola?', 'convoca-publisher' ); ?>"><?php echo esc_html__( 'Quitar', 'convoca-publisher' ); ?></button>
 							</form>
 						</td>
 					</tr>
@@ -365,13 +368,16 @@ final class Vista_Cola {
 			(string) ( $envio['title'] ?? '' )
 		);
 
+		// Movible: se puede enfocar con el teclado y anuncia qué es. Mover con teclado se hace
+		// desde la lista de abajo (publisher#147).
 		return sprintf(
-			'<span class="%1$s"%2$s draggable="%3$s" title="%4$s">%5$s</span>',
+			'<span class="%1$s"%2$s draggable="%3$s" title="%4$s"%6$s>%5$s</span>',
 			esc_attr( $clase ),
 			'' !== $ref ? ' data-convoca-publisher-envio="' . esc_attr( $ref ) . '"' : '',
 			'' !== $ref ? 'true' : 'false',
 			esc_attr( trim( $texto . ( '' !== $pista ? ' — ' . $pista : '' ) ) ),
-			esc_html( $texto )
+			esc_html( $texto ),
+			'' !== $ref ? ' tabindex="0" role="button" aria-label="' . esc_attr( sprintf( /* translators: %s: texto del envío. */ __( '%s. Para moverlo con el teclado, usa la lista de abajo.', 'convoca-publisher' ), trim( $texto . ( '' !== $pista ? ' — ' . $pista : '' ) ) ) ) . '"' : ''
 		);
 	}
 
@@ -504,8 +510,8 @@ final class Vista_Cola {
 			<tbody>
 				<?php foreach ( array_slice( Queue::sent_entries( 20 ), 0, 20 ) as $salio ) : ?>
 					<tr>
-						<td><?php echo esc_html( $salio['time'] ); ?></td>
-						<td><?php echo esc_html( $salio['account'] ); ?></td>
+						<td><?php echo esc_html( Admin\Log_View::fecha_legible( (string) $salio['time'] ) ); ?></td>
+						<td><?php echo esc_html( Admin\Log_View::etiqueta_cuenta( (string) $salio['account'] ) ); ?></td>
 						<td><?php echo esc_html( $salio['title'] ); ?></td>
 						<td>
 							<?php if ( $salio['success'] ) : ?>

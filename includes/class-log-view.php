@@ -213,22 +213,74 @@ class Log_View {
 	/**
 	 * Nombre para enseñar de una cuenta, con su red si se conoce.
 	 *
-	 * @param string                $channel  Id de la cuenta.
-	 * @param array<string, string> $networks id de cuenta => id de red.
-	 * @param array<string, string> $names    id de cuenta => nombre visible.
+	 * @param string                $channel       Id de la cuenta.
+	 * @param array<string, string> $networks      id de cuenta => id de red.
+	 * @param array<string, string> $names         id de cuenta => nombre visible.
+	 * @param array<string, string> $network_names id de red => nombre visible de la red.
 	 */
-	public static function label( string $channel, array $networks = array(), array $names = array() ): string {
+	public static function label( string $channel, array $networks = array(), array $names = array(), array $network_names = array() ): string {
 		if ( '' === $channel ) {
 			return '';
 		}
 
-		$nombre = $names[ $channel ] ?? $channel;
-		$red    = $networks[ $channel ] ?? '';
+		$nombre      = $names[ $channel ] ?? $channel;
+		$red         = $networks[ $channel ] ?? '';
+		$red_visible = '' === $red ? '' : ( $network_names[ $red ] ?? $red );
 
-		if ( '' === $red || $nombre === $red ) {
+		if ( '' === $red_visible || $nombre === $red_visible || $nombre === $red ) {
 			return $nombre;
 		}
 
-		return $red . ' · ' . $nombre;
+		return $red_visible . ' · ' . $nombre;
+	}
+
+	/**
+	 * Fecha y hora legibles, en el formato del resto del plugin (`d/m/Y H:i`).
+	 *
+	 * El historial guarda la hora local del sitio sin desfase (`current_time( 'mysql' )`): se
+	 * interpreta en la zona del sitio, no en la del servidor.
+	 *
+	 * @param string $time Marca de tiempo tal y como está guardada.
+	 */
+	public static function fecha_legible( string $time ): string {
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}/', trim( $time ) ) ) {
+			// Ya viene legible (o no es una fecha): no se toca.
+			return $time;
+		}
+
+		try {
+			$fecha = new \DateTimeImmutable( $time, wp_timezone() );
+		} catch ( \Exception $e ) {
+			unset( $e );
+
+			return $time;
+		}
+
+		return (string) wp_date( 'd/m/Y H:i', $fecha->getTimestamp() );
+	}
+
+	/**
+	 * Nombre visible de la cuenta y de su red a partir del id guardado en el historial.
+	 *
+	 * El id de la cuenta solo queda como texto si ya no existe (cuenta borrada): nunca como
+	 * nombre cuando hay nombre (publisher#144).
+	 *
+	 * @param string $channel Id de la cuenta.
+	 */
+	public static function etiqueta_cuenta( string $channel ): string {
+		$redes          = array();
+		$nombres        = array();
+		$nombres_de_red = array();
+
+		foreach ( \ConvocaPublisher\Plugin::accounts() as $id => $cuenta ) {
+			$redes[ (string) $id ]   = $cuenta->get_channel_id();
+			$nombres[ (string) $id ] = $cuenta->get_name();
+		}
+
+		foreach ( \ConvocaPublisher\Plugin::networks() as $id_red => $red_canal ) {
+			$nombres_de_red[ (string) $id_red ] = $red_canal->get_name();
+		}
+
+		return self::label( $channel, $redes, $nombres, $nombres_de_red );
 	}
 }

@@ -80,6 +80,20 @@ final class ModeracionListadoTest extends TestCase
         return (string) ob_get_clean();
     }
 
+    public function testLaModeracionNoLlevaEstilosEnLineaNiCabecerasSinScope(): void
+    {
+        $GLOBALS['_cp_test_db']['results'] = array( $this->propuesta( 1 ) );
+
+        $html = $this->pintar();
+
+        $this->assertStringNotContainsString( 'style="', $html, 'Nada de estilos en línea (publisher#143).' );
+        $this->assertStringContainsString( '<th scope="col">', $html, 'Las cabeceras de tabla llevan scope.' );
+        $this->assertStringContainsString( 'wp-list-table', $html, 'La tabla de la cola de revisión usa el estilo de WordPress.' );
+        $this->assertStringContainsString( '01/12/2026 10:00', $html, 'La fecha sale legible (publisher#144).' );
+        $this->assertStringContainsString( 'alt="Entrada de prueba"', $html, 'La imagen de la propuesta lleva texto alternativo con el título.' );
+        $this->assertStringContainsString( 'cp-propuesta__img', $html, 'Sin estilos en línea: la clase del CSS.' );
+    }
+
     public function testAbrirModeracionNoHaceHeadPorPropuesta(): void
     {
         $GLOBALS['_cp_test_db']['results'] = array( $this->propuesta( 1 ), $this->propuesta( 2 ) );
