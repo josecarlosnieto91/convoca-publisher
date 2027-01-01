@@ -1078,6 +1078,11 @@ class Admin {
 			$volver = admin_url( 'admin.php?page=convoca-publisher-canales' );
 		}
 
+		// Al volver a la ficha no puede arrastrar `guardado=1` de un guardado anterior: el
+		// banner «Cuenta guardada.» se quedaba pegado a la URL y salía tras verificar
+		// (publisher#142).
+		$volver = remove_query_arg( array( 'guardado', 'convoca_publisher_verified' ), $volver );
+
 		wp_safe_redirect( add_query_arg( 'convoca_publisher_verified', $channel_id, $volver ) );
 		exit;
 	}
@@ -1157,13 +1162,19 @@ class Admin {
 
 	/**
 	 * Deja un aviso de un solo uso para la pantalla de Canales (lo pinta Vista_Canales).
+	 *
+	 * @param string               $mensaje Texto del aviso.
+	 * @param bool                 $error   Si es de error (rojo) o de éxito (verde).
+	 * @param array<string, mixed> $datos   Extra opcional: `errores` (lista) y `valores` (lo escrito).
 	 */
-	public static function aviso_canales( string $mensaje, bool $error = false ): void {
+	public static function aviso_canales( string $mensaje, bool $error = false, array $datos = array() ): void {
 		set_transient(
 			'convoca_publisher_channels_notice_' . get_current_user_id(),
 			array(
 				'message' => $mensaje,
 				'error'   => $error,
+				'errores' => array_values( array_map( 'strval', (array) ( $datos['errores'] ?? array() ) ) ),
+				'valores' => (array) ( $datos['valores'] ?? array() ),
 			),
 			30
 		);
@@ -1218,7 +1229,40 @@ class Admin {
 		$errores  = self::validar_ajustes( $network_id, $settings );
 
 		if ( array() !== $errores ) {
-			wp_die( esc_html( implode( ' ', $errores ) ) );
+			// Antes esto era un `wp_die`: pantalla blanca de error de WordPress, sin cabecera ni
+			// formulario, y lo escrito se perdía. Ahora se vuelve a la ficha con los avisos y
+			// con los valores tecleados (publisher#141).
+			$valores = array( 'cuenta_nombre' => $name );
+
+			foreach ( array_keys( $campos ) as $campo ) {
+				if ( isset( $_POST[ $campo ] ) && is_scalar( $_POST[ $campo ] ) ) {
+					$valores[ (string) $campo ] = (string) wp_unslash( (string) $_POST[ $campo ] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- se vuelve a pintar escapado y es lo que la persona acaba de escribir.
+				}
+			}
+
+			if ( isset( $_POST['cuenta_plantilla'] ) && is_scalar( $_POST['cuenta_plantilla'] ) ) {
+				$valores['cuenta_plantilla'] = (string) wp_unslash( (string) $_POST['cuenta_plantilla'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			}
+
+			self::aviso_canales(
+				__( 'No se ha guardado la cuenta. Revisa los avisos.', 'convoca-publisher' ),
+				true,
+				array(
+					'errores' => $errores,
+					'valores' => $valores,
+				)
+			);
+
+			$volver = '' !== $account_id
+				? array( 'canal' => $account_id )
+				: array(
+					'canal' => $network_id,
+					'nueva' => 1,
+				);
+
+			wp_safe_redirect( self::tab_url( 'channels', $volver ) );
+
+			return;
 		}
 
 		if ( $existe ) {
@@ -1235,6 +1279,16 @@ class Admin {
 			$cuenta = Profile_Store::create( $network_id, $name, $settings, $template );
 
 			if ( false === $cuenta ) {
+				// Antes volvía a Canales en silencio. El motivo es el límite de cuentas por red
+				// (publisher#148).
+				self::aviso_canales(
+					sprintf(
+						/* translators: %d: máximo de cuentas por red. */
+						__( 'No se pudo crear la cuenta: ya hay %d de esa red, que es el máximo. Borra una para añadir otra.', 'convoca-publisher' ),
+						(int) Profile_Store::LIMIT_PER_NETWORK
+					),
+					true
+				);
 				wp_safe_redirect( self::tab_url( 'channels' ) );
 
 				return;
@@ -1319,6 +1373,8 @@ class Admin {
 		$account_id = isset( $_POST['cuenta'] ) ? sanitize_key( wp_unslash( (string) $_POST['cuenta'] ) ) : '';
 
 		Profile_Store::delete( $account_id );
+
+		self::aviso_canales( __( 'Cuenta borrada.', 'convoca-publisher' ) );
 
 		wp_safe_redirect( self::tab_url( 'channels' ) );
 		exit;

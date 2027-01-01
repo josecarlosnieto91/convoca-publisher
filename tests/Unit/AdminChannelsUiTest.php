@@ -312,6 +312,77 @@ namespace ConvocaPublisher\Tests {
 
         // ── Pantallas ───────────────────────────────────────────────────────
 
+        public function testUnAltaConErroresVuelveALaFichaConLosValoresEscritos(): void
+        {
+            Admin::aviso_canales('No se ha guardado la cuenta. Revisa los avisos.', true, [
+                'errores' => ['El token de Facebook es obligatorio.'],
+                'valores' => [
+                    'cuenta_nombre'                     => 'Mi página',
+                    'convoca_publisher_facebook_token'  => 'token-escrito',
+                ],
+            ]);
+
+            $html = $this->render(['page' => 'convoca-publisher', 'canal' => 'facebook', 'nueva' => 1]);
+
+            $this->assertStringContainsString('El token de Facebook es obligatorio.', $html, 'La ficha enseña los errores de validación (publisher#141).');
+            $this->assertStringContainsString('value="Mi página"', $html, 'Y conserva lo escrito.');
+            $this->assertStringContainsString('value="token-escrito"', $html, 'También la credencial que se acaba de teclear.');
+            $this->assertStringContainsString('notice-error', $html);
+        }
+
+        public function testLaFichaMuestraElResultadoDeVerificarLaConexion(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'tok',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $GLOBALS['_cp_test_transients']['convoca_publisher_verify_result_1'] = [
+                'success' => false,
+                'message' => 'Malformed access token',
+            ];
+
+            $html = $this->render([
+                'page'                       => 'convoca-publisher',
+                'canal'                      => $cuenta['id'],
+                'convoca_publisher_verified' => $cuenta['id'],
+            ]);
+
+            $this->assertStringContainsString('La verificación falló', $html, 'El resultado se pinta en la propia ficha (publisher#142).');
+            $this->assertStringContainsString('Malformed access token', $html);
+            $this->assertStringContainsString('notice-error', $html);
+
+            $GLOBALS['_cp_test_transients']['convoca_publisher_verify_result_1'] = [
+                'success' => true,
+                'message' => 'Conexión correcta. Página: Facebook QA',
+            ];
+
+            $ok = $this->render([
+                'page'                       => 'convoca-publisher',
+                'canal'                      => $cuenta['id'],
+                'convoca_publisher_verified' => $cuenta['id'],
+            ]);
+
+            $this->assertStringContainsString('Conexión correcta: Conexión correcta. Página: Facebook QA', $ok);
+            $this->assertStringContainsString('notice-success', $ok, 'Éxito y fallo se distinguen a simple vista.');
+            $this->assertStringContainsString('verificada el', $ok, 'Con la fecha de la verificación.');
+        }
+
+        public function testElAltaNuevaNoTraeNombrePuestoYElAvisoDeBorradoSeVe(): void
+        {
+            $html = $this->render(['page' => 'convoca-publisher', 'canal' => 'facebook', 'nueva' => 1]);
+
+            $this->assertStringNotContainsString('Facebook / Instagram — cuenta nueva', $html, 'El nombre no llega prellenado (publisher#148).');
+            $this->assertMatchesRegularExpression('/name="cuenta_nombre" value=""/', $html);
+            $this->assertStringContainsString('placeholder="Por ejemplo: «Telegram — Cuenta principal»"', $html);
+
+            Admin::aviso_canales('Cuenta borrada.');
+            $tab = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);
+
+            $this->assertStringContainsString('Cuenta borrada.', $tab, 'Tras borrar una cuenta, Canales lo dice.');
+        }
+
         public function testGuardarMuestraConfirmacionEnConfiguracionPlantillasYProbar(): void
         {
             foreach (['settings', 'templates', 'test'] as $tab) {
