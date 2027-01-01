@@ -47,6 +47,7 @@ final class Vista_Plantillas {
 					</p>
 				<?php endif; ?>
 				<p><?php echo esc_html__( 'Pulsa una variable para insertarla donde tengas el cursor. La vista previa se actualiza sola y te dice si el mensaje cabe en esa red o si se recortará.', 'convoca-publisher' ); ?></p>
+				<p><?php echo esc_html__( 'Los hashtags de {hashtags} y {categorias_hashtags} salen en minúsculas, sin tildes ni ñ y sin separadores: «Educación ambiental» da #educacionambiental y «año 2027» da #ano2027. Las etiquetas que no dejan dos letras o números seguidos (un emoji, «!!!», «C++») no generan hashtag.', 'convoca-publisher' ); ?></p>
 				<p><?php echo esc_html__( 'Se usa la primera que esté puesta, de lo más concreto a lo más general: lo que se escribe para un envío concreto, lo de esa entrada, la plantilla de la cuenta (en su pantalla), la de su red y la global. Si no hay ninguna, la de fábrica de cada red, que se ve bajo cada campo.', 'convoca-publisher' ); ?></p>
 			</div>
 

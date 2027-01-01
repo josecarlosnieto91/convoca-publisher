@@ -1072,9 +1072,15 @@ class Publisher {
 	/**
 	 * Convierte una lista de nombres (etiquetas o categorías) en hashtags.
 	 *
-	 * `sanitize_title` quita acentos y símbolos y deja guiones; los guiones se quitan después
-	 * para que quede una sola palabra: `Taller de huerto` da `#Tallerdehuerto`. El tope es el
-	 * mismo para las dos, y por eso está aquí y no duplicado.
+	 * Criterio (decidido en publisher#160 y escrito también en la ayuda de Plantillas):
+	 * `sanitize_title` quita acentos y ñ, pasa a minúsculas y deja guiones; los guiones se
+	 * quitan después para que quede una sola palabra: «Educación ambiental» da
+	 * `#educacionambiental` y «año 2027» da `#ano2027`. Se mantiene a propósito: es lo que
+	 * aceptan todas las redes del plugin sin discusión sobre mayúsculas Unicamel.
+	 *
+	 * Una etiqueta que no deja un slug de alfanuméricos (o de una sola letra) no genera
+	 * hashtag: `#` suelto, `#%f0%9f%8d%8a` o `#c` son basura publicada y consumen cupo
+	 * (publisher#155). El tope cuenta solo hashtags válidos y distintos.
 	 *
 	 * @param array<int, string> $names Nombres tal y como están escritos.
 	 * @param int                $limit Cuántos como mucho.
@@ -1090,7 +1096,14 @@ class Publisher {
 		$hashtags = array();
 
 		foreach ( $names as $name ) {
-			$tag = '#' . str_replace( array( '-', '_', ' ' ), '', sanitize_title( (string) $name ) );
+			$slug = str_replace( array( '-', '_', ' ' ), '', sanitize_title( (string) $name ) );
+
+			// Ni vacío, ni con `%` (lo que WordPress codifica de un emoji), ni de una sola letra.
+			if ( ! preg_match( '/^[A-Za-z0-9]{2,}$/', $slug ) ) {
+				continue;
+			}
+
+			$tag = '#' . $slug;
 
 			if ( in_array( $tag, $hashtags, true ) ) {
 				continue;

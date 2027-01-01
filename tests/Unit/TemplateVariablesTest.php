@@ -117,6 +117,36 @@ final class TemplateVariablesTest extends TestCase
         $this->assertStringContainsString('&amp;', $telegram, 'Donde hay formato, se sigue escapando.');
     }
 
+    public function testLasEtiquetasSinSlugValidoNoGeneranHashtag(): void
+    {
+        // `sanitize_title('🍊')` da `%f0%9f%8d%8a` y `sanitize_title('!!!')` da vacío: antes
+        // salían `#%f0%9f%8d%8a` y un `#` suelto en el mensaje publicado, y consumían cupo
+        // (publisher#155). «C++» da `c`: un hashtag de una letra no dice nada y tampoco vale.
+        $GLOBALS['_cp_test_tags'][7] = ['!!!', '🍊', 'C++', '100%', 'Huerto urbano', '2027'];
+
+        $mensaje = $this->sustituir('{hashtags}');
+
+        $this->assertNotSame('', $mensaje);
+        foreach (explode(' ', $mensaje) as $hashtag) {
+            $this->assertMatchesRegularExpression('/^#[A-Za-z0-9]{2,}$/', $hashtag, 'Cada hashtag es alfanumérico y de dos o más: ' . $mensaje);
+        }
+
+        $this->assertStringContainsString('#100', $mensaje, '«100%» sí deja un hashtag válido.');
+        $this->assertStringContainsString('#huertourbano', $mensaje);
+        $this->assertStringNotContainsString('%', $mensaje, 'Ni rastro del emoji percent-encoded.');
+        $this->assertStringNotContainsString('#c ', $mensaje . ' ', '«C++» no genera un hashtag de una letra.');
+        $this->assertSame(3, substr_count($mensaje, '#'), 'Solo hashtags válidos: #100, #huertourbano y #2027.');
+    }
+
+    public function testLosHashtagsSiguenElCriterioDocumentado(): void
+    {
+        // Criterio decidido en publisher#160 (docblock y ayuda de Plantillas): minúsculas y
+        // sin tildes ni ñ, porque sanitize_title es lo que entienden todas las redes.
+        $GLOBALS['_cp_test_tags'][7] = ['Educación ambiental', 'niños', 'año 2027'];
+
+        $this->assertSame('#educacionambiental #ninos #ano2027', $this->sustituir('{hashtags}'));
+    }
+
     public function testLosHashtagsRepetidosSalenUnaSolaVez(): void
     {
         // Pasó de verdad en producción: dos etiquetas del sitio daban el mismo
