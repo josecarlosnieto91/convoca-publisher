@@ -53,29 +53,30 @@ This plugin connects to the APIs of the configured social networks (Facebook, In
 * **publisher#136** — Historial: el motivo del fallo no se veía, los chips no llevaban su clase y el aviso de reenvío remitía a un dato ausente.
 * **publisher#137** — Formularios sin nombre accesible (axe `label`/`select-name`) en Plantillas, Probar, Configuración, Cola y editor.
 * **publisher#138** — Sin confirmación al guardar en Configuración, Plantillas y Probar (`$_POST['submit']` tras el redirect).
-* **publisher#139** — Desbordes horizontales a 320 px en la cola y en los selectores.
+* **publisher#139** — Desbordes horizontales a 320 px en la cola y en los selectores (Cola a 320/320 con el enlace «Hoy» de vuelta).
 * **publisher#140** — El aviso de reintentos salía en todo wp-admin, reaparecía al descartarlo y contaba intentos como «publicaciones».
 * **publisher#141** — Un error de validación de la cuenta era un `wp_die` y perdía lo escrito.
 * **publisher#142** — La ficha no mostraba el resultado de «Verificar conexión» y arrastraba `guardado=1`.
 * **publisher#143** — Moderación con estilos en línea, tabla sin `scope` y acciones con otro nombre que las propuestas.
-* **publisher#144** — Fechas en bruto y cuentas nombradas por su id en historial, cola, moderación y panel.
+* **publisher#144** — Fechas en bruto y cuentas nombradas por su id en historial, cola, moderación, panel y chips del calendario.
 * **publisher#145** — Textos auxiliares de 11 px y gris de red por debajo de AA.
 * **publisher#146** — Probar nombraba un botón inexistente, pintaba la simulación con ❌ y enseñaba el id interno.
 * **publisher#147** — Calendario de la cola sin manejo por teclado ni nombres en los controles.
 * **publisher#148** — Sin aviso al borrar cuenta ni al tocar el límite, y el alta nueva llegaba con el nombre puesto.
 * **publisher#149** — Aviso de privacidad duplicado en Configuración y salto h1 → h3.
 * **publisher#150** — Guía sin decisión de plantilla de cuenta.
-* **publisher#151** — Menú con submenú duplicado, vocabulario sin unificar, errores de red en inglés sin qué hacer y filtro «Red» con ids.
+* **publisher#151** — Menú con submenú duplicado, vocabulario sin unificar, errores de red en inglés sin qué hacer (en los siete canales) y filtro «Red» con ids.
 * **publisher#152** — «Qué hace cada cuenta» sin estado vacío ni enlace a Canales.
 * **publisher#153** — Entidades HTML guardadas salían tal cual en las redes sin HTML.
 * **publisher#154** — Límite real de TikTok y recorte por caracteres en X, GMB y TikTok.
 * **publisher#155** — Hashtags inválidos (`#`, emoji, «C++») y tope de 5 contando descartados.
 * **publisher#156** — El texto alternativo de la imagen destacada no llegaba a Mastodon ni a X; contrato de canales con `$image_alt`.
-* **publisher#157** — `.pot` regenerado con las cadenas de todo el plugin (622 mensajes).
+* **publisher#157** — `.pot` regenerado con las cadenas de todo el plugin (622 mensajes) y guardián que lo compara con el código.
 * **publisher#158** — Enlace a la documentación de TikTok (`doc`, no `documentation`).
 * **publisher#159** — README con la versión, requisitos reales, 8 redes en 7 canales y enlaces del proyecto.
 * **publisher#160** — Criterio de tildes de los hashtags sin documentar.
 * **publisher#161** — Catálogo en_US completo (56 cadenas nuevas) y `.mo` recompilado.
+* **publisher#163** — El botón «Hoy» del calendario de la Cola se pintaba como texto con la URL y desbordaba a 320 px (regresión).
 
 = 1.24.34 = (2026-12-22)
 * **H-032** — El recolocado por espaciado pospone sin fin una entrada programada con varias cuentas
