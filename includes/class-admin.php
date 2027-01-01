@@ -71,6 +71,20 @@ class Admin {
 			80
 		);
 
+		// Decisión de publisher#151: el menú sigue siendo de primer nivel. El plugin se instala
+		// y funciona sin convoca-core (no hay menú «Convoca» donde colgarlo), y cambiar de padre
+		// movería la página de sitio en las instalaciones con núcleo. Lo que sí se quita es la
+		// entrada duplicada: WordPress crea un primer submenú con el mismo nombre que el menú;
+		// se sustituye por «Canales», que es lo que abre.
+		add_submenu_page(
+			'convoca-publisher',
+			esc_html__( 'Convoca Publisher', 'convoca-publisher' ),
+			esc_html__( 'Canales', 'convoca-publisher' ),
+			'manage_options',
+			'convoca-publisher',
+			array( self::class, 'render_page' )
+		);
+
 		add_submenu_page(
 			'convoca-publisher',
 			esc_html__( 'Historial', 'convoca-publisher' ),

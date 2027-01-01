@@ -312,6 +312,18 @@ namespace ConvocaPublisher\Tests {
 
         // ── Pantallas ───────────────────────────────────────────────────────
 
+        public function testElMenuNoTieneUnSubmenuConElMismoNombreQueElMenu(): void
+        {
+            $GLOBALS['_cp_test_menus'] = [];
+            Admin::add_menu_page();
+
+            $subs = $GLOBALS['_cp_test_menus']['sub'] ?? [];
+            $this->assertNotEmpty($subs);
+            $this->assertSame('convoca-publisher', $subs[0]['menu_slug']);
+            $this->assertSame('Canales', $subs[0]['menu_title'], 'El primer submenú dice a dónde lleva, no repite el nombre del menú (publisher#151).');
+            $this->assertSame('convoca-publisher', $subs[0]['parent_slug'], 'El menú sigue siendo de primer nivel: el plugin funciona sin convoca-core.');
+        }
+
         public function testLaPantallaDeCanalesListaLasSieteRedes(): void
         {
             $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'channels']);

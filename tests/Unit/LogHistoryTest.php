@@ -39,6 +39,30 @@ final class LogHistoryTest extends TestCase
         return $filas;
     }
 
+    public function testElFiltroDeRedUsaElNombreVisibleDeLaRed(): void
+    {
+        $cuenta = \ConvocaPublisher\Profile_Store::create('facebook', 'Facebook QA', [
+            'convoca_publisher_facebook_token'   => 'tok',
+            'convoca_publisher_facebook_page_id' => '1',
+        ]);
+        $this->assertIsArray($cuenta);
+
+        $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [[
+            'channel'  => (string) $cuenta['id'],
+            'success'  => true,
+            'title'    => 'Entrada',
+            'time'     => '2027-01-01 12:00:00',
+            'post_id'  => 1,
+        ]];
+
+        ob_start();
+        \ConvocaPublisher\Vista_Registro::log_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString('>Facebook / Instagram</option>', $html, 'El filtro «Red» lee el nombre, no el id (publisher#151).');
+        $this->assertStringContainsString('value="facebook"', $html, 'El valor sigue siendo el id de la red.');
+    }
+
     public function testLaFilaFallidaMuestraElMotivoYElChipConSuClase(): void
     {
         $GLOBALS['_cp_test_options']['convoca_publisher_publish_log'] = [[

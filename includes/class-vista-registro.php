@@ -31,6 +31,14 @@ final class Vista_Registro {
 			$nombres[ (string) $id ] = $cuenta->get_name();
 		}
 
+		// Nombre visible de cada red para el filtro «Red»: el valor sigue siendo el id, pero lo
+		// que se lee es lo mismo que en el resto de la pantalla (publisher#151).
+		$nombres_red = array();
+
+		foreach ( Plugin::networks() as $id_red => $red_canal ) {
+			$nombres_red[ (string) $id_red ] = $red_canal->get_name();
+		}
+
 		// Solo se lee para filtrar la vista: no cambia nada, así que no hay nada que verificar.
         // phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$red    = isset( $_GET['cp-red'] ) ? sanitize_key( wp_unslash( (string) $_GET['cp-red'] ) ) : '';
@@ -74,7 +82,7 @@ final class Vista_Registro {
 					<select name="cp-red" id="cp-red">
 						<option value=""><?php echo esc_html__( 'Todas', 'convoca-publisher' ); ?></option>
 						<?php foreach ( $datos['networks'] as $id_red ) : ?>
-							<option value="<?php echo esc_attr( $id_red ); ?>" <?php selected( $red, $id_red ); ?>><?php echo esc_html( $id_red ); ?></option>
+							<option value="<?php echo esc_attr( $id_red ); ?>" <?php selected( $red, $id_red ); ?>><?php echo esc_html( $nombres_red[ (string) $id_red ] ?? (string) $id_red ); ?></option>
 						<?php endforeach; ?>
 					</select>
 

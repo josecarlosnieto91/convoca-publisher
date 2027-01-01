@@ -37,23 +37,33 @@ final class MensajesDeApiTest extends TestCase {
 	}
 
 	/**
-	 * El mensaje anidado en `error` (Meta, Google) se encuentra.
+	 * El mensaje anidado en `error` (Meta, Google) se encuentra, y si es de credencial se
+	 * añade la frase en castellano con el siguiente paso (publisher#151).
 	 */
 	public function test_el_mensaje_anidado_en_error(): void {
-		$this->assertSame(
-			'Invalid OAuth access token.',
-			Respuestas::mensaje( array( 'error' => array( 'message' => 'Invalid OAuth access token.', 'code' => 190 ) ) )
-		);
+		$texto = Respuestas::mensaje( array( 'error' => array( 'message' => 'Invalid OAuth access token.', 'code' => 190 ) ) );
+
+		$this->assertStringContainsString( 'Invalid OAuth access token.', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto, 'Los fallos de credencial traen qué hacer.' );
 	}
 
 	/**
 	 * Y `error_description` (LinkedIn, Google).
 	 */
 	public function test_el_mensaje_en_error_description(): void {
-		$this->assertSame(
-			'invalid_grant',
-			Respuestas::mensaje( array( 'error_description' => 'invalid_grant' ) )
-		);
+		$texto = Respuestas::mensaje( array( 'error_description' => 'invalid_grant' ) );
+
+		$this->assertStringContainsString( 'invalid_grant', $texto );
+		$this->assertStringContainsString( 'Revisa la credencial en Canales', $texto );
+	}
+
+	/**
+	 * Un error de datos no se disfraza de credencial.
+	 */
+	public function test_un_error_que_no_es_de_credencial_no_lleva_la_frase(): void {
+		$texto = Respuestas::mensaje( array( 'message' => 'Invalid value' ) );
+
+		$this->assertStringNotContainsString( 'Revisa la credencial', $texto );
 	}
 
 	/**

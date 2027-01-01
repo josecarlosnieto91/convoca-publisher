@@ -112,6 +112,20 @@ function register_setting(string $option_group, string $option_name, array $args
     $GLOBALS['_cp_test_settings'][$option_group][$option_name] = $args;
 }
 
+function add_menu_page(string $page_title, string $menu_title, string $capability, string $menu_slug, callable|string $callback = '', string $icon_url = '', int|float $position = null): string
+{
+    $GLOBALS['_cp_test_menus']['top'][] = compact('page_title', 'menu_title', 'capability', 'menu_slug', 'callback', 'icon_url', 'position');
+
+    return 'toplevel_page_' . $menu_slug;
+}
+
+function add_submenu_page(string $parent_slug, string $page_title, string $menu_title, string $capability, string $menu_slug, callable|string $callback = '', int|float $position = null): string|false
+{
+    $GLOBALS['_cp_test_menus']['sub'][] = compact('parent_slug', 'page_title', 'menu_title', 'capability', 'menu_slug', 'callback', 'position');
+
+    return $parent_slug . '_page_' . $menu_slug;
+}
+
 // --- WP Core ---
 function wp_salt(string $scheme = 'auth'): string
 {

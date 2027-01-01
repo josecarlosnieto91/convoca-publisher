@@ -73,7 +73,35 @@ final class Respuestas {
 		$texto = wp_strip_all_tags( $texto );
 
 		// Y nunca sale una credencial, la haya puesto el canal o el proveedor.
-		return Secrets::redact( $texto );
+		$texto = Secrets::redact( $texto );
+
+		// Las redes devuelven sus fallos de credencial en inglés y sin decir qué hacer
+		// («Malformed access token»). Se añade una frase en castellano con el siguiente paso
+		// (publisher#151); el mensaje original se conserva para poder buscarlo.
+		if ( self::parece_problema_de_credencial( $texto ) ) {
+			$texto .= ' ' . __( 'Revisa la credencial en Canales: puede haber caducado o no tener permisos.', 'convoca-publisher' );
+		}
+
+		return $texto;
+	}
+
+	/**
+	 * ¿El mensaje de la red huele a credencial caducada, inválida o sin permisos?
+	 *
+	 * No se busca «invalid» a secas: «Invalid value» es un error de datos, no de credencial.
+	 *
+	 * @param string $texto Mensaje ya limpio.
+	 */
+	private static function parece_problema_de_credencial( string $texto ): bool {
+		$agujas = array( 'token', 'oauth', 'unauthorized', 'expired', 'expir', 'invalid_grant', 'permission', 'forbidden', 'credential', '401', '403' );
+
+		foreach ( $agujas as $aguja ) {
+			if ( false !== stripos( $texto, $aguja ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
