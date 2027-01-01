@@ -194,10 +194,9 @@ class Metabox {
 		$schedule_ts  = (int) get_post_meta( $post->ID, '_convoca_publisher_schedule_time', true );
 		$schedule_val = $schedule_ts ? wp_date( 'Y-m-d\TH:i', $schedule_ts ) : '';
 		echo '<hr><p><strong>' . esc_html__( 'Programar publicación:', 'convoca-publisher' ) . '</strong></p>';
-		echo '<label class="cp-meta__label">';
-		echo '<input type="datetime-local" name="convoca_publisher_schedule_time" value="' . esc_attr( (string) $schedule_val ) . '" class="cp-meta__input">';
+		echo '<label class="cp-meta__label" for="convoca_publisher_schedule_time">' . esc_html__( 'Fecha y hora de publicación', 'convoca-publisher' ) . '</label>';
+		echo '<input type="datetime-local" id="convoca_publisher_schedule_time" name="convoca_publisher_schedule_time" value="' . esc_attr( (string) $schedule_val ) . '" class="cp-meta__input">';
 		echo '<p class="description cp-meta__help">' . esc_html__( 'Déjalo vacío para publicar al guardar el post.', 'convoca-publisher' ) . '</p>';
-		echo '</label>';
 
 		self::render_message( $post );
 
@@ -215,6 +214,7 @@ class Metabox {
 		$cuentas = convoca_publisher()->get_channels();
 
 		echo '<hr><p><strong>' . esc_html__( 'Mensaje de esta entrada', 'convoca-publisher' ) . '</strong></p>';
+		echo '<label class="screen-reader-text" for="convoca-publisher-message">' . esc_html__( 'Mensaje de esta entrada', 'convoca-publisher' ) . '</label>';
 		echo '<textarea id="convoca-publisher-message" name="convoca_publisher_message" rows="4" class="widefat" placeholder="' . esc_attr__( '{title} — {url}', 'convoca-publisher' ) . '">' . esc_textarea( $propio ) . '</textarea>';
 		echo '<p class="description cp-meta__help">' . esc_html__( 'Vacío = la plantilla de la cuenta. Puedes usar {title}, {excerpt}, {url}, {hashtags}, {date}, {author}.', 'convoca-publisher' ) . '</p>';
 

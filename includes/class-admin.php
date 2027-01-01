@@ -666,19 +666,45 @@ class Admin {
 	 * @return void
 	 */
 	private static function imprimir_resultado_canal( string $channel_id, array $result ): void {
-		$icon = ! empty( $result['success'] ) ? '✅' : '❌';
+		// Una simulación correcta no es un fallo: antes salía con ❌ y el id interno
+		// (publisher#146).
+		if ( ! empty( $result['dry_run'] ) ) {
+			$icon = 'ℹ️';
+		} else {
+			$icon = ! empty( $result['success'] ) ? '✅' : '❌';
+		}
 
-		echo '<p>' . esc_html( $icon ) . ' <strong>' . esc_html( $channel_id ) . '</strong>: ';
+		// La cuenta se nombra por su nombre visible; el id queda como detalle (#146).
+		$cuenta_visible = Admin\Log_View::etiqueta_cuenta( $channel_id );
+
+		echo '<p>' . esc_html( $icon ) . ' <strong>' . esc_html( $cuenta_visible ) . '</strong>';
+
+		if ( $cuenta_visible !== $channel_id ) {
+			echo ' <span class="description">(' . esc_html( $channel_id ) . ')</span>';
+		}
+
+		echo ': ';
 
 		if ( ! empty( $result['dry_run'] ) ) {
 			echo esc_html( (string) ( $result['message'] ?? __( 'Simulación: no se publica.', 'convoca-publisher' ) ) );
 		} elseif ( ! empty( $result['success'] ) ) {
 			echo esc_html__( 'Publicado! ID: ', 'convoca-publisher' ) . esc_html( (string) ( $result['post_id'] ?? '' ) );
 		} else {
-			echo esc_html( (string) ( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Ajustes.', 'convoca-publisher' ) ) );
+			echo esc_html( (string) ( $result['error'] ?? __( 'La red no ha explicado el fallo. Reintenta la publicación; si se repite, revisa las credenciales del canal en Canales.', 'convoca-publisher' ) ) );
 		}
 
 		echo '</p>';
+	}
+
+	/**
+	 * Nombre visible de la red por su id, para enseñarlo en la pestaña Probar.
+	 *
+	 * @param string $network_id Id de la red.
+	 */
+	private static function nombre_de_red( string $network_id ): string {
+		$redes = Plugin::networks();
+
+		return isset( $redes[ $network_id ] ) ? $redes[ $network_id ]->get_name() : $network_id;
 	}
 
 	private static function render_channel_screen( \ConvocaPublisher\Channels\ChannelInterface $channel ): void {
@@ -806,23 +832,23 @@ class Admin {
 		?>
 		<div class="cp-section">
 			<h2><?php echo esc_html__( 'Prueba de publicación', 'convoca-publisher' ); ?></h2>
-			<p><?php echo esc_html__( 'Selecciona una entrada reciente y haz clic en "Publicar en redes" para probar la integración.', 'convoca-publisher' ); ?></p>
+			<p><?php echo esc_html__( 'Selecciona una entrada reciente y haz clic en «Simular publicación» (o en «Publicar solo en el canal de pruebas», si eliges uno) para probar la integración.', 'convoca-publisher' ); ?></p>
 
 			<?php $canal_de_pruebas = (string) get_option( 'convoca_publisher_test_channel', '' ); ?>
 			<form method="post" action="options.php">
 				<?php settings_fields( self::GRUPO_PRUEBA ); ?>
 				<table class="form-table">
 					<tr>
-						<th scope="row"><?php echo esc_html__( 'Canal de pruebas', 'convoca-publisher' ); ?></th>
+						<th scope="row"><label for="convoca_publisher_test_channel"><?php echo esc_html__( 'Canal de pruebas', 'convoca-publisher' ); ?></label></th>
 						<td>
-							<select name="convoca_publisher_test_channel">
+							<select name="convoca_publisher_test_channel" id="convoca_publisher_test_channel">
 								<option value=""><?php echo esc_html__( 'Ninguno: prueba en las redes configuradas', 'convoca-publisher' ); ?></option>
 								<?php foreach ( convoca_publisher()->get_channels() as $cuenta_id => $cuenta ) : ?>
 									<?php
 									$cp_red = $cuenta instanceof Channel_Profile ? $cuenta->get_channel_id() : $cuenta->get_id();
 									?>
 									<option value="<?php echo esc_attr( (string) $cuenta_id ); ?>" <?php selected( $canal_de_pruebas, (string) $cuenta_id ); ?>>
-										<?php echo esc_html( $cuenta->get_name() . ' — ' . $cp_red ); ?>
+										<?php echo esc_html( $cuenta->get_name() . ' — ' . self::nombre_de_red( (string) $cp_red ) ); ?>
 									</option>
 								<?php endforeach; ?>
 							</select>
@@ -839,7 +865,7 @@ class Admin {
 				<?php wp_nonce_field( 'convoca_publisher_test_publish', 'convoca_publisher_test_nonce' ); ?>
 				<table class="form-table">
 					<tr>
-						<th scope="row"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></th>
+						<th scope="row"><label for="convoca_publisher_test_post_id"><?php echo esc_html__( 'Entrada', 'convoca-publisher' ); ?></label></th>
 						<td>
 							<?php
 							$candidatas = self::test_candidates();

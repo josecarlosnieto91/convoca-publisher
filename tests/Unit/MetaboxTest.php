@@ -213,6 +213,18 @@ final class MetaboxTest extends TestCase
         $this->assertStringContainsString('2026-12-01T18:00', $html, 'la hora guardada tiene que aparecer');
     }
 
+    // ── etiquetas accesibles (publisher#137) ─────────────────────────────────────────────────
+
+    public function test_los_controles_del_editor_tienen_etiqueta_y_el_parrafo_va_fuera(): void
+    {
+        $GLOBALS['_cp_publisher_stub'] = null;
+        $html = $this->render();
+
+        $this->assertStringContainsString('for="convoca-publisher-message"', $html, 'El textarea del mensaje tiene etiqueta.');
+        $this->assertStringContainsString('for="convoca_publisher_schedule_time"', $html, 'El campo de fecha también.');
+        $this->assertDoesNotMatchRegularExpression('/<label\b[^>]*>(?:(?!<\/label>).)*<p\b/s', $html, 'Ningún <p> dentro de un <label>.');
+    }
+
     public function test_sin_cuentas_configuradas_lo_dice_en_vez_de_dejar_el_hueco(): void
     {
         $GLOBALS['_cp_publisher_stub'] = new class {

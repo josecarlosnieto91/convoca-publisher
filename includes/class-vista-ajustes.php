@@ -181,11 +181,11 @@ final class Vista_Ajustes {
 							<?php else : ?>
 								<p class="description"><?php echo esc_html__( 'Sin reglas, todas las cuentas reciben las entradas. Con reglas, solo las cuentas marcadas en las categorías o etiquetas que coinciden; si nada coincide, la entrada no se propone a nadie.', 'convoca-publisher' ); ?></p>
 								<table class="widefat striped cp-routing">
-									<thead><tr><th><?php echo esc_html__( 'Criterio', 'convoca-publisher' ); ?></th>
+									<thead><tr><th scope="col"><?php echo esc_html__( 'Criterio', 'convoca-publisher' ); ?></th>
 									<?php
 									foreach ( $cp_cuentas as $cp_cuenta ) :
 										?>
-										<th><?php echo esc_html( $cp_cuenta->get_name() ); ?></th><?php endforeach; ?>
+										<th scope="col"><?php echo esc_html( $cp_cuenta->get_name() ); ?></th><?php endforeach; ?>
 									</tr></thead>
 									<tbody>
 									<?php self::render_routing_rows( $cp_cuentas, $cp_reglas ); ?>
@@ -233,7 +233,7 @@ final class Vista_Ajustes {
 												<?php foreach ( $cp_cuentas as $cp_id => $cp_cuenta ) : ?>
 													<td>
 														<input type="hidden" name="convoca_publisher_routing[<?php echo esc_attr( $cp_key ); ?>][]" value="" />
-														<input type="checkbox" name="convoca_publisher_routing[<?php echo esc_attr( $cp_key ); ?>][]" value="<?php echo esc_attr( (string) $cp_id ); ?>" <?php checked( in_array( (string) $cp_id, (array) ( $cp_reglas[ $cp_key ] ?? array() ), true ) ); ?> />
+														<input type="checkbox" name="convoca_publisher_routing[<?php echo esc_attr( $cp_key ); ?>][]" value="<?php echo esc_attr( (string) $cp_id ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: nombre de la cuenta, 2: criterio (categoría o etiqueta). */ __( '%1$s para «%2$s»', 'convoca-publisher' ), Admin\Log_View::etiqueta_cuenta( (string) $cp_id ), $cp_termino->name ) ); ?>" <?php checked( in_array( (string) $cp_id, (array) ( $cp_reglas[ $cp_key ] ?? array() ), true ) ); ?> />
 													</td>
 												<?php endforeach; ?>
 											</tr>

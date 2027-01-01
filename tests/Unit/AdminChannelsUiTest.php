@@ -110,6 +110,67 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringContainsString('Simular publicación', $html);
         }
 
+        public function testPlantillasYConfiguracionDanEtiquetaACadaControl(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'TOK',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $plantillas = $this->render(['page' => 'convoca-publisher', 'tab' => 'templates']);
+            $this->assertStringContainsString('aria-label="Mensaje por defecto"', $plantillas, 'El textarea global tiene etiqueta (publisher#137).');
+            $this->assertStringContainsString('aria-label="Plantilla para Facebook / Instagram"', $plantillas, 'Y el de cada red.');
+
+            $GLOBALS['_cp_test_terms']['category'] = [(object) ['term_id' => 3, 'name' => 'Huerto']];
+            $config = $this->render(['page' => 'convoca-publisher', 'tab' => 'settings']);
+
+            $this->assertStringContainsString('<th scope="col">Criterio</th>', $config, 'La cabecera de la tabla de enrutado lleva scope.');
+            $this->assertStringContainsString('aria-label="Facebook / Instagram · Facebook QA para «Huerto»"', $config, 'Cada casilla dice su cuenta y su criterio.');
+            unset($GLOBALS['_cp_test_terms']);
+        }
+
+        public function testUnaSimulacionCorrectaNoSePintaComoFallo(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'TOK',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $metodo = new \ReflectionMethod(Admin::class, 'imprimir_resultado_canal');
+
+            ob_start();
+            $metodo->invoke(null, (string) $cuenta['id'], [
+                'success' => true,
+                'dry_run' => true,
+                'message' => 'Simulación: la entrada saldría así.',
+            ]);
+            $html = (string) ob_get_clean();
+
+            $this->assertStringContainsString('ℹ️', $html, 'Una simulación correcta es información, no un fallo (publisher#146).');
+            $this->assertStringNotContainsString('❌', $html);
+            $this->assertStringContainsString('Facebook / Instagram · Facebook QA', $html, 'Se usa el nombre visible de la cuenta.');
+            $this->assertStringContainsString('(' . $cuenta['id'] . ')', $html, 'El id queda solo como detalle.');
+        }
+
+        public function testProbarNombraElBotonRealYDaEtiquetaASusControles(): void
+        {
+            $cuenta = Profile_Store::create('facebook', 'Facebook QA', [
+                'convoca_publisher_facebook_token'   => 'TOK',
+                'convoca_publisher_facebook_page_id' => '1',
+            ]);
+            $this->assertIsArray($cuenta);
+
+            $html = $this->render(['page' => 'convoca-publisher', 'tab' => 'test']);
+
+            $this->assertStringContainsString('haz clic en «Simular publicación»', $html, 'La ayuda nombra el botón que existe (publisher#146).');
+            $this->assertStringNotContainsString('"Publicar en redes"', $html);
+            $this->assertStringContainsString('<label for="convoca_publisher_test_channel">', $html, 'El selector tiene etiqueta (publisher#137).');
+            $this->assertStringContainsString('<label for="convoca_publisher_test_post_id">', $html, 'Y el de la entrada también.');
+            $this->assertStringContainsString('Facebook QA — Facebook / Instagram', $html, 'La red se nombra por su nombre visible, no por su id.');
+        }
+
         public function testConCanalDePruebasElBotonDiceQueSoloVaAhi(): void
         {
             $GLOBALS['_cp_test_options']['convoca_publisher_test_channel'] = 'tg-pruebas';

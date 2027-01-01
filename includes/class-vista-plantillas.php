@@ -66,7 +66,7 @@ final class Vista_Plantillas {
 					<tr>
 						<th scope="row"><?php echo esc_html__( 'Mensaje por defecto', 'convoca-publisher' ); ?></th>
 						<td>
-							<textarea id="cp-plantilla-global" name="convoca_publisher_message_template" rows="3" class="cp-input cp-input--wide"><?php echo esc_textarea( (string) get_option( 'convoca_publisher_message_template', '{title} — {url} {hashtags}' ) ); ?></textarea>
+							<textarea id="cp-plantilla-global" name="convoca_publisher_message_template" rows="3" class="cp-input cp-input--wide" aria-label="<?php echo esc_attr__( 'Mensaje por defecto', 'convoca-publisher' ); ?>"><?php echo esc_textarea( (string) get_option( 'convoca_publisher_message_template', '{title} — {url} {hashtags}' ) ); ?></textarea>
 							<?php self::herramientas( '#cp-plantilla-global', '' ); ?>
 							<p class="description"><?php echo esc_html__( 'Se usa cuando un canal no tiene su propia plantilla.', 'convoca-publisher' ); ?></p>
 						</td>
@@ -83,7 +83,7 @@ final class Vista_Plantillas {
 					?>
 				<div class="cp-channel-template">
 					<h4><?php echo esc_html( $channel->get_name() ); ?></h4>
-					<textarea id="cp-plantilla-<?php echo esc_attr( $channel->get_id() ); ?>" name="<?php echo esc_attr( $tkey ); ?>" rows="3" class="cp-input cp-input--wide" placeholder="<?php echo esc_attr__( 'Usar plantilla global', 'convoca-publisher' ); ?>"><?php echo esc_textarea( (string) $tval ); ?></textarea>
+					<textarea id="cp-plantilla-<?php echo esc_attr( $channel->get_id() ); ?>" name="<?php echo esc_attr( $tkey ); ?>" rows="3" class="cp-input cp-input--wide" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: nombre de la red. */ __( 'Plantilla para %s', 'convoca-publisher' ), $channel->get_name() ) ); ?>" placeholder="<?php echo esc_attr__( 'Usar plantilla global', 'convoca-publisher' ); ?>"><?php echo esc_textarea( (string) $tval ); ?></textarea>
 					<?php
 					self::herramientas(
 						'#cp-plantilla-' . $channel->get_id(),
