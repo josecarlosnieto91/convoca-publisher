@@ -87,6 +87,24 @@ namespace ConvocaPublisher\Tests {
             $this->assertStringContainsString('Recolocar ahora', $html);
         }
 
+        public function testElEnlaceHoyEsUnEnlaceConSuUrlYNoTextoEnCrudo(): void
+        {
+            $this->escenario();
+
+            $html = $this->render([]);
+
+            $this->assertMatchesRegularExpression(
+                '#<a class="button" href="[^"]*tab=queue[^"]*vista=mes[^"]*anio=' . wp_date( 'Y' ) . '&mes=' . (int) wp_date( 'n' ) . '[^"]*">Hoy</a>#',
+                $html,
+                'El botón «Hoy» es un enlace con su href, no la URL suelta (publisher#163, #139).'
+            );
+            $this->assertSame(
+                1,
+                preg_match_all( '#<a class="button"[^>]*>Hoy</a>#', $html ),
+                'Hay un solo «Hoy» y es un enlace (publisher#163).'
+            );
+        }
+
         public function testElCalendarioSeManejaConTecladoYSeAnuncia(): void
         {
             [$post] = $this->escenario();

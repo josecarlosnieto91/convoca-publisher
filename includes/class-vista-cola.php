@@ -82,19 +82,17 @@ final class Vista_Cola {
 			</strong>
 			<a class="button" aria-label="<?php echo esc_attr( $es_semana ? __( 'Semana siguiente', 'convoca-publisher' ) : __( 'Mes siguiente', 'convoca-publisher' ) ); ?>" href="<?php echo esc_url( self::queue_url( $vista, $anio, $mes, $dia, 1 ) ); ?>">&rarr;</a>
 			<?php
-			echo esc_url(
-				Vista_Canales::tab_url(
-					'queue',
-					array(
-						'vista' => 'mes',
-						'anio'  => (int) $hoy->format( 'Y' ),
-						'mes'   => (int) $hoy->format( 'n' ),
-						'dia'   => (int) $hoy->format( 'j' ),
-					)
+			$hoy_url = Vista_Canales::tab_url(
+				'queue',
+				array(
+					'vista' => 'mes',
+					'anio'  => (int) $hoy->format( 'Y' ),
+					'mes'   => (int) $hoy->format( 'n' ),
+					'dia'   => (int) $hoy->format( 'j' ),
 				)
 			);
 			?>
-			"><?php echo esc_html__( 'Hoy', 'convoca-publisher' ); ?></a>
+			<a class="button" href="<?php echo esc_url( $hoy_url ); ?>"><?php echo esc_html__( 'Hoy', 'convoca-publisher' ); ?></a>
 			<span class="cp-cal__vistas">
 				<?php echo self::enlace_vista( 'mes', __( 'Mes', 'convoca-publisher' ), $vista, $anio, $mes, $dia ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado ya escapado en enlace_vista(). ?>
 				<?php echo self::enlace_vista( 'semana', __( 'Semana', 'convoca-publisher' ), $vista, $anio, $mes, $dia ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- marcado ya escapado en enlace_vista(). ?>
