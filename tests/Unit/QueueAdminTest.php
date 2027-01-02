@@ -105,6 +105,24 @@ namespace ConvocaPublisher\Tests {
             );
         }
 
+        public function testLasFlechasDelCalendarioSonEnlacesCerrados(): void
+        {
+            $this->escenario();
+
+            $html = $this->render([]);
+
+            $this->assertMatchesRegularExpression(
+                '#<a class="button" aria-label="Mes anterior" href="[^"]+">&larr;</a>#',
+                $html,
+                'La flecha de mes anterior es un enlace con su etiqueta cerrada (publisher#163).'
+            );
+            $this->assertMatchesRegularExpression(
+                '#<a class="button" aria-label="Mes siguiente" href="[^"]+">&rarr;</a>#',
+                $html,
+                'La flecha de mes siguiente es un enlace con su etiqueta cerrada (publisher#163).'
+            );
+        }
+
         public function testElCalendarioSeManejaConTecladoYSeAnuncia(): void
         {
             [$post] = $this->escenario();
