@@ -4,10 +4,10 @@
  * Plugin Name:       Convoca Publisher
  * Plugin URI:        https://getconvoca.app
  * Description:       Publish WordPress posts to social media channels with customizable templates.
- * Version: 1.24.35
+ * Version: 1.24.36
  * Requires at least: 6.4
  * Requires PHP:      8.2
- * Tested up to:      7.1.3
+ * Tested up to:      7.2
  * Author:            Jose Carlos Nieto Ramos
  * Author URI:        https://getconvoca.app
  * License:           GPL-2.0-or-later

@@ -1,3 +1,10 @@
+## [1.24.36] — 2027-01-02
+
+### Cambiado
+
+- **Compatibilidad declarada con WordPress 7.2**
+- Sin cambios funcionales: `Tested up to: 7.2`.
+
 ## [1.24.35] — 2027-01-01
 
 ### Corregido

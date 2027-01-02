@@ -2,9 +2,9 @@
 Contributors: josecarlosnietoramos
 Tags: social-media, publishing, scheduling, telegram, mastodon
 Requires at least: 6.4
-Tested up to: 7.1.3
+Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.24.35
+Stable tag: 1.24.36
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,6 +41,9 @@ This plugin connects to the APIs of the configured social networks (Facebook, In
 3. Connect your social networks in Settings > Convoca Publisher
 
 == Changelog ==
+
+= 1.24.36 = (2027-01-02)
+* **Compatibilidad** — `Tested up to: 7.2`. Sin cambios funcionales.
 
 = 1.24.35 = (2027-01-01)
 * **publisher#129** — El éxito de un reintento no marcaba la cuenta como enviada ni dejaba historial; el cron volvía a publicar.
